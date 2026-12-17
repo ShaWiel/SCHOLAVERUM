@@ -27,6 +27,8 @@ jobs:
       - name: Validate runtime, resilience and syntax
         run: |
           node --check scholark-billing-route.mjs
+          node --check scholark-family-policy.mjs
+          node --test scripts/scholark-family-policy-test.mjs
           node --check scholark-launch-route.mjs
           node --check scholark-learning-route.mjs
           node --check scholark-security-foundation.mjs

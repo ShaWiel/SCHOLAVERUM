@@ -29,6 +29,9 @@ jobs:
           node --check scholark-billing-route.mjs
           node --check scholark-family-policy.mjs
           node --test scripts/scholark-family-policy-test.mjs
+          node --check scholark-family-features.mjs
+          node --check scholark-family-dashboard.mjs
+          node --test scripts/scholark-family-features-test.mjs scripts/scholark-family-dashboard-test.mjs
           node --check scholark-launch-route.mjs
           node --check scholark-learning-route.mjs
           node --check scholark-security-foundation.mjs

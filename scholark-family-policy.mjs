@@ -28,7 +28,7 @@ export function familySeatCount(group) {
 export function familySubscriptionActive(group, verifiedSubscription, now = Date.now()) {
   return familySeatCount(group) !== null && Number.isFinite(now) &&
     sameId(verifiedSubscription?.userId, group.ownerId) &&
-    verifiedSubscription?.plan === 'family' && verifiedSubscription?.provider === 'paddle' &&
+    ['family', 'family_plus'].includes(verifiedSubscription?.plan) && verifiedSubscription?.provider === 'paddle' &&
     verifiedSubscription?.status === 'active' && millis(verifiedSubscription?.periodEnd) > now;
 }
 

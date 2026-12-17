@@ -24,6 +24,7 @@ test('role and access are scoped to this group and verified payer', () => {
   assert.equal(familyRole(group, id(2)), 'member');
   assert.equal(familyRole(group, id(4)), null);
   assert.equal(hasFamilyAccess(group, subscription, id(2), now), true);
+  assert.equal(hasFamilyAccess(group, {...subscription,plan:'family_plus'}, id(2), now), true);
   assert.equal(hasFamilyAccess(group, subscription, id(4), now), false);
   for (const change of [{ userId: id(2) }, { plan: 'pro' }, { provider: 'other' }, { status: 'past_due' }, { status: 'canceled' }, { status: 'paused' }, { status: 'trialing' }, { periodEnd: new Date(now).toISOString() }, { periodEnd: '' }]) {
     assert.equal(familySubscriptionActive(group, { ...subscription, ...change }, now), false);

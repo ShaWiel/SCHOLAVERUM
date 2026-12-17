@@ -1,0 +1,58 @@
+// Lazy account-settings component. Never self-mounts, requests data, attaches a
+// global listener, or touches browser storage. Production must inject a verified
+// same-origin API only after the rollout flag and entitlement checks are ready.
+const LABELS = Object.freeze({family:'SCHOLAVERUM Family',family_plus:'SCHOLAVERUM Family+'});
+const KIND_LABELS = Object.freeze({note:'Note',goal:'Goal',calendar:'Calendar',challenge:'Challenge',project:'Project',document:'Document'});
+const abortError = error => error?.name==='AbortError';
+export function mountFamilyDashboard(container,{api,enabled=false,confirm=()=>false}={}) {
+  if(enabled!==true)return {unmount(){},refresh:async()=>{}};
+  if(!container?.ownerDocument||typeof api?.status!=='function')throw new TypeError('Family dashboard requires a container and authenticated API');
+  const doc=container.ownerDocument,controller=new AbortController();
+  let version=0,busy=false,closed=false,renderController=new AbortController(),readController=null;
+  const el=(tag,text,attrs={})=>{const node=doc.createElement(tag);if(text!==undefined)node.textContent=String(text);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));return node;};
+  const region=el('section',undefined,{'aria-label':'SCHOLAVERUM Family'});
+  const status=el('p','Loading family plan…',{role:'status','aria-live':'polite'});
+  const body=el('div');region.append(status,body);container.append(region);
+  function button(label,action){const b=el('button',label,{type:'button'});b.addEventListener('click',action,{signal:renderController.signal});return b;}
+  function field(label,type='text',maxLength=120){const labelNode=el('label',label),input=el('input',undefined,{type,maxlength:maxLength,required:''});labelNode.append(input);return [labelNode,input];}
+  async function command(action,payload={}){
+    if(closed||busy||typeof api.command!=='function')return;
+    busy=true;body.setAttribute('aria-busy','true');status.textContent='Saving…';
+    try{await api.command(action,payload,{signal:controller.signal});if(!closed)await refresh();}
+    catch(error){if(!closed&&!abortError(error))status.textContent='Could not complete that request. Please try again.';}
+    finally{busy=false;if(!closed)body.removeAttribute('aria-busy');}
+  }
+  function render(data){
+    renderController.abort();renderController=new AbortController();body.replaceChildren();
+    if(!data||!['owner','member'].includes(data.role)){status.textContent='No active family membership found.';return;}
+    status.textContent=data.active?'Family membership active.':'Family membership inactive. Your personal account is unchanged.';
+    body.append(el('h2',LABELS[data.plan]??'SCHOLAVERUM Family'),el('p',`${data.occupiedSeats} of ${data.maxSeats} seats in use`),el('p',data.role==='owner'?'Family Manager':'Family member'));
+    if(data.active){body.append(el('p',`Individual monthly credit allowance: ${data.individualCredits}`));if(data.plan==='family_plus')body.append(el('p',`Your shared credit cap: ${data.sharedPoolCap}`));}
+    if(data.role==='owner'){
+      const people=el('section');people.append(el('h3','Members'));
+      for(const [index,id] of (data.memberIds??[]).entries()){
+        const row=el('div');row.append(el('span',`Member ${index+1}`),button('Remove',async()=>{if(await confirm('Remove this member? Their private account will remain.'))await command('remove_member',{memberId:id});}));people.append(row);
+      }
+      if(data.active&&data.occupiedSeats<data.maxSeats&&(data.replacementsRemaining>0||data.initialSeatsRemaining>0)){
+        const form=el('form'),[label,input]=field('Invite by verified email','email',254),submit=el('button','Send secure invite',{type:'submit'});form.append(label,submit);
+        form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;void command('invite_member',{email:input.value});},{signal:renderController.signal});people.append(form);
+      }
+      people.append(el('p',`Remaining membership replacements: ${data.replacementsRemaining}`));body.append(people);
+    }else body.append(button('Leave family',async()=>{if(await confirm('Leave this family? Your personal account and private work will remain.'))await command('leave_family');}));
+    if(!data.active)return;
+    const analytics=el('section');analytics.append(el('h3','Privacy'),el('p','Your personal chats, documents, grades and study history are not shared with your family.'),button(data.ownAnalyticsConsent?'Withdraw activity-summary consent':'Opt in to aggregate activity summaries',()=>command('analytics_consent',{enabled:!data.ownAnalyticsConsent})));body.append(analytics);
+    const space=el('section');space.append(el('h3','Family Space'),el('p','Share only content you choose to copy into this space.'));
+    for(const item of data.space??[]){const article=el('article');article.append(el('h4',item.title),el('p',KIND_LABELS[item.kind]??'Shared item'),el('p',item.body));if(item.dueAt)article.append(el('p',`Date: ${item.dueAt}`));if(data.role==='owner'||item.canDelete===true)article.append(button('Delete shared copy',async()=>{if(await confirm('Delete this shared copy?'))await command('delete_space_item',{itemId:item.id});}));space.append(article);}
+    const form=el('form'),typeLabel=el('label','Share type'),kind=el('select');const kinds=data.plan==='family_plus'?Object.keys(KIND_LABELS):['note','goal','calendar','challenge'];for(const type of kinds)kind.append(el('option',KIND_LABELS[type],{value:type}));typeLabel.append(kind);
+    const [titleLabel,title]=field('Title','text',120);const contentLabel=el('label','Shared text'),content=el('textarea',undefined,{required:'',maxlength:data.plan==='family_plus'?5000:2000,rows:4});contentLabel.append(content);const consentLabel=el('label','I want to share this separate copy with my family.'),consent=el('input',undefined,{type:'checkbox',required:''});consentLabel.prepend(consent);
+    const dateLabel=el('label','Calendar date'),date=el('input',undefined,{type:'datetime-local'});dateLabel.append(date);dateLabel.hidden=true;kind.addEventListener('change',()=>{dateLabel.hidden=kind.value!=='calendar';},{signal:renderController.signal});
+    form.append(typeLabel,titleLabel,contentLabel,dateLabel,consentLabel,el('button','Share with family',{type:'submit'}));form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;const dueAt=kind.value==='calendar'&&date.value?new Date(date.value).toISOString():null;void command('add_space_item',{kind:kind.value,title:title.value,body:content.value,confirmedShare:consent.checked,dueAt});},{signal:renderController.signal});space.append(form);body.append(space);
+  }
+  async function refresh(){
+    if(closed)return;const current=++version;readController?.abort();readController=new AbortController();renderController.abort();body.replaceChildren();status.textContent='Loading family plan…';
+    try{const data=await api.status({signal:readController.signal});if(!closed&&current===version)render(data);}
+    catch(error){if(!closed&&current===version&&!abortError(error)){renderController.abort();body.replaceChildren();status.textContent='Family settings are temporarily unavailable. Your individual account is unaffected.';}}
+  }
+  void refresh();
+  return {refresh,unmount(){closed=true;version++;controller.abort();readController?.abort();renderController.abort();region.remove();}};
+}

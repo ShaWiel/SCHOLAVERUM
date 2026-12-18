@@ -49,3 +49,27 @@ DO $$ BEGIN
 END $$;
 SQL
 echo 'Family credit budgets, seat replacement, idempotency and concurrent debit tests passed.'
+
+psql_test < supabase/family-draft/learning.sql
+psql_test < supabase/family-draft/family-ai.sql
+psql_test < supabase/family-draft/learning-test.sql
+echo 'Family library, calendar, goals, career, budgets, collaborative edits, privacy, reminders and shared AI fixture tests passed.'
+
+workspace_group="(SELECT id FROM scholaverum_family.groups WHERE owner_id='00000000-0000-4000-8000-000000000011')"
+workspace_entry="(SELECT id FROM scholaverum_family.learning_entries WHERE title='Race workspace')"
+race "SET ROLE service_role; SELECT scholaverum_family.edit_learning_entry('00000000-0000-4000-8000-000000000011',$workspace_group,$workspace_entry,1,'Race workspace','Edit A');" "SET ROLE service_role; SELECT scholaverum_family.edit_learning_entry('00000000-0000-4000-8000-000000000019',$workspace_group,$workspace_entry,1,'Race workspace','Edit B');"
+grep -q 'FAMILY_LEARNING_CONFLICT' /tmp/family-race-left.log /tmp/family-race-right.log
+ai_replay="SET ROLE service_role; SELECT scholaverum_family.claim_ai_turn('00000000-0000-4000-8000-000000000012',(SELECT id FROM scholaverum_family.groups WHERE owner_id='00000000-0000-4000-8000-000000000020'),'50000000-0000-4000-8000-000000000002','assistant','Concurrent claim',ARRAY[]::uuid[],ARRAY[]::int[],true);"
+psql_test -c "$ai_replay" >/tmp/family-ai-a.log 2>&1 & pid1=$!
+psql_test -c "$ai_replay" >/tmp/family-ai-b.log 2>&1 & pid2=$!
+wait "$pid1"; wait "$pid2"
+# Exactly one generation claim is returned even when one request is repeated in parallel.
+grep -q '"claimed": true' /tmp/family-ai-a.log /tmp/family-ai-b.log
+grep -q '"claimed": false' /tmp/family-ai-a.log /tmp/family-ai-b.log
+psql_test <<'SQL'
+DO $$ BEGIN
+ IF (SELECT revision FROM scholaverum_family.learning_entries WHERE title='Race workspace')<>2 THEN RAISE EXCEPTION 'workspace concurrent revision'; END IF;
+ IF (SELECT count(*) FROM scholaverum_family.ai_turns WHERE client_request_id='50000000-0000-4000-8000-000000000002')<>1 THEN RAISE EXCEPTION 'shared AI duplicate request'; END IF;
+END $$;
+SQL
+echo 'Family concurrent workspace edit and AI generation claim tests passed.'

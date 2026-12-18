@@ -1,6 +1,7 @@
 // Lazy account-settings component. Never self-mounts, requests data, attaches a
 // global listener, or touches browser storage. Production must inject a verified
 // same-origin API only after the rollout flag and entitlement checks are ready.
+import { renderFamilyLearningPanel } from './scholark-family-learning-panel.mjs';
 const LABELS = Object.freeze({family:'SCHOLAVERUM Family',family_plus:'SCHOLAVERUM Family+'});
 const KIND_LABELS = Object.freeze({note:'Note',goal:'Goal',calendar:'Calendar',challenge:'Challenge',project:'Project',document:'Document'});
 const abortError = error => error?.name==='AbortError';
@@ -61,6 +62,7 @@ export function mountFamilyDashboard(container,{api,enabled=false,confirm=()=>fa
     const [titleLabel,title]=field('Title','text',120);const contentLabel=el('label','Shared text'),content=el('textarea',undefined,{required:'',maxlength:data.plan==='family_plus'?5000:2000,rows:4});contentLabel.append(content);const consentLabel=el('label','I want to share this separate copy with my family.'),consent=el('input',undefined,{type:'checkbox',required:''});consentLabel.prepend(consent);
     const dateLabel=el('label','Calendar date'),date=el('input',undefined,{type:'datetime-local'});dateLabel.append(date);dateLabel.hidden=true;kind.addEventListener('change',()=>{dateLabel.hidden=kind.value!=='calendar';},{signal:renderController.signal});
     form.append(typeLabel,titleLabel,contentLabel,dateLabel,consentLabel,el('button','Share with family',{type:'submit'}));form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;const dueAt=kind.value==='calendar'&&date.value?new Date(date.value).toISOString():null;void command('add_space_item',{kind:kind.value,title:title.value,body:content.value,confirmedShare:consent.checked,dueAt});},{signal:renderController.signal});space.append(form);body.append(space);
+    if(data.learning)renderFamilyLearningPanel(body,{learning:data.learning,familyAi:data.familyAi,plan:data.plan,command,confirm,signal:renderController.signal});
   }
   async function refresh(){
     if(closed)return;const current=++version;readController?.abort();readController=new AbortController();renderController.abort();body.replaceChildren();status.textContent='Loading family plan…';

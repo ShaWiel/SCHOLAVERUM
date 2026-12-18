@@ -63,7 +63,7 @@ export function createFamilyBilling({enabled=false,environment,priceIds,legacyPr
   const potentialFamily=entity=>Array.isArray(entity?.items)&&entity.items.some(i=>planFor(priceOf(i)));
   async function catalog(plan){
     const price=await provider.getPrice(ids[plan]);
-    if(price?.id!==ids[plan]||price.status!=='active'||price.billing_cycle?.interval!=='month'||price.billing_cycle?.frequency!==1||
+    if(price?.id!==ids[plan]||price.status!=='active'||price.type!=='standard'||!Array.isArray(price.unit_price_overrides)||price.unit_price_overrides.length!==0||price.quantity?.minimum!==1||price.quantity?.maximum!==1||price.billing_cycle?.interval!=='month'||price.billing_cycle?.frequency!==1||
        price.trial_period!==null||price.unit_price?.currency_code!=='USD'||price.unit_price?.amount!==String(FAMILY_PRICE_CENTS[plan]))fail();
     return price.id;
   }
@@ -114,7 +114,7 @@ export function createFamilyBilling({enabled=false,environment,priceIds,legacyPr
     // Provider's authoritative completed status and totals, not browser-supplied
     // numbers, prove a full monthly payment. Discounts/custom prices are deferred.
     const totals=txn.details?.totals, amount=FAMILY_PRICE_CENTS[plan];
-    if(totals?.subtotal!==String(amount)||totals?.discount!=='0'||totals?.balance!=='0'||typeof totals?.total!=='string'||!/^\d{1,12}$/.test(totals.total)||Number(totals.total)<amount)fail();
+    if(totals?.subtotal!==String(amount)||totals?.discount!=='0'||totals?.credit!=='0'||totals?.credit_to_balance!=='0'||totals?.currency_code!=='USD'||totals?.grand_total!==totals?.total||totals?.balance!=='0'||typeof totals?.total!=='string'||!/^\d{1,12}$/.test(totals.total)||Number(totals.total)<amount)fail();
     if(binding){
       if(binding.priceId!==price||binding.plan!==plan||binding.customerId!==txn.customer_id||!validUuid(binding.intentId))fail();
       if(intent&&intent.id!==binding.intentId)fail();

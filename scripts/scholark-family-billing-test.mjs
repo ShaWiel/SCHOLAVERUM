@@ -10,7 +10,7 @@ const PRICE=ID('pri'),PLUS=ID('pri','b'),LEGACY=ID('pri','c'),TX=ID('txn'),SUB=I
 const P={starts_at:'2026-12-18T12:00:00Z',ends_at:'2027-01-18T12:00:00Z'};
 const custom_data={scholaverum_family_intent_id:INTENT,scholaverum_purchase_type:'family'};
 const items=[{price:{id:PRICE},quantity:1}];
-const makeTxn=()=>({id:TX,status:'completed',items,collection_mode:'automatic',currency_code:'USD',custom_data,subscription_id:SUB,customer_id:CUSTOMER,billing_period:P,details:{totals:{subtotal:'3999',discount:'0',balance:'0',total:'3999'}}});
+const makeTxn=()=>({id:TX,status:'completed',items,collection_mode:'automatic',currency_code:'USD',custom_data,subscription_id:SUB,customer_id:CUSTOMER,billing_period:P,details:{totals:{subtotal:'3999',discount:'0',credit:'0',credit_to_balance:'0',currency_code:'USD',grand_total:'3999',balance:'0',total:'3999'}}});
 const makeSub=()=>({id:SUB,customer_id:CUSTOMER,status:'active',currency_code:'USD',collection_mode:'automatic',items,current_billing_period:P,updated_at:'2026-12-18T12:00:00Z'});
 function signature(raw,now=NOW){const ts=Math.floor(now/1000);return 'ts='+ts+';h1='+createHmac('sha256',SECRET).update(ts+':').update(raw).digest('hex');}
 function event(type='transaction.completed',id=TX,extra={}){
@@ -23,7 +23,7 @@ function fixture(){
   const state={txn:makeTxn(),sub:makeSub(),adj:{id:ADJ,action:'refund',status:'approved',transaction_id:TX,subscription_id:SUB},intent:{id:INTENT,ownerId:OWNER,plan:'family',priceId:PRICE,amountCents:3999},binding:null,created:null,priceOverride:{},eligible:true,auth:true,origin:true,rate:true,failCreate:false};
   const config={enabled:true,environment:'sandbox',priceIds:{family:PRICE,family_plus:PLUS},legacyPriceIds:[LEGACY],webhookSecret:SECRET,
     authenticate:async()=>state.auth?{id:OWNER,emailVerified:true}:null,allowOrigin:async()=>state.origin,rateLimit:async()=>state.rate,purchaseEligible:async()=>state.eligible,
-    provider:{environment:'sandbox',getPrice:async id=>{providerCalls.push('price');return {id,status:'active',billing_cycle:{interval:'month',frequency:1},trial_period:null,unit_price:{currency_code:'USD',amount:id===PRICE?'3999':'5499'},...state.priceOverride};},
+    provider:{environment:'sandbox',getPrice:async id=>{providerCalls.push('price');return {id,type:'standard',unit_price_overrides:[],quantity:{minimum:1,maximum:1},status:'active',billing_cycle:{interval:'month',frequency:1},trial_period:null,unit_price:{currency_code:'USD',amount:id===PRICE?'3999':'5499'},...state.priceOverride};},
       createTransaction:async data=>{providerCalls.push('create');assert.equal(Object.hasOwn(data.custom_data,'scholark_user_id'),false);if(state.failCreate)throw Error('secret');return {id:TX,status:'ready',items:data.items,collection_mode:'automatic',currency_code:'USD',custom_data:data.custom_data};},
       getTransaction:async()=>{providerCalls.push('txn');return state.txn;},getSubscription:async()=>{providerCalls.push('sub');return state.sub;},getAdjustment:async()=>{providerCalls.push('adj');return state.adj;}},
     db:{call:async(name,args)=>{calls.push([name,args]);switch(name){
@@ -70,7 +70,7 @@ test('checkout denied before calling the provider on failed origin/auth/rate/eli
   assert.equal((await f.api.checkout({method:'GET'})).http,405);
 });
 test('price mismatch, trial, wrong interval or currency blocks checkout',async()=>{
-  for(const override of [{status:'archived'},{trial_period:{interval:'day',frequency:7}},{billing_cycle:{interval:'year',frequency:1}},{unit_price:{currency_code:'EUR',amount:'3999'}},{unit_price:{currency_code:'USD',amount:'1999'}}]){
+  for(const override of [{status:'archived'},{type:'custom'},{quantity:{minimum:1,maximum:5}},{unit_price_overrides:[{country_codes:['SR'],unit_price:{amount:'1',currency_code:'USD'}}]},{trial_period:{interval:'day',frequency:7}},{billing_cycle:{interval:'year',frequency:1}},{unit_price:{currency_code:'EUR',amount:'3999'}},{unit_price:{currency_code:'USD',amount:'1999'}}]){
     const f=fixture();f.state.priceOverride=override;assert.equal((await f.api.checkout(req())).http,503);assert.deepEqual(f.calls,[]);assert.deepEqual(f.providerCalls,['price']);
   }
 });
@@ -93,7 +93,7 @@ test('only a provider-proven paid period grants family entitlement; renewal uses
 test('reject partial, unpaid, wrong quantity, mismatched period or unbound purchase without granting',async()=>{
   for(const mutate of [
     f=>f.state.txn.status='paid',f=>f.state.txn.details.totals.balance='1',
-    f=>f.state.txn.details.totals.discount='1',f=>f.state.txn.details.totals.subtotal='3998',
+    f=>f.state.txn.details.totals.discount='1',f=>f.state.txn.details.totals.credit='3999',f=>f.state.txn.details.totals.credit_to_balance='3999',f=>f.state.txn.details.totals.grand_total='0',f=>f.state.txn.details.totals.currency_code='EUR',f=>f.state.txn.details.totals.subtotal='3998',
     f=>f.state.txn.items=[{price:{id:PRICE},quantity:2}],f=>f.state.txn.currency_code='EUR',
     f=>f.state.sub.current_billing_period={...P,ends_at:'2027-02-18T12:00:00Z'},
     f=>f.state.sub.status='past_due',f=>f.state.sub.customer_id=ID('ctm','z'),

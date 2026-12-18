@@ -23,16 +23,47 @@ export function mountFamilyDashboard(container,{api,enabled=false,confirm=()=>fa
     catch(error){if(!closed&&!abortError(error))status.textContent='Could not complete that request. Please try again.';}
     finally{busy=false;if(!closed)body.removeAttribute('aria-busy');}
   }
+  async function checkout(plan,accepted){
+    if(closed||busy||typeof api.checkout!=='function'||accepted!==true)return;
+    busy=true;body.setAttribute('aria-busy','true');status.textContent='Opening sandbox checkout…';
+    try{
+      await api.checkout(plan,accepted,{signal:controller.signal});
+      if(!closed){await refresh();}
+    }catch(error){if(!closed&&!abortError(error))status.textContent='Test checkout unavailable or pending verification. No subscription was activated by this screen.';}
+    finally{busy=false;if(!closed)body.removeAttribute('aria-busy');}
+  }
+  function renderPurchase(p){
+    if(!p||typeof api.checkout!=='function')return;
+    const area=el('section',undefined,{'aria-label':'Sandbox subscription'});
+    area.append(el('h3','Family subscription — sandbox test'));
+    const messages={available:'Select a test plan. No real payment is collected.',resume:'A test checkout was created. Resume only the same plan or refresh after payment.',pending:'Checkout is awaiting reconciliation. A second purchase is blocked.',setup_ready:'Payment verified by the server. Set up your family below.',active:'Your verified sandbox subscription is active.',review:'Subscription requires review. Do not start another payment.',unavailable:'A new family purchase is unavailable for this account.',member:'Your manager handles the subscription.'};
+    area.append(el('p',messages[p.phase]??'Payment status unavailable.'));
+    if(p.plan&&LABELS[p.plan])area.append(el('p',LABELS[p.plan]));
+    if(p.periodEnd)area.append(el('p','Verified paid period ends: '+p.periodEnd));
+    if(p.phase==='available'||(p.phase==='resume'&&LABELS[p.plan])){
+      const form=el('form'),planLabel=el('label','Choose a monthly test plan'),plan=el('select');
+      for(const type of (p.phase==='resume'?[p.plan]:['family','family_plus']))plan.append(el('option',LABELS[type]+(type==='family'?' — $39.99 USD':' — $54.99 USD'),{value:type}));
+      planLabel.append(plan);
+      const label=el('label','I accept the household requirement for up to five accounts.'),agree=el('input',undefined,{type:'checkbox',required:''});label.prepend(agree);
+      form.append(planLabel,label,el('button',p.phase==='resume'?'Resume test checkout':'Open test checkout',{type:'submit'}));
+      form.addEventListener('submit',event=>{event.preventDefault();if(form.reportValidity()&&agree.checked)void checkout(plan.value,agree.checked);},{signal:renderController.signal});
+      area.append(form);
+    }
+    area.append(button('Check payment status',()=>refresh()));body.append(area);
+  }
   function render(data){
     renderController.abort();renderController=new AbortController();body.replaceChildren();
     if(!data||!['owner','member'].includes(data.role)){
       status.textContent='No active family membership found.';
+      renderPurchase(data?.purchase);
       const form=el('form'),[label,token]=field('Private invitation code','password',43),agreementLabel=el('label','I confirm that I belong to this household.'),agreement=el('input',undefined,{type:'checkbox',required:''});agreementLabel.prepend(agreement);form.append(label,agreementLabel,el('button','Accept invitation',{type:'submit'}));
       form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;const code=token.value;token.value='';void command('accept_invite',{token:code,householdAccepted:agreement.checked});},{signal:renderController.signal});body.append(form);
+      if(data?.purchase&&data.purchase.phase!=='setup_ready')return;
       const create=el('form'),createLabel=el('label','I accept the household requirement and already have a verified Family subscription.'),createConsent=el('input',undefined,{type:'checkbox',required:''});createLabel.prepend(createConsent);create.append(createLabel,el('button','Set up purchased family plan',{type:'submit'}));create.addEventListener('submit',event=>{event.preventDefault();if(create.reportValidity())void command('create_family',{householdAccepted:createConsent.checked});},{signal:renderController.signal});body.append(create);return;
     }
     status.textContent=data.active?'Family membership active.':'Family membership inactive. Your personal account is unchanged.';
     body.append(el('h2',LABELS[data.plan]??'SCHOLAVERUM Family'),el('p',`${data.occupiedSeats} of ${data.maxSeats} seats in use`),el('p',data.role==='owner'?'Family Manager':'Family member'));
+    if(data.role==='owner')renderPurchase(data.purchase);
     if(data.active){if(Number.isFinite(data.individualCredits))body.append(el('p',`Individual monthly credit allowance: ${data.individualCredits}`));if(data.plan==='family_plus'&&Number.isFinite(data.sharedPoolCap))body.append(el('p',`Your shared credit cap: ${data.sharedPoolCap}`));}
     if(data.active&&data.credits){
       const credits=el('section');credits.append(el('h3','Family credits'),el('p',`Your remaining individual credits: ${data.credits.individualRemaining} of ${data.credits.individualLimit}`),el('p',`Your available shared credits: ${data.credits.ownSharedRemaining}`));

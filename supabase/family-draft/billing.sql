@@ -184,4 +184,31 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION scholaverum_family.new_checkout_intent(uuid,text,text,int,boolean),scholaverum_family.bind_checkout_transaction(uuid,uuid,text),scholaverum_family.lookup_billing_binding(text),scholaverum_family.lookup_checkout_intent(text),scholaverum_family.apply_paid_period(text,timestamptz,uuid,text,text,text,text,text,int,timestamptz,timestamptz,timestamptz),scholaverum_family.apply_subscription_state(text,timestamptz,text,text,text,timestamptz,text,text),scholaverum_family.hold_billing_adjustment(text,timestamptz,text,text,text,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION scholaverum_family.new_checkout_intent(uuid,text,text,int,boolean),scholaverum_family.bind_checkout_transaction(uuid,uuid,text),scholaverum_family.lookup_billing_binding(text),scholaverum_family.lookup_checkout_intent(text),scholaverum_family.apply_paid_period(text,timestamptz,uuid,text,text,text,text,text,int,timestamptz,timestamptz,timestamptz),scholaverum_family.apply_subscription_state(text,timestamptz,text,text,text,timestamptz,text,text),scholaverum_family.hold_billing_adjustment(text,timestamptz,text,text,text,text) TO service_role;
+-- Owner-only projection for a private authenticated status request. No provider IDs,
+-- payment instruments, customer data, private member data, or intent credentials.
+CREATE FUNCTION scholaverum_family.read_purchase_status(p_actor uuid) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path='' AS $$
+DECLARE i scholaverum_family.checkout_intents%ROWTYPE; b scholaverum_family.billing_bindings%ROWTYPE; e scholaverum_family.entitlements%ROWTYPE; v_seat smallint;
+BEGIN
+  IF p_actor IS NULL THEN RAISE EXCEPTION 'FAMILY_CHECKOUT_DENIED'; END IF;
+  SELECT seat INTO v_seat FROM scholaverum_family.memberships WHERE user_id=p_actor;
+  IF v_seat>1 THEN RETURN jsonb_build_object('phase','member'); END IF;
+  SELECT * INTO i FROM scholaverum_family.checkout_intents WHERE owner_id=p_actor;
+  IF NOT FOUND THEN
+    IF v_seat=1 OR EXISTS(SELECT 1 FROM scholaverum_family.entitlements WHERE owner_id=p_actor) THEN RETURN jsonb_build_object('phase','unavailable'); END IF;
+    RETURN jsonb_build_object('phase','available');
+  END IF;
+  SELECT * INTO b FROM scholaverum_family.billing_bindings WHERE intent_id=i.id;
+  IF FOUND THEN
+    SELECT * INTO e FROM scholaverum_family.entitlements WHERE owner_id=p_actor AND provider_subscription_id=b.subscription_id;
+    IF b.review_required IS NOT TRUE AND b.provider_status='active' AND e.status='active' AND e.plan=i.plan AND e.period_start<=statement_timestamp() AND e.period_end>statement_timestamp() THEN
+      RETURN jsonb_build_object('phase',CASE WHEN v_seat=1 THEN 'active' ELSE 'setup_ready' END,'plan',i.plan,'periodEnd',e.period_end);
+    END IF;
+    RETURN jsonb_build_object('phase','review','plan',i.plan);
+  END IF;
+  IF i.transaction_id IS NOT NULL AND EXISTS(SELECT 1 FROM scholaverum_family.billing_holds WHERE transaction_id=i.transaction_id) THEN RETURN jsonb_build_object('phase','review','plan',i.plan); END IF;
+  RETURN jsonb_build_object('phase',CASE WHEN i.transaction_id IS NULL THEN 'pending' ELSE 'resume' END,'plan',i.plan);
+END $$;
+REVOKE ALL ON FUNCTION scholaverum_family.read_purchase_status(uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION scholaverum_family.read_purchase_status(uuid) TO service_role;
 COMMIT;

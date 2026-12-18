@@ -31,6 +31,7 @@ export function verifyFamilyPaddleSignature(raw,header,secret,now=Date.now()){
 }
 
 const SQL=Object.freeze({
+  read_purchase_status:'SELECT scholaverum_family.read_purchase_status($1::uuid) AS result',
   new_checkout_intent:'SELECT scholaverum_family.new_checkout_intent($1::uuid,$2::text,$3::text,$4::int,$5::boolean) AS result',
   bind_checkout_transaction:'SELECT scholaverum_family.bind_checkout_transaction($1::uuid,$2::uuid,$3::text) AS result',
   lookup_billing_binding:'SELECT scholaverum_family.lookup_billing_binding($1::text) AS result',
@@ -50,7 +51,7 @@ export function createFamilyBillingPgAdapter(query){
 }
 
 export function createFamilyBilling({enabled=false,environment,priceIds,legacyPriceIds,webhookSecret,provider,db,authenticate,allowOrigin,rateLimit,purchaseEligible}={}){
-  if(enabled!==true)return Object.freeze({checkout:async()=>safe(404,'FAMILY_NOT_AVAILABLE'),webhook:async()=>safe(404,'FAMILY_NOT_AVAILABLE')});
+  if(enabled!==true)return Object.freeze({status:async()=>safe(404,'FAMILY_NOT_AVAILABLE'),checkout:async()=>safe(404,'FAMILY_NOT_AVAILABLE'),webhook:async()=>safe(404,'FAMILY_NOT_AVAILABLE')});
   if(environment!=='sandbox'||provider?.environment!=='sandbox'||!isId(priceIds?.family,'pri')||!isId(priceIds?.family_plus,'pri')||priceIds.family===priceIds.family_plus||
      !Array.isArray(legacyPriceIds)||legacyPriceIds.length<1||!legacyPriceIds.every(id=>isId(id,'pri'))||legacyPriceIds.some(id=>[priceIds.family,priceIds.family_plus].includes(id))||
      typeof webhookSecret!=='string'||!webhookSecret||
@@ -70,6 +71,27 @@ export function createFamilyBilling({enabled=false,environment,priceIds,legacyPr
   const checkoutMatches=(txn,id,intent,plan)=>txn?.id===id&&singleItemPrice(txn)===ids[plan]&&txn.collection_mode==='automatic'&&
      txn.currency_code==='USD'&&txn.custom_data?.scholaverum_family_intent_id===intent&&txn.custom_data?.scholaverum_purchase_type==='family'&&
      !Object.hasOwn(txn.custom_data,'scholark_user_id')&&['draft','ready'].includes(txn.status);
+  async function status(request){
+    try{
+      if(request?.method!=='GET')return safe(405,'METHOD_NOT_ALLOWED');
+      const actor=await authenticate(request);
+      if(!validUuid(actor?.id)||actor.emailVerified!==true)return safe(401,'AUTH_REQUIRED');
+      if(await rateLimit(actor.id,'family-purchase-status')!==true)return safe(429,'RATE_LIMITED');
+      const result=await call('read_purchase_status',actor.id);
+      if(!['available','member','unavailable','pending','resume','setup_ready','active','review'].includes(result?.phase))fail();
+      const phase=(['available','resume'].includes(result.phase)&&await purchaseEligible(actor)!==true)?'unavailable':result.phase;
+      const view={phase};
+      if(['pending','resume','setup_ready','active','review'].includes(phase)){
+        if(!Object.hasOwn(FAMILY_PRICE_CENTS,result.plan))fail();
+        view.plan=result.plan;
+      }
+      if(['setup_ready','active'].includes(phase)){
+        if(!stamp(result.periodEnd))fail();
+        view.periodEnd=result.periodEnd;
+      }
+      return safe(200,'FAMILY_PURCHASE_STATUS',{purchase:view});
+    }catch{return safe(503,'FAMILY_PAYMENT_RECONCILIATION_REQUIRED');}
+  }
   async function checkout(request){
     try{
       if(request?.method!=='POST')return safe(405,'METHOD_NOT_ALLOWED');
@@ -169,5 +191,5 @@ export function createFamilyBilling({enabled=false,environment,priceIds,legacyPr
       return safe(200,'FAMILY_EVENT_PROCESSED',{outcome:result});
     }catch{return safe(503,'FAMILY_PAYMENT_RECONCILIATION_REQUIRED');}
   }
-  return Object.freeze({checkout,webhook});
+  return Object.freeze({status,checkout,webhook});
 }

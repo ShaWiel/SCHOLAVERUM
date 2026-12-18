@@ -39,6 +39,11 @@ jobs:
           node --test scripts/scholark-family-learning-test.mjs
           node --check scholark-family-billing.mjs
           node --test scripts/scholark-family-billing-test.mjs
+          node --check scholark-family-paddle-sandbox.mjs
+          node --check scholark-family-sandbox-http.mjs
+          node --check scholark-family-sandbox-browser.mjs
+          node --check scripts/scholark-family-sandbox-browser-smoke.mjs
+          node --test scripts/scholark-family-sandbox-test.mjs
           bash -n scripts/scholark-family-db-ci.sh
           node --check scholark-launch-route.mjs
           node --check scholark-learning-route.mjs
@@ -210,6 +215,8 @@ jobs:
           restore_ms_sources
           trap - EXIT
           timeout 480s npx playwright install chromium firefox webkit
+      - name: Verify isolated Family sandbox dashboard in Chromium
+        run: node scripts/scholark-family-sandbox-browser-smoke.mjs
       - name: Exercise account lifecycle in Chromium
         run: |
           node scripts/scholark-account-lifecycle-smoke.mjs http://127.0.0.1:10000

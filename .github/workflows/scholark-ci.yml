@@ -37,6 +37,8 @@ jobs:
           node --check scholark-family-learning.mjs
           node --check scholark-family-learning-panel.mjs
           node --test scripts/scholark-family-learning-test.mjs
+          node --check scholark-family-billing.mjs
+          node --test scripts/scholark-family-billing-test.mjs
           bash -n scripts/scholark-family-db-ci.sh
           node --check scholark-launch-route.mjs
           node --check scholark-learning-route.mjs

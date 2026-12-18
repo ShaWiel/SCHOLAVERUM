@@ -73,3 +73,14 @@ DO $$ BEGIN
 END $$;
 SQL
 echo 'Family concurrent workspace edit and AI generation claim tests passed.'
+
+psql_test < supabase/family-draft/billing.sql
+psql_test < supabase/family-draft/billing-test.sql
+# Two simultaneous creates have exactly one new intent and no duplicate checkout.
+billing_intent="SET ROLE service_role; SELECT scholaverum_family.new_checkout_intent('00000000-0000-4000-8000-000000000026','family','pri_aaaaaaaaaaaaaaaaaaaaaaaaaa',3999,true);"
+psql_test -c "$billing_intent" >/tmp/family-billing-a.log 2>&1 & pid1=$!
+psql_test -c "$billing_intent" >/tmp/family-billing-b.log 2>&1 & pid2=$!
+wait "$pid1"; wait "$pid2"
+grep -q '"created": true' /tmp/family-billing-a.log /tmp/family-billing-b.log
+grep -q '"created": false' /tmp/family-billing-a.log /tmp/family-billing-b.log
+echo 'Family sandbox checkout intent race, payment proof, state ordering and adjustment hold tests passed.'

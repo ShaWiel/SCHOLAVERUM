@@ -19,14 +19,16 @@ const SQL=Object.freeze({
   remove_member:'SELECT scholaverum_family.remove_member($1::uuid,$2::uuid,$3::uuid) AS result',
   add_space_item:'SELECT scholaverum_family.add_space_item($1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::timestamptz,$7::boolean) AS result',
   delete_space_item:'SELECT scholaverum_family.delete_space_item($1::uuid,$2::uuid,$3::uuid) AS result',
+  read_credit_summary:'SELECT scholaverum_family.read_credit_summary($1::uuid) AS result',
+  set_shared_cap:'SELECT scholaverum_family.set_shared_cap($1::uuid,$2::uuid,$3::uuid,$4::integer) AS result',
   set_analytics_consent:'SELECT scholaverum_family.set_analytics_consent($1::uuid,$2::uuid,$3::boolean) AS result'
 });
 export function createFamilyPgAdapter(query){
   if(typeof query!=='function')throw new TypeError('private parameterized query function required');
   return Object.freeze({async call(name,args){if(!Object.hasOwn(SQL,name)||!Array.isArray(args))throw new TypeError('unknown family database command');const result=await query(SQL[name],args);if(!Array.isArray(result?.rows)||result.rows.length!==1||!Object.hasOwn(result.rows[0],'result'))throw new Error('FAMILY_DB_RESULT_INVALID');return result.rows[0].result;}});
 }
-const ERRORS=new Map([['FAMILY_ACCESS_REQUIRED',403],['FAMILY_OWNER_REQUIRED',403],['FAMILY_CREATION_NOT_ALLOWED',403],['FAMILY_REMOVE_NOT_ALLOWED',403],['FAMILY_SHARE_NOT_ALLOWED',403],['FAMILY_INVITE_NOT_ACCEPTED',400],['INVALID_FAMILY_INVITE',400],['FAMILY_FULL',409],['FAMILY_ALREADY_MEMBER',409],['FAMILY_REPLACEMENT_LIMIT',409],['FAMILY_INVITE_LIMIT',429],['FAMILY_SPACE_FULL',409]]);
-const ACTIONS=new Set(['create_family','invite_member','accept_invite','revoke_invite','remove_member','leave_family','add_space_item','delete_space_item','analytics_consent']);
+const ERRORS=new Map([['FAMILY_ACCESS_REQUIRED',403],['FAMILY_OWNER_REQUIRED',403],['FAMILY_CREATION_NOT_ALLOWED',403],['FAMILY_REMOVE_NOT_ALLOWED',403],['FAMILY_SHARE_NOT_ALLOWED',403],['FAMILY_INVITE_NOT_ACCEPTED',400],['INVALID_FAMILY_INVITE',400],['FAMILY_FULL',409],['FAMILY_ALREADY_MEMBER',409],['FAMILY_REPLACEMENT_LIMIT',409],['FAMILY_INVITE_LIMIT',429],['FAMILY_SPACE_FULL',409],['FAMILY_BUDGET_INVALID',400],['FAMILY_POOL_LIMIT',409],['FAMILY_PERIOD_RECONCILIATION_REQUIRED',409]]);
+const ACTIONS=new Set(['create_family','invite_member','accept_invite','revoke_invite','remove_member','leave_family','add_space_item','delete_space_item','analytics_consent','set_shared_cap']);
 function publicDashboard(value){
   if(!value||!['owner','member'].includes(value.role))return null;
   const {role,active,plan,occupiedSeats,maxSeats,ownAnalyticsConsent}=value;
@@ -34,7 +36,7 @@ function publicDashboard(value){
   if(role==='owner'){safe.memberIds=Array.isArray(value.memberIds)?value.memberIds.filter(isId):[];safe.initialSeatsRemaining=value.initialSeatsRemaining;safe.replacementsRemaining=value.replacementsRemaining;safe.pendingInvites=Array.isArray(value.pendingInvites)?value.pendingInvites.map(({id,expiresAt})=>({id,expiresAt})):[];}
   return safe;
 }
-export function createFamilyAccountApi({enabled=false,authenticate,allowOrigin,rateLimit,purchaseEligible,deliverInvite,db}={}){
+export function createFamilyAccountApi({enabled=false,creditManagementEnabled=false,authenticate,allowOrigin,rateLimit,purchaseEligible,deliverInvite,db}={}){
   if(enabled!==true)return async()=>bad(404,'FAMILY_NOT_AVAILABLE');
   if([authenticate,allowOrigin,rateLimit,purchaseEligible,deliverInvite,db?.call].some(fn=>typeof fn!=='function'))throw new TypeError('family security dependencies required');
   return async function handle(request){
@@ -45,7 +47,16 @@ export function createFamilyAccountApi({enabled=false,authenticate,allowOrigin,r
       const actor=await authenticate(request);
       if(!isId(actor?.id))return bad(401,'AUTH_REQUIRED');
       if(await rateLimit({actorId:actor.id,method})!==true)return bad(429,'RATE_LIMITED');
-      if(method==='GET')return reply(200,{ok:true,dashboard:publicDashboard(await db.call('read_dashboard',[actor.id]))});
+      if(method==='GET'){
+        const dashboard=publicDashboard(await db.call('read_dashboard',[actor.id]));
+        if(creditManagementEnabled===true&&dashboard?.active===true){
+          const summary=await db.call('read_credit_summary',[actor.id]);
+          if(summary){const {individualLimit,individualRemaining,ownSharedCap,ownSharedRemaining,periodEnd}=summary;dashboard.credits={individualLimit,individualRemaining,ownSharedCap,ownSharedRemaining,periodEnd};
+            if(dashboard.role==='owner'&&dashboard.plan==='family_plus'){dashboard.credits.sharedPoolLimit=summary.sharedPoolLimit;dashboard.credits.sharedPoolRemaining=summary.sharedPoolRemaining;dashboard.credits.allocations=Array.isArray(summary.allocations)?summary.allocations.map(({userId,seat,cap})=>({userId,seat,cap})):[];}
+          }
+        }
+        return reply(200,{ok:true,dashboard});
+      }
       const action=request.body?.action,p=request.body?.payload;
       if(!ACTIONS.has(action)||!p||typeof p!=='object'||Array.isArray(p))return bad(400,'INVALID_FAMILY_COMMAND');
       // Never accept actor, family ID, entitlement, prices, role or verified email
@@ -84,6 +95,11 @@ export function createFamilyAccountApi({enabled=false,authenticate,allowOrigin,r
         await db.call('add_space_item',[actor.id,group,p.kind,p.title,p.body,due,true]);
       }else if(action==='delete_space_item'){
         if(!isId(p.itemId)||!await db.call('delete_space_item',[actor.id,group,p.itemId]))return bad(404,'FAMILY_ITEM_NOT_FOUND');
+      }else if(action==='set_shared_cap'){
+        if(creditManagementEnabled!==true)return bad(404,'FAMILY_NOT_AVAILABLE');
+        if(dashboard.role!=='owner'||dashboard.plan!=='family_plus')return bad(403,'FAMILY_OWNER_REQUIRED');
+        if(!isId(p.memberId)||!Number.isSafeInteger(p.cap)||p.cap<0||p.cap>5000)return bad(400,'INVALID_FAMILY_COMMAND');
+        await db.call('set_shared_cap',[actor.id,group,p.memberId,p.cap]);
       }else if(action==='analytics_consent'){
         if(typeof p.enabled!=='boolean')return bad(400,'INVALID_FAMILY_COMMAND');
         await db.call('set_analytics_consent',[actor.id,group,p.enabled]);

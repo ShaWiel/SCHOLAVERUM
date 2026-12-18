@@ -30,3 +30,22 @@ DO $$ BEGIN
 END $$;
 SQL
 echo 'Family database transaction, role boundary and concurrency tests passed.'
+
+psql_test < supabase/family-draft/credits.sql
+psql_test < supabase/family-draft/credit-test.sql
+# Only one final credit may be consumed under simultaneous requests.
+base="SET ROLE service_role; SELECT scholaverum_family.charge_credit('00000000-0000-4000-8000-000000000020',(SELECT id FROM scholaverum_family.groups WHERE owner_id='00000000-0000-4000-8000-000000000020'),"
+race "${base}'10000000-0000-4000-8000-000000000009','individual',1);" "${base}'10000000-0000-4000-8000-000000000010','individual',1);"
+grep -q 'FAMILY_INDIVIDUAL_LIMIT' /tmp/family-race-left.log /tmp/family-race-right.log
+# A simultaneous retry of one identical request is successful twice but charged once.
+replay="SET ROLE service_role; SELECT scholaverum_family.charge_credit('00000000-0000-4000-8000-000000000021',(SELECT id FROM scholaverum_family.groups WHERE owner_id='00000000-0000-4000-8000-000000000021'),'10000000-0000-4000-8000-000000000011','individual',3);"
+psql_test -c "$replay" >/tmp/family-credit-replay-a.log 2>&1 & pid1=$!
+psql_test -c "$replay" >/tmp/family-credit-replay-b.log 2>&1 & pid2=$!
+wait "$pid1"; wait "$pid2"
+psql_test <<'SQL'
+DO $$ BEGIN
+  IF (SELECT COALESCE(sum(c.amount),0) FROM scholaverum_family.credit_charges c JOIN scholaverum_family.groups g ON g.id=c.group_id WHERE g.owner_id='00000000-0000-4000-8000-000000000020')<>10 THEN RAISE EXCEPTION 'credit race exceeded budget'; END IF;
+  IF (SELECT count(*) FROM scholaverum_family.credit_charges WHERE request_id='10000000-0000-4000-8000-000000000011')<>1 THEN RAISE EXCEPTION 'concurrent retry debited twice'; END IF;
+END $$;
+SQL
+echo 'Family credit budgets, seat replacement, idempotency and concurrent debit tests passed.'

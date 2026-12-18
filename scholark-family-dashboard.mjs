@@ -33,6 +33,14 @@ export function mountFamilyDashboard(container,{api,enabled=false,confirm=()=>fa
     status.textContent=data.active?'Family membership active.':'Family membership inactive. Your personal account is unchanged.';
     body.append(el('h2',LABELS[data.plan]??'SCHOLAVERUM Family'),el('p',`${data.occupiedSeats} of ${data.maxSeats} seats in use`),el('p',data.role==='owner'?'Family Manager':'Family member'));
     if(data.active){if(Number.isFinite(data.individualCredits))body.append(el('p',`Individual monthly credit allowance: ${data.individualCredits}`));if(data.plan==='family_plus'&&Number.isFinite(data.sharedPoolCap))body.append(el('p',`Your shared credit cap: ${data.sharedPoolCap}`));}
+    if(data.active&&data.credits){
+      const credits=el('section');credits.append(el('h3','Family credits'),el('p',`Your remaining individual credits: ${data.credits.individualRemaining} of ${data.credits.individualLimit}`),el('p',`Your available shared credits: ${data.credits.ownSharedRemaining}`));
+      if(data.role==='owner'&&data.plan==='family_plus'&&Array.isArray(data.credits.allocations)){
+        credits.append(el('p',`Family pool remaining: ${data.credits.sharedPoolRemaining} of ${data.credits.sharedPoolLimit}`));
+        for(const allocation of data.credits.allocations){const form=el('form'),label=el('label',`Seat ${allocation.seat} shared credit cap`),input=el('input',undefined,{type:'number',min:0,max:data.credits.sharedPoolLimit,step:1,required:''});input.value=allocation.cap;label.append(input);form.append(label,el('button','Save cap',{type:'submit'}));form.addEventListener('submit',event=>{event.preventDefault();if(form.reportValidity())void command('set_shared_cap',{memberId:allocation.userId,cap:Number(input.value)});},{signal:renderController.signal});credits.append(form);}
+      }
+      body.append(credits);
+    }
     if(data.role==='owner'){
       const people=el('section');people.append(el('h3','Members'));
       for(const [index,id] of (data.memberIds??[]).entries()){

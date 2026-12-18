@@ -24,10 +24,15 @@ export function mountFamilyDashboard(container,{api,enabled=false,confirm=()=>fa
   }
   function render(data){
     renderController.abort();renderController=new AbortController();body.replaceChildren();
-    if(!data||!['owner','member'].includes(data.role)){status.textContent='No active family membership found.';return;}
+    if(!data||!['owner','member'].includes(data.role)){
+      status.textContent='No active family membership found.';
+      const form=el('form'),[label,token]=field('Private invitation code','password',43),agreementLabel=el('label','I confirm that I belong to this household.'),agreement=el('input',undefined,{type:'checkbox',required:''});agreementLabel.prepend(agreement);form.append(label,agreementLabel,el('button','Accept invitation',{type:'submit'}));
+      form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;const code=token.value;token.value='';void command('accept_invite',{token:code,householdAccepted:agreement.checked});},{signal:renderController.signal});body.append(form);
+      const create=el('form'),createLabel=el('label','I accept the household requirement and already have a verified Family subscription.'),createConsent=el('input',undefined,{type:'checkbox',required:''});createLabel.prepend(createConsent);create.append(createLabel,el('button','Set up purchased family plan',{type:'submit'}));create.addEventListener('submit',event=>{event.preventDefault();if(create.reportValidity())void command('create_family',{householdAccepted:createConsent.checked});},{signal:renderController.signal});body.append(create);return;
+    }
     status.textContent=data.active?'Family membership active.':'Family membership inactive. Your personal account is unchanged.';
     body.append(el('h2',LABELS[data.plan]??'SCHOLAVERUM Family'),el('p',`${data.occupiedSeats} of ${data.maxSeats} seats in use`),el('p',data.role==='owner'?'Family Manager':'Family member'));
-    if(data.active){body.append(el('p',`Individual monthly credit allowance: ${data.individualCredits}`));if(data.plan==='family_plus')body.append(el('p',`Your shared credit cap: ${data.sharedPoolCap}`));}
+    if(data.active){if(Number.isFinite(data.individualCredits))body.append(el('p',`Individual monthly credit allowance: ${data.individualCredits}`));if(data.plan==='family_plus'&&Number.isFinite(data.sharedPoolCap))body.append(el('p',`Your shared credit cap: ${data.sharedPoolCap}`));}
     if(data.role==='owner'){
       const people=el('section');people.append(el('h3','Members'));
       for(const [index,id] of (data.memberIds??[]).entries()){
@@ -37,6 +42,7 @@ export function mountFamilyDashboard(container,{api,enabled=false,confirm=()=>fa
         const form=el('form'),[label,input]=field('Invite by verified email','email',254),submit=el('button','Send secure invite',{type:'submit'});form.append(label,submit);
         form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;void command('invite_member',{email:input.value});},{signal:renderController.signal});people.append(form);
       }
+      for(const invite of data.pendingInvites??[]){const row=el('div');row.append(el('span',`Pending invitation · expires ${invite.expiresAt}`),button('Revoke',()=>command('revoke_invite',{inviteId:invite.id})));people.append(row);}
       people.append(el('p',`Remaining membership replacements: ${data.replacementsRemaining}`));body.append(people);
     }else body.append(button('Leave family',async()=>{if(await confirm('Leave this family? Your personal account and private work will remain.'))await command('leave_family');}));
     if(!data.active)return;

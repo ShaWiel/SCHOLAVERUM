@@ -32,6 +32,9 @@ jobs:
           node --check scholark-family-features.mjs
           node --check scholark-family-dashboard.mjs
           node --test scripts/scholark-family-features-test.mjs scripts/scholark-family-dashboard-test.mjs
+          node --check scholark-family-account-api.mjs
+          node --test scripts/scholark-family-api-test.mjs
+          bash -n scripts/scholark-family-db-ci.sh
           node --check scholark-launch-route.mjs
           node --check scholark-learning-route.mjs
           node --check scholark-security-foundation.mjs
@@ -108,6 +111,28 @@ jobs:
           node scripts/scholark-notification-icon-smoke.mjs
           node scripts/scholark-connect-smoke.mjs
           node scripts/scholark-security-contracts.mjs
+
+  family-database-isolation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      familydb:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: family-ci-disposable
+          POSTGRES_DB: family_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d family_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Exercise isolated family database grants and concurrent admissions
+        env:
+          FAMILY_TEST_CONTAINER: ${{ job.services.familydb.id }}
+        run: bash scripts/scholark-family-db-ci.sh
 
   docker-build-and-smoke:
     runs-on: ubuntu-24.04

@@ -31,7 +31,12 @@ BEGIN
   result:=scholaverum_family.claim_learning_reminders(worker,10);reminder:=(result->0->>'id')::uuid;
   IF reminder IS NULL OR jsonb_array_length(result)<>1 OR result->0 ? 'title' OR NOT scholaverum_family.learning_reminder_current(reminder,worker) THEN RAISE EXCEPTION 'reminder claim projection'; END IF;
   IF jsonb_array_length(scholaverum_family.claim_learning_reminders('40000000-0000-4000-8000-000000000002',10))<>0 THEN RAISE EXCEPTION 'double reminder claim'; END IF;
-  IF NOT scholaverum_family.ack_learning_reminder(reminder,worker) OR scholaverum_family.learning_reminder_current(reminder,worker) THEN RAISE EXCEPTION 'reminder ack invalid'; END IF;
+  -- Check write and subsequent read in separate SQL statements, just as the
+  -- dispatcher does. A STABLE read shares a statement snapshot and must not
+  -- be combined with a volatile mutation in one boolean expression.
+  IF NOT scholaverum_family.ack_learning_reminder(reminder,worker) THEN RAISE EXCEPTION 'reminder acknowledgement failed'; END IF;
+  IF scholaverum_family.learning_reminder_current(reminder,worker) THEN RAISE EXCEPTION 'acknowledged reminder still current'; END IF;
+  IF scholaverum_family.ack_learning_reminder(reminder,worker) THEN RAISE EXCEPTION 'duplicate acknowledgement accepted'; END IF;
   PERFORM scholaverum_family.set_learning_reminder(member,g,sched,NULL,false);
   IF EXISTS(SELECT 1 FROM scholaverum_family.learning_reminders WHERE id=reminder) THEN RAISE EXCEPTION 'reminder withdrawal failed'; END IF;
   career:=scholaverum_family.create_learning_entry(member,g,'career','Aviation careers','Compare cabin crew and pilot. Verify sources.','{"mainBranch":"Aviation","subBranch":"Cabin crew","country":"Suriname","source":"User research notes"}',NULL,NULL,false,true);

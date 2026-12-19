@@ -48,6 +48,9 @@ jobs:
           node --check scripts/scholark-family-sandbox-preflight.mjs
           node --test scripts/scholark-family-sandbox-catalog-test.mjs
           bash -n scripts/scholark-family-db-ci.sh
+          bash -n scripts/scholark-family-local-stage.sh
+          node --check scripts/scholark-family-local-stage-smoke.mjs
+          node --test scripts/scholark-family-local-stage-transport-test.mjs
           node --check scholark-launch-route.mjs
           node --check scholark-learning-route.mjs
           node --check scholark-security-foundation.mjs
@@ -146,6 +149,18 @@ jobs:
         env:
           FAMILY_TEST_CONTAINER: ${{ job.services.familydb.id }}
         run: bash scripts/scholark-family-db-ci.sh
+
+  family-local-stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Run disconnected disposable Family staging lifecycle
+        run: bash scripts/scholark-family-local-stage.sh
 
   docker-build-and-smoke:
     runs-on: ubuntu-24.04

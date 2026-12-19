@@ -125,3 +125,21 @@ Previous exact head `f915550` passed full SCHOLARK CI (50487356945) and CodeQL (
 The isolated staging configuration requires both references in its declared legacy list and rejects duplicate, missing, malformed or Family-overlapping IDs before contacting the provider. The read-only preflight checks all four reported price/product mappings, checks that the individual products are distinct and cannot be Family products, and validates any other declared legacy references against the same non-overlap rule. Historical individual products are allowed as exclusions: their prices, tax category and active status are not changed or constrained. Only the exact two approved Family price IDs remain eligible for Family purchases and paid proof. Signed synthetic payments for known PRO/Plus IDs without a Family binding are ignored by the Family handler, and direct individual plan checkout requests are rejected. No legacy or live route has been changed.
 
 The manual preflight defaults to the two known individual IDs; use the non-secret comma-separated `FAMILY_PADDLE_SANDBOX_LEGACY_PRICE_IDS` configuration to check the full inventoried list if additional legacy SKUs exist. The reported IDs are not independent Paddle verification and the list is not claimed to be exhaustive. All provider test records are synthetic. Separate authorized sandbox API credentials, actual isolated staging infrastructure, real catalog and test payment/event verification, full account/privacy checks and release approval remain prerequisites. No production operation, merge, deployment or real payment.
+
+
+## Tenth draft: direct dashboard catalog verification
+
+On 2026-12-19 the authenticated Paddle **Test mode** dashboard for StudentOS 360 displayed the following four active products with the matching monthly price references above. The catalog's All (active + archived) filter showed only these four products; each product's All price filter showed one active monthly price. No other displayed legacy SKU was found. This is a point-in-time dashboard inventory, not an API attestation.
+
+| Product | Dashboard-confirmed sandbox Product ID | Monthly base price shown |
+| --- | --- | --- |
+| Family | `pro_01ma5kcc3vm6s57ky0w06mqhfp` | USD 39.99 |
+| Family+ | `pro_01ma73zb9f3jgx74mvtxgk1r0a` | USD 54.99 |
+| Plus | `pro_01kztpa8xx2dvj3dhtd6tpjzyf` | $14.99 |
+| PRO | `pro_01kztpd0b3swh77a5vt9ma5vf5` | $19.99 |
+
+Both Family products displayed the SaaS tax category; both price settings showed monthly recurring, USD, usage billing off, trials off, quantity 1–1, no country-specific price overrides, automatic sales tax based on location. Existing Plus showed a 7-day trial; PRO showed no trial. Individual plan settings were not altered. No product, price, tax, credentials, transactions or notifications were changed; dialogs were closed without saving.
+
+The server staging catalog now requires the four exact Product IDs in addition to the Price IDs and names. The guarded configured provider also rejects a Family price/ product mismatch at checkout and paid-proof catalog reads after startup. The real API shape and completed-payment/tax semantics still require a read-only API preflight followed by actual sandbox checkout/event testing using a separate staging database and explicitly authorized secret storage. No production host or Supabase branch may serve as staging.
+
+Exact preceding head `3fa33f6`: CodeQL 50488385415, static 155785400609, isolated database 155785400794 and isolated Chromium Family dashboard passed. Full CI 50488385433 attempt 1 failed the unchanged R293 direct-pricing route assertion (#pricing vs #home) in job 155785400874; previous head f915550 passed. Retried only the failed job without weakening any assertion. A passing retry alone is not proof the preexisting route issue is resolved; review the recurrence separately before release.

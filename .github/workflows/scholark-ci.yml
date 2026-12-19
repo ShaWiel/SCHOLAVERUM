@@ -51,6 +51,9 @@ jobs:
           bash -n scripts/scholark-family-local-stage.sh
           node --check scripts/scholark-family-local-stage-smoke.mjs
           node --test scripts/scholark-family-local-stage-transport-test.mjs
+          node --check scholark-family-stage-security.mjs
+          node --check scholark-family-stage-host.mjs
+          node --test scripts/scholark-family-stage-host-test.mjs
           node --check scholark-launch-route.mjs
           node --check scholark-learning-route.mjs
           node --check scholark-security-foundation.mjs

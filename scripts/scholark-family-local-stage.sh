@@ -46,3 +46,18 @@ done
 # Child receives only non-secret synthetic instance identifiers; any production
 # environment variables are removed. No network requests or real Paddle calls.
 env -i PATH="$PATH" HOME="$HOME" FAMILY_STAGE_CONTAINER="$container" FAMILY_STAGE_NONCE="$nonce" node scripts/scholark-family-local-stage-smoke.mjs
+# Stage-only server role: verify real SQL permissions in the same offline fixture.
+# No login is granted by the role setup itself; activate here only on this
+# disposable container's local Unix socket to validate direct login scope.
+psql_stage -v "nonce=$nonce" < supabase/family-draft/stage-runtime-role.sql
+psql_stage -c 'ALTER ROLE family_stage_runtime LOGIN'
+role_query(){ docker exec -i "$container" psql -X -qAt -v ON_ERROR_STOP=1 -h /var/run/postgresql -U family_stage_runtime -d family_stage "$@"; }
+[[ "$(role_query -c 'SELECT current_user||'"'"':'"'"'||session_user')" == 'family_stage_runtime:family_stage_runtime' ]]
+[[ "$(role_query -c 'SELECT nonce FROM scholaverum_stage_meta.marker')" == "$nonce" ]]
+guard_sql="$(node --input-type=module -e "import {FAMILY_STAGE_DB_GUARD_SQL as q} from './scholark-family-stage-host.mjs';process.stdout.write(q)")"
+[[ "$(role_query -c "$guard_sql")" == "family_stage|family_stage_runtime|family_stage_runtime|$nonce|t|t|t" ]]
+role_query -c "SELECT scholaverum_family.read_dashboard('00000000-0000-4000-8000-000000000001')" >/dev/null
+for forbidden in 'SELECT * FROM auth.users' 'UPDATE scholaverum_stage_meta.marker SET nonce=nonce' 'CREATE TABLE scholaverum_family.unapproved(id int)' 'CREATE TEMP TABLE unapproved(id int)' 'SET ROLE service_role'; do
+  if role_query -c "$forbidden" >/dev/null 2>&1; then echo 'Unexpected stage runtime permission' >&2; exit 1; fi
+done
+echo 'PASS dedicated Family stage runtime role, immutable marker, private synthetic accounts, no DDL or service-role membership.'

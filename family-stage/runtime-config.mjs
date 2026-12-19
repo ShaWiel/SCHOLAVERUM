@@ -12,9 +12,9 @@ export function readFamilyStageConfig(env){
      !/^srv-[a-z0-9]{20}$/.test(env.RENDER_SERVICE_ID??'')||env.RENDER_SERVICE_ID===PROD_SERVICE||env.RENDER_SERVICE_ID!==env.FAMILY_STAGE_RENDER_SERVICE_ID||
      env.RENDER_GIT_REPO_SLUG?.toLowerCase()!=='shawiel/scholaverum'||env.RENDER_GIT_BRANCH!=='feature/family-plan-foundation'||env.IS_PULL_REQUEST==='true'||
      !/^[a-f0-9]{40}$/.test(env.FAMILY_STAGE_APPROVED_SHA??'')||env.RENDER_GIT_COMMIT!==env.FAMILY_STAGE_APPROVED_SHA||
-     !/^scholaverum-family-sandbox(?:-[a-z0-9]+)?\.onrender\.com$/.test(env.RENDER_EXTERNAL_HOSTNAME??'')||env.RENDER_EXTERNAL_URL!=='https://'+env.RENDER_EXTERNAL_HOSTNAME)bad();
+     !/^scholaverum-family-sandbox(?:-[a-z0-9]+)?\.onrender\.com$/.test(env.RENDER_EXTERNAL_HOSTNAME??'')||/^scholaverum-family-sandbox-bootstrap(?:-|\.)/.test(env.RENDER_EXTERNAL_HOSTNAME??'')||env.RENDER_EXTERNAL_URL!=='https://'+env.RENDER_EXTERNAL_HOSTNAME)bad();
   // Explicitly refuse copied live environments. PG env vars are not a fallback.
-  if(Object.keys(env).some(key=>/^(?:DATABASE_URL|DIRECT_URL|SUPABASE_.*|PADDLE_(?:API_KEY|WEBHOOK_SECRET|CLIENT_TOKEN|ENVIRONMENT)|GEMINI_API_KEY|GOOGLE_API_KEY|OPENAI_API_KEY|POLLINATIONS_.*|PG[A-Z_]+)$/.test(key)&&own(env[key])))bad();
+  if(Object.keys(env).some(key=>/^(?:FAMILY_STAGE_BOOTSTRAP_.*|DATABASE_URL|DIRECT_URL|SUPABASE_.*|PADDLE_(?:API_KEY|WEBHOOK_SECRET|CLIENT_TOKEN|ENVIRONMENT)|GEMINI_API_KEY|GOOGLE_API_KEY|OPENAI_API_KEY|POLLINATIONS_.*|PG[A-Z_]+)$/.test(key)&&own(env[key])))bad();
   const host=env.FAMILY_STAGE_DB_HOST,id=env.FAMILY_STAGE_DB_ID;
   if(!/^dpg-[a-z0-9]{20}$/.test(id??'')||typeof host!=='string'||!new RegExp('^'+id+'-[a-z]$').test(host)||!secret(env.FAMILY_STAGE_DB_PASSWORD)||! /^[a-f0-9]{48}$/.test(env.FAMILY_STAGE_DB_MARKER??''))bad();
   if(!/^pdl_sdbx_apikey_[A-Za-z0-9_-]{30,200}$/.test(env.FAMILY_PADDLE_SANDBOX_API_KEY??'')||!/^test_[A-Za-z0-9_-]{10,120}$/.test(env.FAMILY_PADDLE_SANDBOX_CLIENT_TOKEN??'')||!secret(env.FAMILY_PADDLE_SANDBOX_WEBHOOK_SECRET))bad();

@@ -1,0 +1,9 @@
+# Disposable admin bootstrap image. Do not deploy as the serving web app.
+FROM node:22-alpine
+WORKDIR /app
+COPY family-stage/package.json family-stage/package-lock.json ./family-stage/
+RUN cd family-stage && npm ci --ignore-scripts --omit=dev --no-audit --no-fund
+COPY family-stage/bootstrap-config.mjs family-stage/bootstrap.mjs ./family-stage/
+COPY supabase/family-draft/schema.sql supabase/family-draft/credits.sql supabase/family-draft/learning.sql supabase/family-draft/family-ai.sql supabase/family-draft/billing.sql supabase/family-draft/stage-runtime-role.sql ./supabase/family-draft/
+USER node
+CMD ["node","family-stage/bootstrap.mjs"]

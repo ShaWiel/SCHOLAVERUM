@@ -1,0 +1,17 @@
+**
+!family-stage/
+family-stage/*
+!family-stage/package.json
+!family-stage/package-lock.json
+!family-stage/bootstrap-config.mjs
+!family-stage/bootstrap.mjs
+!supabase/
+supabase/*
+!supabase/family-draft/
+supabase/family-draft/*
+!supabase/family-draft/schema.sql
+!supabase/family-draft/credits.sql
+!supabase/family-draft/learning.sql
+!supabase/family-draft/family-ai.sql
+!supabase/family-draft/billing.sql
+!supabase/family-draft/stage-runtime-role.sql

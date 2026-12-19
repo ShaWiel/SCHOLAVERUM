@@ -58,6 +58,10 @@ jobs:
           node --check family-stage/app.mjs
           node --check scripts/scholark-family-stage-site-smoke.mjs
           node --test scripts/scholark-family-stage-runtime-test.mjs
+          node --check family-stage/bootstrap.mjs
+          node --check scripts/scholark-family-stage-bootstrap-db.mjs
+          bash -n scripts/scholark-family-stage-bootstrap-db.sh
+          node --test scripts/scholark-family-stage-bootstrap-test.mjs
           node --check scholark-launch-route.mjs
           node --check scholark-learning-route.mjs
           node --check scholark-security-foundation.mjs
@@ -177,6 +181,16 @@ jobs:
           set -e
           test "$status" -eq 1
           test "$output" = "Family staging startup blocked: verify isolated configuration, database identity and sandbox catalog."
+      - name: Verify separate admin bootstrap image and atomic restricted-role initialization
+        run: |
+          docker build -f Dockerfile.family-stage-bootstrap -t scholaverum-family-stage-bootstrap-ci .
+          set +e
+          output="$(docker run --rm --network none scholaverum-family-stage-bootstrap-ci 2>&1)"
+          status=$?
+          set -e
+          test "$status" -eq 1
+          test "$output" = "Family stage bootstrap blocked: verify exact isolated resource, fresh database and permissions."
+          bash scripts/scholark-family-stage-bootstrap-db.sh
 
   docker-build-and-smoke:
     runs-on: ubuntu-24.04

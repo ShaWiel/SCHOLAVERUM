@@ -1,6 +1,7 @@
 **
 !family-stage/
 family-stage/*
+!family-stage/db-secrets.mjs
 !family-stage/package.json
 !family-stage/package-lock.json
 !family-stage/bootstrap-config.mjs

@@ -8,3 +8,18 @@ test('one-time bootstrap config pins workspace, bootstrap-only service and fresh
   for(const overrides of [{FAMILY_STAGE_WORKSPACE_ID:'tea-d9tmjm7qj5pc73fvpii0'},{RENDER_SERVICE_ID:'srv-d9u3r3ht0dsc73cgkch0',FAMILY_STAGE_BOOTSTRAP_SERVICE_ID:'srv-d9u3r3ht0dsc73cgkch0'},{FAMILY_STAGE_DB_HOST:'example.com'},{FAMILY_STAGE_DB_ID:'dpg-'+'x'.repeat(20)},{FAMILY_STAGE_BOOTSTRAP_CONFIRM:'yes'},{FAMILY_STAGE_APPROVED_SHA:'1'.repeat(40)},{FAMILY_STAGE_DB_PASSWORD:env.FAMILY_STAGE_BOOTSTRAP_ADMIN_PASSWORD},{DATABASE_URL:'other'},{FAMILY_PADDLE_SANDBOX_API_KEY:'anything'},{PGHOST:'localhost'},{RENDER_EXTERNAL_HOSTNAME:'scholaverum-family-sandbox.onrender.com',RENDER_EXTERNAL_URL:'https://scholaverum-family-sandbox.onrender.com'},{IS_PULL_REQUEST:'true'}])assert.throws(()=>readBootstrapConfig({...env,...overrides}));
   assert.throws(()=>readBootstrapConfig({}));
 });
+
+test('Render-generated seed derives an isolated marker and SCRAM runtime credential without copying admin secrets',()=>{
+  const seed=Buffer.alloc(32,18).toString('base64'),other=Buffer.alloc(32,19).toString('base64');
+  const seeded={...env,FAMILY_STAGE_DB_SEED:seed};delete seeded.FAMILY_STAGE_DB_MARKER;delete seeded.FAMILY_STAGE_DB_PASSWORD;
+  const actual=readBootstrapConfig(seeded),again=readBootstrapConfig(seeded);
+  assert.equal(actual.marker,again.marker);assert.equal(actual.runtimePassword,again.runtimePassword);
+  assert.match(actual.marker,/^[a-f0-9]{48}$/);assert.match(actual.runtimePassword,/^[a-f0-9]{64}$/);
+  assert.notEqual(actual.marker,actual.runtimePassword.slice(0,48));
+  assert.notEqual(actual.runtimePassword,seed);
+  assert.notEqual(actual.runtimePassword,actual.admin.password);
+  assert.notEqual(readBootstrapConfig({...seeded,FAMILY_STAGE_DB_SEED:other}).marker,actual.marker);
+  const newId='dpg-'+'z'.repeat(20);
+  assert.notEqual(readBootstrapConfig({...seeded,FAMILY_STAGE_DB_ID:newId,FAMILY_STAGE_DB_HOST:newId+'-a',FAMILY_STAGE_BOOTSTRAP_CONFIRM:newId+':family_stage:fresh-only'}).runtimePassword,actual.runtimePassword);
+  for(const override of [{FAMILY_STAGE_DB_MARKER:''},{FAMILY_STAGE_DB_PASSWORD:'x'.repeat(48)},{FAMILY_STAGE_DB_SEED:'not-base64'},{FAMILY_STAGE_DB_SEED:Buffer.alloc(31).toString('base64')},{FAMILY_STAGE_DB_SEED:seed.slice(0,42)+'B='},{FAMILY_STAGE_BOOTSTRAP_ENABLED:'false'}])assert.throws(()=>readBootstrapConfig({...seeded,...override}));
+});

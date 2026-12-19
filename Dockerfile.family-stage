@@ -1,0 +1,9 @@
+# Independent sandbox image. Never use this Dockerfile for the live web service.
+FROM node:22-alpine
+WORKDIR /app
+COPY family-stage/package.json family-stage/package-lock.json ./family-stage/
+RUN cd family-stage && npm ci --ignore-scripts --omit=dev --no-audit --no-fund
+COPY scholark-family-account-api.mjs scholark-family-billing.mjs scholark-family-dashboard.mjs scholark-family-learning-panel.mjs scholark-family-learning.mjs scholark-family-paddle-sandbox.mjs scholark-family-policy.mjs scholark-family-sandbox-browser.mjs scholark-family-sandbox-catalog.mjs scholark-family-sandbox-http.mjs scholark-family-stage-host.mjs scholark-family-stage-security.mjs ./
+COPY family-stage/runtime-config.mjs family-stage/start.mjs family-stage/site.mjs family-stage/app.mjs family-stage/index.html family-stage/dashboard.css ./family-stage/
+USER node
+CMD ["node","family-stage/start.mjs"]

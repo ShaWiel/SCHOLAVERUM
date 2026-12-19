@@ -55,10 +55,13 @@ function providerFixture(calls){const p=new Map(),productsMap=new Map();for(cons
   for(const plan of Object.keys(legacy)){p.set(legacy[plan],{id:legacy[plan],product_id:legacyProducts[plan]});productsMap.set(legacyProducts[plan],{id:legacyProducts[plan],name:plan==='plus'?'SCHOLAVERUM Plus':'SCHOLAVERUM PRO'});}
   const never=()=>{throw Error('unexpected provider call');};return {environment:'sandbox',getPrice:async id=>{calls.push(id);return p.get(id);},getProduct:async id=>{calls.push(id);return productsMap.get(id);},getTransaction:never,getSubscription:never,getAdjustment:never,createTransaction:never};}
 test('host preflight requires physical staging identity, valid catalog, and synthetic authentication; no production fallthrough',async()=>{
-  const state={...dbIdentity},trace=[],calls=[];const config={enabled:true,origin,productionOrigins:[production],marker,connect:connection(state,trace),provider:providerFixture(calls),legacyPriceIds:Object.values(legacy),webhookSecret:randomBytes(32).toString('hex'),actors};
+  const state={...dbIdentity},trace=[],calls=[];const config={enabled:true,origin,productionOrigins:[production],marker,connect:connection(state,trace),provider:providerFixture(calls),legacyPriceIds:Object.values(legacy),webhookSecret:randomBytes(32).toString('hex'),browserClientToken:'test_'+randomBytes(20).toString('hex'),actors};
   await assert.rejects(()=>createFamilyStageHost({...config,origin:production}));state.db='wrong';await assert.rejects(()=>createFamilyStageHost(config));assert.deepEqual(calls,[]);Object.assign(state,dbIdentity);
   const handle=await createFamilyStageHost(config);assert.equal(calls.length,8);assert.equal((await handle(request('/healthz'))).status,200);assert.equal((await handle(request('/api/family/sandbox/account'))).status,401);assert.equal((await handle(request('/api/billing/webhook'))).status,404);
-  const one=cookie(await login(handle,1));assert.equal((await handle(request('/api/family/sandbox/account',{cookie:one}))).status,200);assert.equal((await handle(request('/api/family/sandbox/account',{method:'POST',cookie:one,source:production,body:{action:'create_family',payload:{householdAccepted:true}}}))).status,403);
+  assert.equal((await handle(request('/stage/config'))).status,401);
+  const one=cookie(await login(handle,1));const cfg=await handle(request('/stage/config',{cookie:one}));assert.equal(cfg.status,200);assert.deepEqual(await cfg.json(),{ok:true,clientToken:config.browserClientToken});
+  const two=cookie(await login(handle,2));assert.equal((await handle(request('/stage/config',{cookie:two}))).status,403);
+  assert.equal((await handle(request('/api/family/sandbox/account',{cookie:one}))).status,200);assert.equal((await handle(request('/api/family/sandbox/account',{method:'POST',cookie:one,source:production,body:{action:'create_family',payload:{householdAccepted:true}}}))).status,403);
   state.marker='f'.repeat(48);assert.equal((await handle(request('/healthz'))).status,503);
 });
 test('dedicated node listener rejects foreign hosts, unknown routes and oversized requests; raw webhook bytes preserved',async t=>{

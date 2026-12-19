@@ -49,7 +49,7 @@ export function createFamilyStageSecurity({origin,actors,now=Date.now}={}){
       let data;try{const reader=request.body.getReader(),parts=[];let count=0;try{while(true){const {done,value}=await reader.read();if(done)break;count+=value.byteLength;if(count>512){await reader.cancel();return stageError(413,'INVALID_TEST_LOGIN');}parts.push(Buffer.from(value));}}finally{reader.releaseLock();}data=JSON.parse(Buffer.concat(parts).toString('utf8'));}catch{return stageError(400,'INVALID_TEST_LOGIN');}
       const record=Number.isInteger(data?.account)?byNumber.get(data.account):null;
       if(record&&!take('login:'+data.account,6))return stageError(429,'RATE_LIMITED');
-      const valid=TOKEN.test(data?.code??'');const computed=digest(valid?data.code:'invalid');
+      const valid=typeof data?.code==='string'&&TOKEN.test(data.code);const computed=digest(valid?data.code:'invalid');
       if(!fixed(computed,record?.codeHash??'0'.repeat(64))||!record||!valid)return stageError(401,'AUTH_REQUIRED');
       // Replace any previous session for this synthetic actor; never reuse cookies.
       const old=actorSessions.get(record.actor.id),existing=session(request.headers);if(old)sessions.delete(old);if(existing){sessions.delete(existing.key);actorSessions.delete(existing.record.actor.id);}

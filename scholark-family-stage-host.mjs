@@ -7,6 +7,7 @@ import {createFamilyPgAdapter} from './scholark-family-account-api.mjs';
 import {createFamilyBillingPgAdapter} from './scholark-family-billing.mjs';
 import {FAMILY_SANDBOX_PATHS} from './scholark-family-sandbox-http.mjs';
 const SESSION_ROUTES=new Set(['/stage/session','/stage/logout','/stage/invitations']);
+export const FAMILY_STAGE_PAGE_ROUTES=Object.freeze(['/','/stage/assets/dashboard.css','/stage/assets/app.mjs','/stage/assets/scholark-family-dashboard.mjs','/stage/assets/scholark-family-learning-panel.mjs','/stage/assets/scholark-family-learning.mjs','/stage/assets/scholark-family-sandbox-browser.mjs']);
 const FAMILY_ROUTES=new Set(Object.values(FAMILY_SANDBOX_PATHS));
 const RESERVED_PROD='https://scholark-app-shawiel.onrender.com';
 export const FAMILY_STAGE_DB_GUARD_SQL=`SELECT current_database() AS db, current_user AS role, session_user AS session_role,
@@ -39,7 +40,8 @@ export function createAttestedFamilyStageQuery({connect,marker}={}){
 }
 export async function createFamilyStageHost(config={}){
   configuration(config);
-  const {origin,productionOrigins,marker,connect,provider,legacyPriceIds,webhookSecret,actors}=config;
+  const {origin,productionOrigins,marker,connect,provider,legacyPriceIds,webhookSecret,actors,browserClientToken}=config;
+  if(browserClientToken!==undefined&&(typeof browserClientToken!=='string'||!/^test_[A-Za-z0-9_-]{10,120}$/.test(browserClientToken)))throw new TypeError('sandbox browser token required');
   const security=createFamilyStageSecurity({origin,actors});
   const db=createAttestedFamilyStageQuery({connect,marker});await db.verify(); // fail before contacting even sandbox provider
   const auth={authenticate:security.authenticate,allowOrigin:security.allowOrigin,rateLimit:security.rateLimit,purchaseEligible:security.purchaseEligible};
@@ -48,6 +50,12 @@ export async function createFamilyStageHost(config={}){
     const url=new URL(request.url);if(url.origin!==origin||url.search||url.hash)return stageError(404,'FAMILY_NOT_AVAILABLE');
     if(url.pathname==='/healthz'&&request.method==='GET'){
       try{await db.verify();return stageJson(200,{ok:true});}catch{return stageError(503,'FAMILY_TEMPORARILY_UNAVAILABLE');}
+    }
+    if(url.pathname==='/stage/config'&&request.method==='GET'&&browserClientToken){
+      const actor=await security.authenticate(request);if(!actor)return stageError(401,'AUTH_REQUIRED');
+      if(!await security.purchaseEligible(actor))return stageError(403,'FAMILY_CHECKOUT_UNAVAILABLE');
+      if(!await security.rateLimit({actorId:actor.id,method:'GET'}))return stageError(429,'RATE_LIMITED');
+      return stageJson(200,{ok:true,clientToken:browserClientToken});
     }
     if(SESSION_ROUTES.has(url.pathname))return security.handle(request);
     if(FAMILY_ROUTES.has(url.pathname))return family(request);
@@ -60,7 +68,7 @@ export async function createFamilyStageHost(config={}){
 export function createFamilyStageServer({origin,handle}={}){
   if(!stageOrigin(origin)||typeof handle!=='function')throw new TypeError('stage handler required');
   const host=new URL(origin).host;let active=0;
-  const known=new Set([...SESSION_ROUTES,...FAMILY_ROUTES,'/healthz']);
+  const known=new Set([...SESSION_ROUTES,...FAMILY_ROUTES,...FAMILY_STAGE_PAGE_ROUTES,'/stage/config','/healthz']);
   const single=new Set(['host','origin','cookie','content-length','transfer-encoding','content-type','content-encoding','sec-fetch-site','paddle-signature']);
   const server=createServer({maxHeaderSize:8192,requestTimeout:15000,headersTimeout:10000,keepAliveTimeout:3000},async (req,res)=>{
     const send=async response=>{if(res.destroyed||res.writableEnded)return;res.writeHead(response.status,Object.fromEntries(response.headers));res.end(Buffer.from(await response.arrayBuffer()));};

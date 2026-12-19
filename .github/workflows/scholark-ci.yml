@@ -54,6 +54,10 @@ jobs:
           node --check scholark-family-stage-security.mjs
           node --check scholark-family-stage-host.mjs
           node --test scripts/scholark-family-stage-host-test.mjs
+          node --check family-stage/start.mjs
+          node --check family-stage/app.mjs
+          node --check scripts/scholark-family-stage-site-smoke.mjs
+          node --test scripts/scholark-family-stage-runtime-test.mjs
           node --check scholark-launch-route.mjs
           node --check scholark-learning-route.mjs
           node --check scholark-security-foundation.mjs
@@ -164,6 +168,15 @@ jobs:
           package-manager-cache: false
       - name: Run disconnected disposable Family staging lifecycle
         run: bash scripts/scholark-family-local-stage.sh
+      - name: Build dedicated Family staging image and verify fail-closed startup
+        run: |
+          docker build -f Dockerfile.family-stage -t scholaverum-family-stage-ci .
+          set +e
+          output="$(docker run --rm --network none scholaverum-family-stage-ci 2>&1)"
+          status=$?
+          set -e
+          test "$status" -eq 1
+          test "$output" = "Family staging startup blocked: verify isolated configuration, database identity and sandbox catalog."
 
   docker-build-and-smoke:
     runs-on: ubuntu-24.04
@@ -238,6 +251,8 @@ jobs:
           timeout 480s npx playwright install chromium firefox webkit
       - name: Verify isolated Family sandbox dashboard in Chromium
         run: node scripts/scholark-family-sandbox-browser-smoke.mjs
+      - name: Verify actual Family staging site and synthetic checkout in Chromium
+        run: node scripts/scholark-family-stage-site-smoke.mjs
       - name: Exercise account lifecycle in Chromium
         run: |
           node scripts/scholark-account-lifecycle-smoke.mjs http://127.0.0.1:10000

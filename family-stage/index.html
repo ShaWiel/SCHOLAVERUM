@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>SCHOLAVERUM Family · Sandbox</title><link rel="stylesheet" href="/stage/assets/dashboard.css"></head>
+<body>
+<header class="top"><div class="brand"><span class="brandmark" aria-hidden="true">S</span><span>SCHOLAVERUM <strong>Family</strong></span></div><span class="test-label">Sandbox only</span></header>
+<main>
+  <div class="intro"><h1>Family test dashboard</h1><p>Use synthetic test accounts only. No real payments, personal files, chats or grades.</p></div>
+  <p id="notice" role="status" aria-live="polite">Checking your test session…</p>
+  <section id="login" class="panel" aria-labelledby="login-title" hidden>
+    <h2 id="login-title">Sign in to a test account</h2>
+    <form id="login-form" method="post" action="/stage/session" autocomplete="off">
+      <label>Test account number<input name="account" type="number" min="1" max="30" step="1" required inputmode="numeric"></label>
+      <label>Private test access code<input name="code" type="password" minlength="43" maxlength="43" required autocomplete="off" spellcheck="false"></label>
+      <button type="submit">Sign in</button>
+    </form>
+  </section>
+  <section id="account" hidden aria-label="Test account">
+    <div class="panel session-row"><p>Test identity: <strong id="identity"></strong></p><button id="logout" type="button" class="secondary">Sign out</button></div>
+    <section class="panel" aria-labelledby="inbox-title"><h2 id="inbox-title">Private test invitations</h2><p>Only invitations addressed to this test account appear here. Copy an invitation into the acceptance form below.</p><button id="inbox-refresh" type="button" class="secondary">Check invitations</button><div id="inbox" role="status" aria-live="polite"></div></section>
+    <div id="dashboard" class="panel dashboard"></div>
+  </section>
+</main>
+<script type="module" src="/stage/assets/app.mjs"></script>
+</body></html>

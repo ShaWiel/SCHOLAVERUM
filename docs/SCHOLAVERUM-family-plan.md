@@ -96,3 +96,18 @@ Exact preceding head `28ce312` passed full SCHOLARK CI (including Docker/browser
 - Dashboard displays available/resume/pending/verified/review state, precise USD monthly test prices, and explicit status refresh. It displays setup only after verified payment in sandbox mode; existing member views do not expose owner billing. No production loader or homepage/pricing changes. Labels are in English pending real localized site integration. Responsive browser fixture uses a synthetic origin, intercepts every network route, and validates consent, checkout, post-proof setup, mobile width and account teardown/member privacy; it is not live site QA.
 
 All automated transport/checkout records are synthetic, not Paddle sandbox purchases. A separate Paddle sandbox login is required for real catalog/transaction/webhook testing: the dashboard was reached but requested login. Actual isolated staging database/migration, sandbox notification destination, verified catalog, trusted auth/purchase rules, provider API and client token configuration, and end-to-end event delivery are still pending. No secrets should be provided in chat or committed. Preserve freeze, release gates and existing CI checks.
+
+## Eighth draft: owner-supplied Paddle sandbox catalog
+
+On 2026-12-19 the owner supplied these **sandbox-only non-secret** Price IDs after creating the products/prices in the Paddle dashboard:
+
+| Plan | Sandbox Price ID | Expected base USD monthly |
+| --- | --- | --- |
+| Family | `pri_01ma5m0c2qzt000vhhxzffvqtq` | $39.99 |
+| Family+ | `pri_01ma742zds24a2psye13w8h4kz` | $54.99 |
+
+Previous exact head `eca9190` passed full CI (50284565341), CodeQL (50284565267), the PostgreSQL isolation job and new Chromium fixture. The live-only resilience step was intentionally skipped on the draft PR.
+
+`scholark-family-sandbox-catalog.mjs` pins the two owner-supplied references in a sandbox-only server config, not the live checkout or environment. They are user-reported IDs and **not yet independently verified against Paddle**. The configured staging assembly refuses caller overrides to the price map, a live environment, missing/overlapping legacy sandbox price IDs, and invalid staging/auth configuration before provider access. A read-only preflight then checks both price records and their active standard product records, matching the exact separate Family and Family+ names, SaaS tax category, monthly fixed USD amounts, no trial or localized price overrides and quantity exactly one. The checkout path retains the same strict price predicate on every checkout and verified paid-period proof. Mobile/browser/SQL fixture tests remain unchanged.
+
+Manual operator preflight: after a secure separate sandbox credential is configured in an isolated environment, run `node scripts/scholark-family-sandbox-preflight.mjs`. It requires `FAMILY_PADDLE_SANDBOX_API_KEY` from approved secret storage with price/product read permission; never paste the credential into chat, a command line, logs or source control. It only retrieves price/product records; it does not create a checkout, charge, subscription or customer. Missing or mismatched product records block configuration; check the original catalog and appropriate tax category rather than disabling validation. Tax-inclusive/localized currency settlement and actual webhook event delivery still need real staging tests. The complete set of existing individual/legacy sandbox price IDs (including Pro and Plus and any add-on prices) is still required for the non-overlap guard. No live price IDs, no production database or Render changes, no Paddle secret keys and no actual Paddle test payments have been made in this draft.

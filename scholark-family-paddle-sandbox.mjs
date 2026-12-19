@@ -29,6 +29,7 @@ export function createPaddleSandboxProvider({apiKey,fetchImpl=globalThis.fetch}=
   }
   return Object.freeze({environment:'sandbox',
     getPrice:value=>entity('prices','pri',value),
+    getProduct:value=>entity('products','pro',value),
     getTransaction:value=>entity('transactions','txn',value),
     getSubscription:value=>entity('subscriptions','sub',value),
     getAdjustment:value=>entity('adjustments','adj',value),

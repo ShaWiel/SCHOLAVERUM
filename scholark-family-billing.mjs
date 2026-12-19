@@ -50,6 +50,15 @@ export function createFamilyBillingPgAdapter(query){
   }});
 }
 
+// Shared, strict catalog predicate, used by both checkout proof verification and
+// read-only staging preflight. No currency/quantity/price override is accepted.
+export function verifiedFamilyCatalogPrice(price,plan,expectedId){
+  return Object.hasOwn(FAMILY_PRICE_CENTS,plan)&&isId(expectedId,'pri')&&price?.id===expectedId&&price.status==='active'&&price.type==='standard'&&
+    Array.isArray(price.unit_price_overrides)&&price.unit_price_overrides.length===0&&price.quantity?.minimum===1&&price.quantity?.maximum===1&&
+    price.billing_cycle?.interval==='month'&&price.billing_cycle?.frequency===1&&price.trial_period===null&&
+    price.unit_price?.currency_code==='USD'&&price.unit_price?.amount===String(FAMILY_PRICE_CENTS[plan]);
+}
+
 export function createFamilyBilling({enabled=false,environment,priceIds,legacyPriceIds,webhookSecret,provider,db,authenticate,allowOrigin,rateLimit,purchaseEligible}={}){
   if(enabled!==true)return Object.freeze({status:async()=>safe(404,'FAMILY_NOT_AVAILABLE'),checkout:async()=>safe(404,'FAMILY_NOT_AVAILABLE'),webhook:async()=>safe(404,'FAMILY_NOT_AVAILABLE')});
   if(environment!=='sandbox'||provider?.environment!=='sandbox'||!isId(priceIds?.family,'pri')||!isId(priceIds?.family_plus,'pri')||priceIds.family===priceIds.family_plus||
@@ -64,8 +73,7 @@ export function createFamilyBilling({enabled=false,environment,priceIds,legacyPr
   const potentialFamily=entity=>Array.isArray(entity?.items)&&entity.items.some(i=>planFor(priceOf(i)));
   async function catalog(plan){
     const price=await provider.getPrice(ids[plan]);
-    if(price?.id!==ids[plan]||price.status!=='active'||price.type!=='standard'||!Array.isArray(price.unit_price_overrides)||price.unit_price_overrides.length!==0||price.quantity?.minimum!==1||price.quantity?.maximum!==1||price.billing_cycle?.interval!=='month'||price.billing_cycle?.frequency!==1||
-       price.trial_period!==null||price.unit_price?.currency_code!=='USD'||price.unit_price?.amount!==String(FAMILY_PRICE_CENTS[plan]))fail();
+    if(!verifiedFamilyCatalogPrice(price,plan,ids[plan]))fail();
     return price.id;
   }
   const checkoutMatches=(txn,id,intent,plan)=>txn?.id===id&&singleItemPrice(txn)===ids[plan]&&txn.collection_mode==='automatic'&&

@@ -44,6 +44,9 @@ jobs:
           node --check scholark-family-sandbox-browser.mjs
           node --check scripts/scholark-family-sandbox-browser-smoke.mjs
           node --test scripts/scholark-family-sandbox-test.mjs
+          node --check scholark-family-sandbox-catalog.mjs
+          node --check scripts/scholark-family-sandbox-preflight.mjs
+          node --test scripts/scholark-family-sandbox-catalog-test.mjs
           bash -n scripts/scholark-family-db-ci.sh
           node --check scholark-launch-route.mjs
           node --check scholark-learning-route.mjs

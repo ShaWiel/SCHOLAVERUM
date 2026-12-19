@@ -7,15 +7,30 @@ export const FAMILY_SANDBOX_PRICE_IDS=Object.freeze({
   family:'pri_01ma5m0c2qzt000vhhxzffvqtq',
   family_plus:'pri_01ma742zds24a2psye13w8h4kz'
 });
+export const INDIVIDUAL_SANDBOX_PRICE_IDS=Object.freeze({
+  plus:'pri_01kztpnmng8crxtnxkw9ec61gt',
+  pro:'pri_01kztpraax49g4prj6h1cm265b'
+});
+const INDIVIDUAL_PRODUCTS=Object.freeze({plus:'SCHOLAVERUM Plus',pro:'SCHOLAVERUM PRO'});
 const PRODUCTS=Object.freeze({family:'SCHOLAVERUM Family',family_plus:'SCHOLAVERUM Family+'});
 const validId=(value,prefix)=>typeof value==='string'&&new RegExp('^'+prefix+'_[a-z0-9]{26}$').test(value);
 const error=()=>new Error('FAMILY_SANDBOX_CATALOG_MISMATCH');
+const knownLegacy=Object.values(INDIVIDUAL_SANDBOX_PRICE_IDS);
+function validatedLegacy(legacy){
+  if(!Array.isArray(legacy)||new Set(legacy).size!==legacy.length||
+     !knownLegacy.every(id=>legacy.includes(id))||
+     !legacy.every(id=>validId(id,'pri')&&!Object.values(FAMILY_SANDBOX_PRICE_IDS).includes(id)))throw error();
+  return [...legacy];
+}
 
-// Read-only provider preflight: both prices must be current and map to separate
-// active product entities with the exact approved names and SaaS category.
+// Read-only provider preflight: Family prices must be current and map to separate
+// active products with the approved names and SaaS category. Known individual
+// IDs must map to their distinct named products, not any Family product. Additional
+// operator-supplied legacy IDs may be historical, but cannot share a Family product.
 // No transaction, subscription, customer, account data or write is requested.
-export async function verifyFamilySandboxCatalog({provider}={}){
+export async function verifyFamilySandboxCatalog({provider,legacyPriceIds=knownLegacy}={}){
   if(provider?.environment!=='sandbox'||typeof provider.getPrice!=='function'||typeof provider.getProduct!=='function')throw error();
+  const legacy=validatedLegacy(legacyPriceIds);
   const result={};
   for(const plan of Object.keys(FAMILY_SANDBOX_PRICE_IDS)){
     const priceId=FAMILY_SANDBOX_PRICE_IDS[plan];
@@ -26,7 +41,20 @@ export async function verifyFamilySandboxCatalog({provider}={}){
     result[plan]=Object.freeze({priceId,productId:product.id,productName:product.name,currency:'USD',monthlyAmountCents:FAMILY_PRICE_CENTS[plan],quantity:1,taxCategory:product.tax_category});
   }
   if(result.family.productId===result.family_plus.productId)throw error();
-  return Object.freeze(result);
+  const excluded=[];
+  for(const priceId of legacy){
+    const price=await provider.getPrice(priceId);
+    if(price?.id!==priceId||!validId(price.product_id,'pro')||
+       [result.family.productId,result.family_plus.productId].includes(price.product_id))throw error();
+    const product=await provider.getProduct(price.product_id);
+    const plan=Object.keys(INDIVIDUAL_SANDBOX_PRICE_IDS).find(key=>INDIVIDUAL_SANDBOX_PRICE_IDS[key]===priceId);
+    if(product?.id!==price.product_id||typeof product.name!=='string'||!product.name.trim()||
+       Object.values(PRODUCTS).some(name=>name.toLowerCase()===product.name.trim().toLowerCase())||
+       (plan&&product.name!==INDIVIDUAL_PRODUCTS[plan]))throw error();
+    excluded.push(Object.freeze({priceId,productId:product.id,productName:product.name}));
+  }
+  if(new Set(excluded.filter(item=>knownLegacy.includes(item.priceId)).map(item=>item.productId)).size!==knownLegacy.length)throw error();
+  return Object.freeze({...result,excludedIndividualPrices:Object.freeze(excluded)});
 }
 
 // Staging assembly only; not loaded by or installed on any live service. A trusted
@@ -35,13 +63,11 @@ export async function verifyFamilySandboxCatalog({provider}={}){
 // cannot be bypassed by passing an arbitrary price map.
 export async function createConfiguredFamilySandboxHttp({enabled=false,stagingOrigin,productionOrigins,accountConfig,billingConfig}={}){
   if(enabled!==true)return createFamilySandboxHttp({enabled:false});
-  const ids=Object.values(FAMILY_SANDBOX_PRICE_IDS);
-  const legacy=billingConfig?.legacyPriceIds;
-  if(billingConfig?.environment!=='sandbox'||Object.hasOwn(billingConfig,'priceIds')||!Array.isArray(legacy)||new Set(legacy).size<2||
-     !legacy.every(id=>validId(id,'pri')&&!ids.includes(id)))throw error();
+  if(billingConfig?.environment!=='sandbox'||Object.hasOwn(billingConfig,'priceIds'))throw error();
+  const legacy=validatedLegacy(billingConfig.legacyPriceIds);
   // Construct (but never start) the isolated handler first to verify its
   // environment, origin, authentication and other dependencies before any API calls.
   const handler=createFamilySandboxHttp({enabled:true,stagingOrigin,productionOrigins,accountConfig,billingConfig:{...billingConfig,priceIds:FAMILY_SANDBOX_PRICE_IDS,legacyPriceIds:[...legacy]}});
-  await verifyFamilySandboxCatalog({provider:billingConfig.provider});
+  await verifyFamilySandboxCatalog({provider:billingConfig.provider,legacyPriceIds:legacy});
   return handler;
 }

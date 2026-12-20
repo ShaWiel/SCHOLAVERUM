@@ -13,7 +13,7 @@ const signature = Buffer.from('89504e470d0a1a0a', 'hex');
 const source = readFileSync('scholark-sw.js', 'utf8');
 const client = readFileSync('scholark-v121-notifications.js', 'utf8');
 const docker = readFileSync('Dockerfile', 'utf8');
-const release='20261220-notification-badge-v2';
+const release='20261220-r313-notification-badge-v2';
 const badge='/scholaverum-notification-badge-96-v2.png', icon='/scholaverum-notification-icon-192.png';
 assert.ok(source.includes("SW_RELEASE='"+release+"'"));
 assert.ok(client.includes("SW_VERSION='"+release+"'"));

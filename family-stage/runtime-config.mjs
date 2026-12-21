@@ -18,7 +18,7 @@ export function readFamilyStageConfig(env){
   if(Object.keys(env).some(key=>/^(?:FAMILY_STAGE_BOOTSTRAP_.*|DATABASE_URL|DIRECT_URL|SUPABASE_.*|PADDLE_(?:API_KEY|WEBHOOK_SECRET|CLIENT_TOKEN|ENVIRONMENT)|GEMINI_API_KEY|GOOGLE_API_KEY|OPENAI_API_KEY|POLLINATIONS_.*|PG[A-Z_]+)$/.test(key)&&own(env[key])))bad();
   const host=env.FAMILY_STAGE_DB_HOST,id=env.FAMILY_STAGE_DB_ID;
   let dbSecrets;try{dbSecrets=readStageDbSecrets(env,id);}catch{bad();}
-  if(!/^dpg-[a-z0-9]{20}$/.test(id??'')||typeof host!=='string'||!new RegExp('^'+id+'-[a-z]$').test(host))bad();
+  if(!/^dpg-[a-z0-9]{20}-a$/.test(id??'')||typeof host!=='string'||host!==id)bad();
   if(!/^pdl_sdbx_apikey_[A-Za-z0-9_-]{30,200}$/.test(env.FAMILY_PADDLE_SANDBOX_API_KEY??'')||!/^test_[A-Za-z0-9_-]{10,120}$/.test(env.FAMILY_PADDLE_SANDBOX_CLIENT_TOKEN??'')||!secret(env.FAMILY_PADDLE_SANDBOX_WEBHOOK_SECRET))bad();
   if(!/^[0-9]{1,5}$/.test(env.PORT??'')||Number(env.PORT)<1024||Number(env.PORT)>65535||[18012,18013,19099].includes(Number(env.PORT)))bad();
   let actors,productionOrigins,legacyPriceIds;

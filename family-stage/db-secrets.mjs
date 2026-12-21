@@ -1,10 +1,10 @@
 // Render-generated 256-bit seed: shared only by this sandbox's two services.
 // Domain-separated derivations bind the marker and runtime password to the
-// verified private database ID. No secret is printed, committed or sent to the client.
+// complete verified Render database ID (including the instance suffix). No secret is printed, committed or sent to the client.
 import {createHmac} from 'node:crypto';
 export function readStageDbSecrets(env,id){
   const invalid=()=>{throw new Error('FAMILY_STAGE_DB_SECRET_INVALID');};
-  if(!env||!/^dpg-[a-z0-9]{20}$/.test(id??''))invalid();
+  if(!env||!/^dpg-[a-z0-9]{20}-a$/.test(id??''))invalid();
   if(Object.hasOwn(env,'FAMILY_STAGE_DB_SEED')){
     // Explicit modes are mutually exclusive, including empty overrides.
     if(Object.hasOwn(env,'FAMILY_STAGE_DB_PASSWORD')||Object.hasOwn(env,'FAMILY_STAGE_DB_MARKER'))invalid();

@@ -13,7 +13,7 @@ export function readBootstrapConfig(env){
   if(Object.keys(env).some(k=>/^(?:DATABASE_URL|DIRECT_URL|SUPABASE_.*|PADDLE_.*|FAMILY_PADDLE_.*|GEMINI_API_KEY|GOOGLE_API_KEY|OPENAI_API_KEY|POLLINATIONS_.*|PG[A-Z_]+)$/.test(k)&&env[k]))invalid();
   const id=env.FAMILY_STAGE_DB_ID,host=env.FAMILY_STAGE_DB_HOST,admin=env.FAMILY_STAGE_BOOTSTRAP_ADMIN_PASSWORD;
   let marker,runtime;try{const db=readStageDbSecrets(env,id);marker=db.marker;runtime=db.password;}catch{invalid();}
-  if(!/^dpg-[a-z0-9]{20}$/.test(id??'')||typeof host!=='string'||!new RegExp('^'+id+'-[a-z]$').test(host)||! /^[a-f0-9]{48}$/.test(marker??'')||!secret(admin)||!secret(runtime)||admin===runtime||
+  if(!/^dpg-[a-z0-9]{20}-a$/.test(id??'')||typeof host!=='string'||host!==id||! /^[a-f0-9]{48}$/.test(marker??'')||!secret(admin)||!secret(runtime)||admin===runtime||
     env.FAMILY_STAGE_BOOTSTRAP_CONFIRM!==`${id}:family_stage:fresh-only`)invalid();
   return Object.freeze({marker,admin:Object.freeze({host,port:5432,database:'family_stage',user:'family_stage_admin',password:admin,ssl:false,connectionTimeoutMillis:5000,statement_timeout:30000,query_timeout:35000,application_name:'family-stage-bootstrap'}),runtimePassword:runtime});
 }

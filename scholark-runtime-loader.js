@@ -23,7 +23,7 @@
   window.__SCHOLARK_ROUTES__ = Object.freeze({isAppPath:appPath,hash:routeHash,isHome:publicHome,isLanding:landingHome,isCreditStore:creditStore,homeKeys:Object.freeze(['home','pricing','start','credit-store'])});
   window.__SCHOLARK_FEATURE_FLAGS__ = Object.assign({},window.__SCHOLARK_FEATURE_FLAGS__||{},{studio:false,book:false,connect:false,release:'r313-notification-icon-fit'});
 
-  const VERSION = '20261221-r313-notification-icon-fit';
+  const VERSION = '20261221-r314-device-reminder-reliability';
   const ASSET_VERSION = () => VERSION;
   const ACTIVE = [
     'scholark-v29-home-overlay.js','scholark-v30-native-home-autodemo.js',

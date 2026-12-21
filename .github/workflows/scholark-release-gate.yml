@@ -96,6 +96,7 @@ jobs:
           node scripts/scholaverum-r284-data-contract.mjs
           node scripts/scholark-static-audit.mjs
           node scripts/scholark-notification-icon-smoke.mjs
+          node scripts/scholark-reminder-device-smoke.mjs
           node scripts/scholark-connect-smoke.mjs
           node scripts/scholark-security-contracts.mjs
       - name: Build production image
@@ -194,3 +195,4 @@ jobs:
       - name: Stop container
         if: always()
         run: docker rm -f scholark-release-gate-run || true
+

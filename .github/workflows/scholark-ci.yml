@@ -101,6 +101,7 @@ jobs:
           node scripts/scholaverum-r284-data-contract.mjs
           node scripts/scholark-static-audit.mjs
           node scripts/scholark-notification-icon-smoke.mjs
+          node scripts/scholark-reminder-device-smoke.mjs
           node scripts/scholark-connect-smoke.mjs
           node scripts/scholark-security-contracts.mjs
 
@@ -318,3 +319,4 @@ jobs:
         run: node scripts/scholaverum-r284-rebuild-smoke.mjs https://scholark-app-shawiel.onrender.com
       - name: Verify live SCHOLAVERUM r285 identity and Workspace interactions
         run: node scripts/scholaverum-r285-identity-smoke.mjs https://scholark-app-shawiel.onrender.com
+

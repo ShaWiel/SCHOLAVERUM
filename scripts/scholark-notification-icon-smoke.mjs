@@ -2,28 +2,51 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
+import {inflateSync} from 'node:zlib';
 
 const files = [
-  ['scholaverum-notification-icon-192.png', 192],
-  ['scholaverum-notification-badge-96.png', 96]
+  ['scholaverum-notification-icon-192.png', 192, 'palette'],
+  ['scholaverum-notification-icon-192-v2.png', 192, 'rgba'],
+  ['scholaverum-notification-icon-512-safe.png', 512, 'rgba'],
+  ['scholaverum-notification-icon-512-maskable.png', 512, 'rgb'],
+  ['scholaverum-notification-badge-96-v2.png', 96, 'palette'],
+  ['scholaverum-notification-badge-96.png', 96, 'palette']
 ];
 const signature = Buffer.from('89504e470d0a1a0a', 'hex');
 const source = readFileSync('scholark-sw.js', 'utf8');
 const client = readFileSync('scholark-v121-notifications.js', 'utf8');
 const docker = readFileSync('Dockerfile', 'utf8');
-assert.match(source, /SW_RELEASE='20261125-r312-approved-orbital-logo'/);
-assert.match(client, /SW_VERSION='20261125-r312-approved-orbital-logo'/);
+const release='20261221-r313-notification-icon-fit';
+const badge='/scholaverum-notification-badge-96-v2.png', icon='/scholaverum-notification-icon-192-v2.png';
+assert.ok(source.includes("SW_RELEASE='"+release+"'"));
+assert.ok(client.includes("SW_VERSION='"+release+"'"));
+const loader=readFileSync('scholark-runtime-loader.js','utf8');
+assert.ok(loader.includes("const VERSION = '"+release+"'"));
+assert.match(loader,/const ASSET_VERSION = \(\) => VERSION;/);
+assert.ok(docker.includes('scholark-runtime-loader.js?v='+release));
 const origin = String(process.argv[2] || '').replace(new RegExp('/$'), '');
-for (const [name, size] of files) {
+for (const [name, size, format] of files) {
   const bytes = readFileSync(name);
   assert.ok(bytes.subarray(0, 8).equals(signature), name + ' must be a real PNG');
   assert.equal(bytes.toString('ascii', 12, 16), 'IHDR', name + ' must have an IHDR chunk');
   assert.equal(bytes.readUInt32BE(16), size, name + ' incorrect width');
   assert.equal(bytes.readUInt32BE(20), size, name + ' incorrect height');
-  assert.ok(bytes.length > 200 && bytes.length < 35000, name + ' unexpected size');
-  assert.ok(bytes.includes(Buffer.from('tRNS')), name + ' must preserve transparent notification padding');
-  assert.ok(source.includes("'/" + name + "'"), 'Push SW missing ' + name);
-  assert.ok(client.includes("'/" + name + "'"), 'Local probe missing ' + name);
+  assert.ok(bytes.length > 200 && bytes.length < (size===512?160000:35000), name + ' unexpected size');
+  if(format==='palette'){
+    assert.ok(bytes.includes(Buffer.from('tRNS')), name + ' must preserve transparent notification padding');
+  }else{
+    assert.equal(bytes[24],8,name+' must have 8-bit channels');
+    assert.equal(bytes[25],format==='rgba'?6:2,name+' incorrect color type');
+    assert.equal(bytes[28],0,name+' must be non-interlaced');
+  }
+  // Legacy paths remain available, while new pushes always select the exact versioned assets.
+  if('/'+name===badge||'/'+name===icon){
+    assert.ok(source.includes("'/" + name + "'"), 'Push SW missing ' + name);
+    assert.ok(client.includes("'/" + name + "'"), 'Local probe missing ' + name);
+  }else{
+    assert.ok(!source.includes("'/" + name + "'"), 'Push must use the versioned notification assets');
+    assert.ok(!client.includes("'/" + name + "'"), 'Local probe must use the versioned notification assets');
+  }
   assert.ok(docker.includes('COPY ' + name + ' /app/' + name), 'Production Docker image missing ' + name);
   if (origin) {
     const res = await fetch(origin + '/' + name, {headers:{'cache-control':'no-cache'}});
@@ -32,6 +55,100 @@ for (const [name, size] of files) {
     const deployed = Buffer.from(await res.arrayBuffer());
     assert.equal(createHash('sha256').update(deployed).digest('hex'), createHash('sha256').update(bytes).digest('hex'), 'Runtime asset bytes differ: ' + name);
   }
+}
+// Decode indexed PNG scanlines, including PNG filters, to validate the actual visible mask.
+const mask=readFileSync(badge.slice(1));
+assert.equal(mask[24],8,'Badge needs an 8-bit alpha palette');
+assert.equal(mask[25],3,'Badge needs an indexed palette');
+assert.equal(mask[28],0,'Badge must be non-interlaced');
+let palette,alpha;const parts=[];
+for(let offset=8;offset+12<=mask.length;){
+  const len=mask.readUInt32BE(offset),type=mask.toString('ascii',offset+4,offset+8);
+  assert.ok(offset+12+len<=mask.length,'Malformed PNG chunk');
+  const data=mask.subarray(offset+8,offset+8+len);
+  if(type==='PLTE')palette=data;
+  if(type==='tRNS')alpha=data;
+  if(type==='IDAT')parts.push(data);
+  offset+=12+len;
+  if(type==='IEND')break;
+}
+assert.ok(palette&&alpha&&parts.length,'Missing badge PNG data');
+const decoded=inflateSync(Buffer.concat(parts)),w=96,h=96;
+assert.equal(decoded.length,(w+1)*h);
+let prev=Buffer.alloc(w),minX=w,minY=h,maxX=-1,maxY=-1,maxAlpha=0,visible=0;
+function paeth(a,b,c){
+  const p=a+b-c,pa=Math.abs(p-a),pb=Math.abs(p-b),pc=Math.abs(p-c);
+  return pa<=pb&&pa<=pc?a:pb<=pc?b:c;
+}
+for(let y=0;y<h;y++){
+  const filter=decoded[y*(w+1)],row=Buffer.alloc(w);
+  assert.ok(filter<=4,'Invalid PNG filter');
+  for(let x=0;x<w;x++){
+    const a=x?row[x-1]:0,b=prev[x],c=x?prev[x-1]:0;
+    const predictor=[0,a,b,Math.floor((a+b)/2),paeth(a,b,c)][filter];
+    const index=row[x]=(decoded[y*(w+1)+1+x]+predictor)&255;
+    assert.ok(index*3+2<palette.length,'Invalid PNG palette index');
+    const opacity=alpha[index]??255;
+    if(!opacity)continue;
+    assert.deepEqual([...palette.subarray(index*3,index*3+3)],[255,255,255],'Badge must be a white monochrome mask');
+    minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
+    maxAlpha=Math.max(maxAlpha,opacity);visible++;
+  }
+  prev=row;
+}
+assert.deepEqual([minX,minY,maxX,maxY],[16,6,78,89],'Badge silhouette must fill a centered 63x84 area with clear padding');
+assert.equal(maxAlpha,255,'Badge needs fully opaque detail');
+assert.ok(visible>w*h*.25&&visible<w*h*.75,'Badge must have both visible detail and transparent background');
+// The full official orbital artwork must fit even inside Android's 80% circular safe zone.
+// A separate opaque maskable icon avoids the OS cropping the former square manifest icon.
+const installIcons=[
+  {src:icon,sizes:'192x192',type:'image/png',purpose:'any'},
+  {src:'/scholaverum-notification-icon-512-safe.png',sizes:'512x512',type:'image/png',purpose:'any'},
+  {src:'/scholaverum-notification-icon-512-maskable.png',sizes:'512x512',type:'image/png',purpose:'maskable'}
+];
+const manifest=JSON.parse(readFileSync('scholark.webmanifest','utf8'));
+assert.deepEqual(manifest.icons,installIcons);
+if(origin){
+  const res=await fetch(origin+'/scholark.webmanifest',{headers:{'cache-control':'no-cache'}});
+  assert.equal(res.status,200);
+  assert.deepEqual((await res.json()).icons,installIcons,'runtime install icons must match the source');
+}
+for (const {src,purpose,sizes} of installIcons) {
+  const bytes=readFileSync(src.slice(1)),side=Number(sizes.split('x')[0]),channels=purpose==='maskable'?3:4;
+  const idat=[];
+  for(let offset=8;offset+12<=bytes.length;){
+    const len=bytes.readUInt32BE(offset),type=bytes.toString('ascii',offset+4,offset+8);
+    assert.ok(offset+12+len<=bytes.length,src+' malformed PNG chunk');
+    if(type==='IDAT')idat.push(bytes.subarray(offset+8,offset+8+len));
+    offset+=len+12;
+    if(type==='IEND')break;
+  }
+  assert.ok(idat.length,src+' image data missing');
+  const stride=side*channels,scan=inflateSync(Buffer.concat(idat));
+  assert.equal(scan.length,(stride+1)*side,src+' malformed scanlines');
+  let prev=Buffer.alloc(stride),visible=0,colors=0,left=side,right=-1,top=side,bottom=-1;
+  for(let y=0;y<side;y++){
+    const row=Buffer.alloc(stride),filter=scan[y*(stride+1)];
+    assert.ok(filter<=4,src+' invalid PNG filter');
+    for(let i=0;i<stride;i++){
+      const a=i>=channels?row[i-channels]:0,b=prev[i],c=i>=channels?prev[i-channels]:0;
+      const predictor=[0,a,b,Math.floor((a+b)/2),paeth(a,b,c)][filter];
+      row[i]=(scan[y*(stride+1)+i+1]+predictor)&255;
+    }
+    for(let x=0;x<side;x++){
+      const i=x*channels,r=row[i],g=row[i+1],b=row[i+2];
+      const artwork=channels===4?row[i+3]>0:r!==23||g!==25||b!==31;
+      if(!artwork)continue;
+      assert.ok(Math.hypot(x-(side-1)/2,y-(side-1)/2)<=side*.4,src+' visible artwork outside circular safe zone');
+      visible++;
+      if(Math.max(r,g,b)-Math.min(r,g,b)>50)colors++;
+      left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    prev=row;
+  }
+  assert.ok(visible>side*side*.10&&visible<side*side*.45,src+' unexpected artwork coverage');
+  assert.ok(colors>side*side*.05,src+' colored logo detail missing');
+  assert.ok(right-left>side*.60&&right-left<side*.76&&bottom-top>side*.45&&bottom-top<side*.58,src+' logo must retain both orbital rings and padding');
 }
 // Exercise real service-worker event handlers with mocked browser APIs.
 const handlers={},shown=[],opened=[],steps=[];
@@ -50,8 +167,12 @@ async function dispatch(name,event){
 }
 await dispatch('push',{data:{json:()=>null}});
 assert.equal(shown[0].title,'SCHOLAVERUM');
-await dispatch('push',{data:{json:()=>({title:'Homework',tag:'task-1',url:'https://external.example/'})}});
+assert.equal(shown[0].options.badge,badge);
+assert.equal(shown[0].options.icon,icon);
+await dispatch('push',{data:{json:()=>({title:'Homework',tag:'task-1',url:'https://external.example/',badge:'https://external.example/badge.png',icon:'https://external.example/icon.png'})}});
 assert.equal(shown[1].options.tag,'task-1');
+assert.equal(shown[1].options.badge,badge);
+assert.equal(shown[1].options.icon,icon);
 assert.equal(shown[1].options.data.url,originUrl+'/#dashboard');
 const target=originUrl+'/#assignments';
 worker.clients.matchAll=async()=>[{url:originUrl+'/#dashboard',navigate:async url=>{steps.push('navigate:'+url);return {focus:async()=>steps.push('focus')}}}];
@@ -60,6 +181,21 @@ assert.deepEqual(steps,['close','navigate:'+target,'focus']);
 worker.clients.matchAll=async()=>[{url:target,focus:async()=>{throw Error('focus failed')},navigate:async()=>{throw Error('navigation failed')}}];
 await dispatch('notificationclick',{notification:{data:{url:target},close:()=>{}}});
 assert.equal(opened.at(-1),target);
+
+// Exercise the local display probe with a permitted device and a denied device.
+const probeStart=client.indexOf('  async function localDisplayProbe(){'),probeEnd=client.indexOf('  async function ensureReminderDelivery(){',probeStart);
+assert.ok(probeStart>=0&&probeEnd>probeStart);
+const localShown=[],permission={permission:'granted'};
+const probe=vm.runInNewContext(client.slice(probeStart,probeEnd)+'\nlocalDisplayProbe',{
+  supported:()=>true,Notification:permission,Date,
+  sw:async()=>({showNotification:async(title,options)=>localShown.push({title,options})})
+});
+assert.equal(await probe(),true);
+assert.equal(localShown[0].options.badge,badge);
+assert.equal(localShown[0].options.icon,icon);
+permission.permission='denied';
+assert.equal(await probe(),false);
+assert.equal(localShown.length,1);
 
 // Verify assignment sync against delivered, pending and absent remote reminders.
 const syncStart=client.indexOf('  async function syncAssignments(){'),syncEnd=client.indexOf('  function fmt(',syncStart);

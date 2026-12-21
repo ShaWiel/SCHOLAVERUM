@@ -9,10 +9,22 @@
   "theme_color": "#17191f",
   "icons": [
     {
-      "src": "/scholaverum-official-icon-r290.png",
+      "src": "/scholaverum-notification-icon-192-v2.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/scholaverum-notification-icon-512-safe.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/scholaverum-notification-icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

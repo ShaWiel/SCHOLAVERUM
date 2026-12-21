@@ -225,13 +225,16 @@ document.addEventListener('keydown',ev=>{
 });
 
 let syncTimer=0;const scheduleSync=(delay=40)=>{if(syncTimer)return;syncTimer=setTimeout(()=>{syncTimer=0;sync()},delay)};
-window.addEventListener('hashchange',()=>scheduleSync(60));window.addEventListener('pageshow',()=>scheduleSync(40));
+// Canonicalize direct pricing navigation synchronously; layout work remains deferred.
+window.addEventListener('hashchange',()=>{normalizePricingEntry();scheduleSync(60)},{capture:true});window.addEventListener('pageshow',()=>{normalizePricingEntry();scheduleSync(40)});
 ['scholark:canonical-home-host-ready','scholark:topbar-ready','scholark-runtime-ready','scholark-return-home','scholark-route-painted'].forEach(event=>window.addEventListener(event,()=>scheduleSync(50)));
 ['scholark-language-ready','scholark-language-applied','scholark-language-change'].forEach(event=>window.addEventListener(event,()=>setTimeout(translate,100)));
 const stylesheetUrl='scholark-v124-editorial-home.css?v=20261202-r311-student-depth';
 let stylesheet=document.getElementById('scholaverum-home-style');
 if(!stylesheet){stylesheet=document.createElement('link');stylesheet.id='scholaverum-home-style';stylesheet.rel='stylesheet';document.head.appendChild(stylesheet)}
 if(stylesheet.getAttribute('href')!==stylesheetUrl)stylesheet.href=stylesheetUrl;
+// Normalize an initial #pricing URL before the first scheduled layout pass.
+normalizePricingEntry();
 [0,160,500,1300].forEach(ms=>setTimeout(()=>scheduleSync(0),ms));
 window.__SCHOLAVERUM_R280_HOME__={sync,choose,home,version:'r311-student-depth'};
 })();

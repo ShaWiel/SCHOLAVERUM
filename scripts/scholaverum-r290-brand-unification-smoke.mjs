@@ -16,7 +16,17 @@ try{
  assert.match(logo.headers()['content-type']||'',/image\/webp/i);
  assert.match(icon.headers()['content-type']||'',/image\/png/i);
  const manifest=await (await page.request.get(base+'/scholark.webmanifest')).json();
- assert.equal(manifest.icons[0].src,ICON,'installed PWA uses approved official icon');
+ const expectedInstallIcons=[
+  ['/scholaverum-notification-icon-192-v2.png','192x192','any'],
+  ['/scholaverum-notification-icon-512-safe.png','512x512','any'],
+  ['/scholaverum-notification-icon-512-maskable.png','512x512','maskable']
+ ];
+ assert.deepEqual(manifest.icons.map(({src,sizes,purpose})=>[src,sizes,purpose]),expectedInstallIcons,'installed PWA uses complete approved orbital logo with safe padding');
+ for(const [src] of expectedInstallIcons){
+  const asset=await page.request.get(base+src);
+  assert.equal(asset.status(),200,'install icon is publicly served: '+src);
+  assert.match(asset.headers()['content-type']||'',/image\/png/i);
+ }
  const html=await (await page.request.get(base+'/#dashboard')).text();
  assert.ok(html.includes('href="'+NEW+'"'),'first-paint preloader must use official logo');
  assert.ok(html.includes('center/clamp(245px,31vw,380px) auto no-repeat'),'loading screen official emblem is slightly larger than previous build');

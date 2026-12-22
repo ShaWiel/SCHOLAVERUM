@@ -97,6 +97,7 @@ jobs:
           node scripts/scholark-static-audit.mjs
           node scripts/scholark-notification-icon-smoke.mjs
           node scripts/scholark-reminder-device-smoke.mjs
+          node scripts/scholark-cross-device-foundation-smoke.mjs
           node scripts/scholark-connect-smoke.mjs
           node scripts/scholark-security-contracts.mjs
       - name: Build production image

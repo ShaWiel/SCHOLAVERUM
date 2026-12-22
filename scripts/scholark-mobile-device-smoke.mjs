@@ -230,10 +230,47 @@ for(const profile of profiles){
         check(await page.locator('[data-v120-attach-menu="arki"].open').count()===1,profile.name+': ARKI mobile attachment menu did not open');
         await page.keyboard.press('Escape').catch(()=>{});
       }
+      // Touch Enter must insert a newline, not trigger an AI request. Retain the
+      // exact unfinished draft across a keyboard-sized viewport and orientation.
+      const arkiInput=page.locator('#v107-q');
+      check(await arkiInput.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),profile.name+': ARKI input still causes mobile zoom');
+      await arkiInput.fill('Cross-device draft');
+      await arkiInput.press('End');
+      await arkiInput.press('Enter');
+      const arkiDraft=await arkiInput.inputValue();
+      check(arkiDraft==='Cross-device draft\n',profile.name+': ARKI touch Enter submitted or lost a draft');
+      await page.setViewportSize({width:originalViewport.width,height:420});
+      await page.waitForTimeout(240);
+      await page.setViewportSize(originalViewport);
+      await page.waitForTimeout(240);
+      check(await arkiInput.inputValue()===arkiDraft,profile.name+': ARKI draft lost after keyboard-sized resize');
+      check(await page.locator('#v107-send').evaluate(el=>el.getBoundingClientRect().height>=43),profile.name+': ARKI send touch target is too small');
+      await arkiInput.fill('');
       await checkViewport(page,profile.name+' ARKI attachments');
       check(pageErrors.length===0,profile.name+': ARKI route emitted browser errors: '+pageErrors.join(' | '));
     }
 
+    await page.evaluate(()=>window.__SCHOLARK_WORKSPACE__?.openTool?.('tutor'));
+    check(await visible(page,'#v52-tutor-q',10000),profile.name+': Tutor composer did not mount');
+    const tutorInput=page.locator('#v52-tutor-q');
+    if(await tutorInput.count()===1){
+      check(await tutorInput.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),profile.name+': Tutor input still causes mobile zoom');
+      await tutorInput.fill('Tutor mobile draft');
+      await tutorInput.press('End');await tutorInput.press('Enter');
+      check(await tutorInput.inputValue()==='Tutor mobile draft\n',profile.name+': Tutor touch Enter submitted or lost its draft');
+      await tutorInput.fill('');
+    }
+    await page.evaluate(()=>window.__SCHOLARK_WORKSPACE__?.openTool?.('focus'));
+    check(await visible(page,'#v106-focus-main',10000),profile.name+': Focus session did not mount');
+    const stepper=await page.locator('[data-v106-minute-step]').evaluateAll(buttons=>buttons.map(el=>{const r=el.getBoundingClientRect();return {h:r.height,top:r.top,bottom:r.bottom}}));
+    check(stepper.length===2&&stepper.every(x=>x.h>=43)&&stepper[0].bottom<=stepper[1].top+1,profile.name+': Focus touch stepper clipped or overlapped');
+    // Focus must finish even after navigating to a different study tool.
+    await page.evaluate(()=>{const now=Date.now();localStorage.setItem('scholark_v106_focus',JSON.stringify({task:'Device resume test',duration:5,running:true,endAt:now-5000,startedAt:now-305000}));window.__SCHOLARK_WORKSPACE__?.openTool?.('flashcards')});
+    check(await visible(page,'#v106-root[data-tool="flashcards"]',10000),profile.name+': Flashcards did not mount');
+    await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+    const focusStatus=await page.evaluate(()=>({running:window.__SCHOLARK_V106_POWER__?.focus.state().running,records:window.__SCHOLARK_V106_POWER__?.focus.history().filter(x=>x.task==='Device resume test').length}));
+    check(focusStatus.running===false&&focusStatus.records===1,profile.name+': Focus completion did not survive leaving the tool');
+    await checkViewport(page,profile.name+' flashcards');
     await page.evaluate(()=>{location.hash='schools'});
     await page.waitForTimeout(1200);
     check(await page.locator('#v50-school').count()<=1,profile.name+': School finder duplicated');

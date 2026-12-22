@@ -65,8 +65,9 @@
   }
   function focusHistory(){return read(FOCUS_HISTORY,[])}
   function finishFocus(x){
+    const active=focusState();if(!active.running||active.endAt!==x.endAt||active.startedAt!==x.startedAt)return;
     const elapsed=Math.max(1,Math.round((x.duration*60000)/60000));
-    const h=focusHistory();h.push({id:uid('focus'),task:x.task||'Focus session',minutes:elapsed,startedAt:x.startedAt||Date.now()-x.duration*60000,endedAt:Date.now(),date:today()});write(FOCUS_HISTORY,h.slice(-250));
+    const h=focusHistory(),sessionId='focus-'+String(x.startedAt||x.endAt)+'-'+String(x.endAt);if(!h.some(row=>row.id===sessionId))h.push({id:sessionId,task:x.task||'Focus session',minutes:elapsed,startedAt:x.startedAt||Date.now()-x.duration*60000,endedAt:Date.now(),date:today()});write(FOCUS_HISTORY,h.slice(-250));
     let plannerCompleted=false;
     if(x.autoComplete&&x.linkedPlannerId){
       const api=window.__SCHOLARK_WORKSPACE_CORE__,updated=api?.actions?.completePlan?.(x.linkedPlannerId,true);
@@ -92,14 +93,14 @@
   function startFocus(){
     const task=$('#v106-focus-task')?.value.trim()||'Focus session',duration=Number($('#v106-focus-duration')?.dataset.value)||25,linkedPlannerId=$('#v106-focus-link')?.value||'',autoComplete=!!$('#v106-focus-auto')?.checked;
     let x=focusState();const current=focusRemaining(x);
-    if(x.running){x.running=false;x.remaining=current;x.endAt=0;saveFocus(x);syncFocusView();return}
+    if(x.running){x.running=false;x.remaining=current;x.endAt=0;saveFocus(x);refreshFocusTicker();syncFocusView();return}
     const remaining=x.remaining>0&&x.task===task?x.remaining:duration*60000;
     x={task,duration,running:true,endAt:Date.now()+remaining,remaining:0,linkedPlannerId,autoComplete,startedAt:x.startedAt||Date.now()};saveFocus(x);syncFocusView();
-    clearInterval(focusTicker);focusTicker=setInterval(syncFocusView,1000);
+    refreshFocusTicker();
   }
   function resetFocus(){
     const duration=Number($('#v106-focus-duration')?.dataset.value)||25,task=$('#v106-focus-task')?.value.trim()||'';
-    saveFocus({task,duration,running:false,endAt:0,remaining:0,linkedPlannerId:$('#v106-focus-link')?.value||'',autoComplete:!!$('#v106-focus-auto')?.checked,startedAt:0});syncFocusView();
+    saveFocus({task,duration,running:false,endAt:0,remaining:0,linkedPlannerId:$('#v106-focus-link')?.value||'',autoComplete:!!$('#v106-focus-auto')?.checked,startedAt:0});refreshFocusTicker();syncFocusView();
   }
   function renderFocus(){
     clearInterval(focusTicker);focusTicker=null;
@@ -109,7 +110,7 @@
     document.querySelectorAll('#v106-focus-duration [data-min]').forEach(b=>b.onclick=()=>{const host=$('#v106-focus-duration');host.dataset.value=b.dataset.min;host.querySelectorAll('[data-min]').forEach(x=>x.classList.toggle('active',x===b));const cur=focusState();if(!cur.running){cur.duration=Number(b.dataset.min);cur.remaining=0;saveFocus(cur);syncFocusView()}});
     const custom=$('#v106-focus-custom');let customTimer=0;const setCustom=raw=>{if(!custom||focusState().running)return;const n=Math.max(5,Math.min(240,Math.round((Number(raw)||25)/5)*5)),host=$('#v106-focus-duration');if(String(custom.value)!==String(n))custom.value=String(n);host.dataset.value=String(n);host.querySelectorAll('[data-min]').forEach(x=>x.classList.remove('active'));const cur=focusState();cur.duration=n;cur.remaining=0;saveFocus(cur);const timer=$('#v106-focus-time');if(timer)timer.textContent=fmt(n*60000);const status=$('#v106-focus-status');if(status)status.textContent='READY';const main=$('#v106-focus-main');if(main)main.textContent='Start focus'};const applyCustom=()=>{const raw=String(custom?.value||'').replace(/[^0-9]/g,'');if(!raw)return;setCustom(raw)};custom.oninput=()=>{custom.value=custom.value.replace(/[^0-9]/g,'').slice(0,3);clearTimeout(customTimer);customTimer=setTimeout(applyCustom,140)};custom.onchange=()=>{clearTimeout(customTimer);applyCustom()};custom.onkeydown=e=>{if((e.key==='ArrowUp'||e.key==='ArrowDown')&&!focusState().running){e.preventDefault();setCustom((Number(custom.value)||25)+(e.key==='ArrowUp'?5:-5))}};$$('[data-v106-minute-step]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();e.stopPropagation()};b.onclick=e=>{e.preventDefault();e.stopPropagation();setCustom((Number(custom.value)||25)+Number(b.dataset.v106MinuteStep||0))}});
     $('#v106-focus-main').onclick=startFocus;$('#v106-focus-reset').onclick=resetFocus;
-    if(x.running)focusTicker=setInterval(syncFocusView,1000);
+    if(x.running)refreshFocusTicker();
     syncFocusView();
   }
 
@@ -206,13 +207,26 @@
 
   function open(tool){
     if(!['focus','flashcards','assignments'].includes(tool))return false;
-    clearInterval(focusTicker);focusTicker=null;
     if(tool==='focus')renderFocus();
     if(tool==='flashcards')renderFlashcards();
     if(tool==='assignments')renderAssignments();
+    refreshFocusTicker();
     window.__SCHOLARK_I18N__?.apply?.($('#v51-fallback'));
     return true;
   }
+
+  // A backgrounded browser can throttle or suspend JavaScript timers. Store
+  // the deadline, reconcile against the clock on return, and only tick while visible.
+  function refreshFocusTicker(){
+    clearInterval(focusTicker);focusTicker=null;
+    if(document.visibilityState==='hidden')return;
+    const x=focusState();if(x.running&&focusRemaining(x)<=0){syncFocusView();return}
+    if(x.running)focusTicker=setInterval(syncFocusView,1000);
+  }
+  document.addEventListener('visibilitychange',refreshFocusTicker);
+  addEventListener('pageshow',refreshFocusTicker);
+  addEventListener('storage',e=>{if(e.key===FOCUS_KEY)refreshFocusTicker()});
+  refreshFocusTicker();
 
   window.__SCHOLARK_V106_POWER__={
     open,

@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const read=name=>readFileSync(name,'utf8');
+const cut=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);assert.ok(i>=0&&j>i,'Missing source block: '+a);return s.slice(i,j)};
+const arki=read('scholark-v107-general-ai.js'),controls=read('scholark-v120-experience-controls.js');
+let coarse=false,focusCount=0;
+const env={window:{matchMedia:()=>({matches:coarse})}};
+const a=vm.runInNewContext(cut(arki,'  const touchComposer=','  function syncDraftInput')+'\n({shouldSendKey,focusComposer})',env);
+const c=vm.runInNewContext(cut(controls,'  function shouldSendChatKey','  document.addEventListener(\'keydown\'')+'\nshouldSendChatKey',env);
+const event=(patch={})=>({key:'Enter',target:{dataset:{}},currentTarget:{dataset:{}},...patch});
+for(const fn of [a.shouldSendKey,c]){
+  coarse=false;assert.equal(!!fn(event()),true);
+  for(const patch of [{shiftKey:true},{isComposing:true},{keyCode:229},{repeat:true},{key:'a'},{target:{dataset:{editing:'1'}},currentTarget:{dataset:{editing:'1'}}}])assert.equal(!!fn(event(patch)),false);
+  coarse=true;assert.equal(!!fn(event()),false);
+  assert.equal(!!fn(event({ctrlKey:true})),true);
+  assert.equal(!!fn(event({metaKey:true})),true);
+}
+coarse=true;a.focusComposer({focus(){focusCount++}});assert.equal(focusCount,0);
+coarse=false;a.focusComposer({focus(o){assert.equal(o.preventScroll,true);focusCount++}});assert.equal(focusCount,1);
+
+// Verify the shared capture handler also respects touch/IME; it used to override
+// the ARKI input's own event handler.
+const handlers={},sent=[];
+const testDoc={addEventListener(name,fn){handlers[name]=fn}};
+vm.runInNewContext(cut(controls,'  function shouldSendChatKey',"  document.addEventListener('click'"),{document:testDoc,window:{matchMedia:()=>({matches:coarse}),__SCHOLARK_V107_GENERAL_AI__:{send(){sent.push('arki')}}},$:()=>({click(){sent.push('tutor')}})});
+const dispatch=(id,patch={})=>handlers.keydown(event({target:{id,dataset:{}},preventDefault(){},stopPropagation(){},stopImmediatePropagation(){},...patch}));
+coarse=true;dispatch('v107-q');dispatch('v52-tutor-q');assert.deepEqual(sent,[]);
+coarse=false;dispatch('v107-q',{isComposing:true});dispatch('v52-tutor-q',{keyCode:229});assert.deepEqual(sent,[]);
+dispatch('v107-q');dispatch('v52-tutor-q');assert.deepEqual(sent,['arki','tutor']);
+
+// A mobile browser may suspend intervals while backgrounded. Resume from the
+// stored absolute deadline and record completion only once.
+const power=read('scholark-v106-workspace-power-tools.js');
+let clock=1_000_000,tickerSerial=0,live=new Set(),history=[],notices=0;
+let state={task:'Physics',duration:25,running:true,endAt:clock+120000,remaining:0,startedAt:clock-1380000,autoComplete:false};
+class FakeDate extends Date{static now(){return clock}}
+const doc={visibilityState:'visible'};
+const f=vm.runInNewContext(
+  cut(power,'  function focusState()','  function startFocus()')+
+  cut(power,'  function refreshFocusTicker()',"  document.addEventListener('visibilitychange'")+
+  '\n({refreshFocusTicker,syncFocusView,focusState,focusHistory})',
+  {FOCUS_KEY:'focus',FOCUS_HISTORY:'history',focusTicker:null,read:(k,d)=>k==='focus'?{...state}:k==='history'?history.map(x=>({...x})):d,write:(k,v)=>{if(k==='focus')state={...v};if(k==='history')history=v},Date:FakeDate,today:()=> '2026-12-21',window:{dispatchEvent(){notices++}},CustomEvent:class{},document:doc,$:()=>null,clearInterval:id=>live.delete(id),setInterval:()=>{live.add(++tickerSerial);return tickerSerial}}
+);
+f.refreshFocusTicker();assert.equal(live.size,1);f.refreshFocusTicker();assert.equal(live.size,1);
+doc.visibilityState='hidden';f.refreshFocusTicker();assert.equal(live.size,0);
+clock+=180000;assert.equal(history.length,0);
+doc.visibilityState='visible';f.refreshFocusTicker();
+assert.equal(f.focusState().running,false);assert.equal(f.focusHistory().length,1);assert.equal(notices,1);assert.equal(live.size,0);
+f.refreshFocusTicker();f.syncFocusView();assert.equal(history.length,1);assert.equal(notices,1);
+
+// Keyboard-only viewport changes must resize the visible area without scheduling
+// the more expensive full Workspace repair. Ignore pinch-zoom.
+const shell=read('scholark-v51-workspace-shell.js'),style=new Map(),dataset={};
+const input={matches:()=>true,closest:()=>true,isConnected:true,getBoundingClientRect:()=>({top:5,bottom:700}),scrollIntoView(){}};
+const viewport={scale:1,height:844,offsetTop:0};
+const root={dataset,clientHeight:844,style:{setProperty:(k,v)=>style.set(k,v),removeProperty:k=>style.delete(k)}};
+const w={innerWidth:390,innerHeight:844,visualViewport:viewport,matchMedia:()=>({matches:true})};
+let repairs=0;
+const k=vm.runInNewContext(cut(shell,'  let viewportRepairTimer=','  addEventListener(\'resize\',()=>scheduleViewportRepair()')+'\n({paintKeyboardViewport,scheduleViewportRepair})',{
+  window:w,document:{documentElement:root,activeElement:input},workspaceRoute:()=>true,
+  setTimeout:(fn,ms)=>{if(ms===180)repairs++;return 1},clearTimeout(){},requestAnimationFrame:()=>1,cancelAnimationFrame(){},
+});
+viewport.height=430;k.paintKeyboardViewport();assert.equal(dataset.scholaverumKeyboard,'open');assert.equal(style.get('--scholaverum-visible-height'),'430px');
+w.innerHeight=430;k.scheduleViewportRepair();assert.equal(repairs,0);
+viewport.scale=1.5;k.paintKeyboardViewport();assert.equal(dataset.scholaverumKeyboard,undefined);assert.equal(style.size,0);
+w.innerWidth=844;k.scheduleViewportRepair();assert.equal(repairs,1);
+console.log('SCHOLAVERUM CROSS-DEVICE FOUNDATION SMOKE PASS: keyboard, IME, touch, focus recovery, viewport & pinch-zoom');

@@ -220,7 +220,7 @@
     const form=$('#v284-compose',desk),prompt=$('#v284-prompt',desk);
     form?.addEventListener('submit',async e=>{e.preventDefault();const value=prompt.value.trim();if(!value){prompt.focus();return}if(form.getAttribute('aria-busy')==='true')return;const target=dashboardMode,epoch=++dashboardSubmitEpoch,submit=$('[type="submit"]',form),status=$('.v285-compose-status',form);form.setAttribute('aria-busy','true');if(submit)submit.disabled=true;if(status)status.hidden=true;try{await window.__SCHOLARK_RUNTIME__?.ensure?.('dashboard');if(epoch!==dashboardSubmitEpoch||!form.isConnected||route()!=='#dashboard')return;const api=window.__SCHOLARK_V114_ORCHESTRATOR__;if(!api?.handoff)throw new Error('Workspace handoff unavailable');await api.handoff(target,{prompt:value})}catch{if(form.isConnected&&epoch===dashboardSubmitEpoch&&status){status.textContent='Your question is saved here. Please try again.';status.hidden=false;window.__SCHOLARK_I18N__?.apply?.(status)}}finally{if(form.isConnected){form.removeAttribute('aria-busy');if(submit)submit.disabled=false}}});
     $('#v285-tool-search',desk)?.addEventListener('input',()=>filterDashboardTools(desk));
-    prompt?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}});
+    prompt?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229&&!e.repeat&&(!window.matchMedia?.('(pointer: coarse)').matches||e.ctrlKey||e.metaKey)){e.preventDefault();form.requestSubmit()}});
     desk.querySelectorAll('.v51-card[data-v51-tool]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();openTool(b.dataset.v51Tool)}));
     paintDashboardData();
   }
@@ -810,22 +810,62 @@
 
   addEventListener('hashchange',()=>{if(workspaceRoute())ensureSidebarActions('hashchange');setTimeout(cleanConflicts,40);setTimeout(()=>{refreshLogo();if(workspaceRoute())forceQuality()},220)});
   addEventListener('popstate',()=>{if(workspaceRoute())ensureSidebarActions('popstate');setTimeout(cleanConflicts,40)});
-  let viewportRepairTimer=0,viewportRepairRaf=0;
-  function scheduleViewportRepair(){
+  let viewportRepairTimer=0,viewportRepairRaf=0,viewportPaintRaf=0,viewportRevealTimer=0;
+  let lastLayoutWidth=window.innerWidth,lastLayoutHeight=window.innerHeight;
+  const editableInWorkspace=()=>{
+    const el=document.activeElement;
+    return el?.matches?.('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=file]):not([type=range]):not([type=submit]),[contenteditable=true]')&&el.closest('#v51-main,#v50-school')?el:null;
+  };
+  function paintKeyboardViewport(){
+    viewportPaintRaf=0;
+    const root=document.documentElement,v=window.visualViewport,editable=editableInWorkspace();
+    // Pin the visible surface to the keyboard viewport only when editing at
+    // normal zoom. Pinch zoom and browser chrome movement are not keyboard input.
+    const keyboard=workspaceRoute()&&!!editable&&!!v&&Math.abs((v.scale||1)-1)<.05&&
+      window.matchMedia?.('(pointer: coarse)').matches&&Math.max(window.innerHeight,root.clientHeight)-v.height>100;
+    if(!keyboard){
+      delete root.dataset.scholaverumKeyboard;root.style.removeProperty('--scholaverum-visible-height');root.style.removeProperty('--scholaverum-visible-top');
+      clearTimeout(viewportRevealTimer);return;
+    }
+    root.dataset.scholaverumKeyboard='open';
+    root.style.setProperty('--scholaverum-visible-height',Math.round(v.height)+'px');
+    root.style.setProperty('--scholaverum-visible-top',Math.max(0,Math.round(v.offsetTop||0))+'px');
+    clearTimeout(viewportRevealTimer);
+    viewportRevealTimer=setTimeout(()=>{
+      if(document.activeElement!==editable||!editable.isConnected||root.dataset.scholaverumKeyboard!=='open')return;
+      const rect=editable.getBoundingClientRect(),top=v.offsetTop||0,bottom=top+v.height;
+      if(rect.bottom>bottom-12||rect.top<top)editable.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    },140);
+  }
+  function scheduleKeyboardViewport(){if(!viewportPaintRaf)viewportPaintRaf=requestAnimationFrame(paintKeyboardViewport)}
+  function scheduleViewportRepair(force=false){
+    scheduleKeyboardViewport();
+    const w=window.innerWidth,h=window.innerHeight,widthChanged=Math.abs(w-lastLayoutWidth)>2,heightChanged=Math.abs(h-lastLayoutHeight)>2;
+    lastLayoutWidth=w;lastLayoutHeight=h;
+    // Do not rebuild or run quality setters for every virtual-keyboard frame,
+    // or on a pinch-zoom-only VisualViewport resize.
+    if(force!==true&&(!widthChanged&&(!heightChanged||editableInWorkspace())))return;
     clearTimeout(viewportRepairTimer);
     viewportRepairTimer=setTimeout(()=>{
       cancelAnimationFrame(viewportRepairRaf);
       viewportRepairRaf=requestAnimationFrame(()=>{
+        if(!workspaceRoute())return;
         sanitizeWorkspace('viewport');
         syncLevelScrollControls();
-        if(workspaceRoute())forceQuality();
+        forceQuality();
         window.__SCHOLARK_FOUNDATION__?.repairDuplicates?.();
       });
     },180);
   }
-  addEventListener('resize',scheduleViewportRepair,{passive:true});
-  addEventListener('orientationchange',()=>{clearTimeout(viewportRepairTimer);viewportRepairTimer=setTimeout(scheduleViewportRepair,220)},{passive:true});
-  window.visualViewport?.addEventListener?.('resize',scheduleViewportRepair,{passive:true});
+  addEventListener('resize',()=>scheduleViewportRepair(),{passive:true});
+  addEventListener('orientationchange',()=>scheduleViewportRepair(true),{passive:true});
+  window.visualViewport?.addEventListener?.('resize',scheduleKeyboardViewport,{passive:true});
+  window.visualViewport?.addEventListener?.('scroll',scheduleKeyboardViewport,{passive:true});
+  document.addEventListener('focusin',scheduleKeyboardViewport);
+  document.addEventListener('focusout',scheduleKeyboardViewport);
+  addEventListener('scholark-workspace-change',scheduleKeyboardViewport);
+  addEventListener('hashchange',scheduleKeyboardViewport);
+  addEventListener('pageshow',()=>scheduleViewportRepair(true));
   let workspaceLanguageTimer=0;
   const scheduleWorkspaceLanguageRefresh=(delay=80)=>{clearTimeout(workspaceLanguageTimer);const run=()=>{if(!workspaceRoute())return;if(document.documentElement.classList.contains('scholark-language-switching')){workspaceLanguageTimer=setTimeout(run,120);return}ensureSidebarActions('language-refresh');renderLevels();syncWorkspaceLanguage(null,true);window.__SCHOLARK_COUNTRY__?.apply?.()};workspaceLanguageTimer=setTimeout(run,delay)};
   addEventListener('scholark-language-applied',()=>scheduleWorkspaceLanguageRefresh(90));

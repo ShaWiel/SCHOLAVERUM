@@ -32,7 +32,8 @@
   // newline. IME confirmation (including Safari's keyCode 229) is never a send.
   const touchComposer=()=>window.matchMedia?.('(pointer: coarse)').matches===true;
   function shouldSendKey(e){
-    return e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229&&!e.repeat&&e.currentTarget?.dataset.editing!=='1'&&(!touchComposer()||e.ctrlKey||e.metaKey);
+    if(e.key!=='Enter'||e.shiftKey||e.isComposing||e.keyCode===229||e.repeat||e.currentTarget?.dataset.editing==='1')return false;
+    return !touchComposer()||e.ctrlKey||e.metaKey;
   }
   function focusComposer(el){if(el&&!touchComposer())try{el.focus({preventScroll:true})}catch{}}
   function syncDraftInput(){const q=$('#v107-q');if(!q||!current?.id)return;const owner=viewOwner||ownerId();q.value=readDraft(current.id,owner);q.oninput=()=>writeDraft(current.id,q.value,owner)}

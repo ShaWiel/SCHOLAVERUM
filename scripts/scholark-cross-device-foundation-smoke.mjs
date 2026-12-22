@@ -3,6 +3,23 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const read=name=>readFileSync(name,'utf8');
 const cut=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);assert.ok(i>=0&&j>i,'Missing source block: '+a);return s.slice(i,j)};
+// Older workspace modules must never stamp their own historical release
+// onto the runtime identity. Check both possible lazy-load orders.
+const loader=read('scholark-runtime-loader.js'),upgrade=read('scholark-v108-workspace-upgrade.js');
+const assignment=source=>{
+  const line=source.split('\n').find(line=>/window\.__SCHOLARK_FEATURE_FLAGS__\s*=/.test(line));
+  assert.ok(line,'feature flag initialization missing');
+  return line;
+};
+const release=read('scholark-v121-notifications.js').match(/const RELEASE='([^']+)'/)[1];
+for(const order of [[loader,upgrade],[upgrade,loader]]){
+  const context={window:{__SCHOLARK_FEATURE_FLAGS__:{extraDeviceFlag:true}}};
+  for(const source of order)vm.runInNewContext(assignment(source),context);
+  const flags=context.window.__SCHOLARK_FEATURE_FLAGS__;
+  assert.equal(flags.release,release,'Legacy Workspace module changed the live release identity');
+  assert.equal(flags.studio,false);assert.equal(flags.book,false);assert.equal(flags.connect,false);
+  assert.equal(flags.extraDeviceFlag,true);
+}
 const arki=read('scholark-v107-general-ai.js'),controls=read('scholark-v120-experience-controls.js');
 let coarse=false,focusCount=0;
 const env={window:{matchMedia:()=>({matches:coarse})}};

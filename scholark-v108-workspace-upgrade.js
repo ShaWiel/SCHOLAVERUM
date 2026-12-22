@@ -10,7 +10,9 @@
   const uid=p=>p+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
   const PLAN='scholark_v51_planner',GOALS='scholark_v51_goals',MASTER='scholark_v52_mastery',ASSIGN='scholark_v106_assignments',FOCUS='scholark_v106_focus',FOCUS_H='scholark_v106_focus_history',CARDS='scholark_v106_flashcards';
   const state={curriculum:null,exam:null,diagnostic:null,busy:false};
-  window.__SCHOLARK_FEATURE_FLAGS__=Object.assign({},window.__SCHOLARK_FEATURE_FLAGS__||{},{studio:false,book:false,release:'r176'});
+  // The runtime loader owns release identity. Lazy-loaded legacy modules may
+  // preserve launch restrictions, but must not overwrite the current release.
+  window.__SCHOLARK_FEATURE_FLAGS__=Object.assign({},window.__SCHOLARK_FEATURE_FLAGS__||{},{studio:false,book:false});
   window.__SCHOLARK_ACTION_OWNERS__=Object.assign({},window.__SCHOLARK_ACTION_OWNERS__||{},{diagnostic:'v108',review:'v108'});
 
   const css=document.createElement('style');css.id='scholark-v108-style';css.textContent=`

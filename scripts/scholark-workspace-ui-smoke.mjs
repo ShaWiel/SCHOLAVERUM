@@ -1155,7 +1155,8 @@ check(await page.evaluate(()=>{try{return JSON.parse(localStorage.getItem('schol
 check(await page.locator('#v51-sidebar [data-v51-tool="reminders"]').count()===1,'Reminders sidebar route is missing');
 await route('reminders','#v51-fallback .v121');
 check(await page.locator('#v51-fallback .v121').count()===1,'Reminders surface did not mount');
-check(await page.evaluate(()=>window.__SCHOLARK_NOTIFICATIONS__?.release===window.__SCHOLARK_FEATURE_FLAGS__?.release&&typeof window.__SCHOLARK_NOTIFICATIONS__?.open==='function'),'Reminders runtime API did not initialize');
+const reminderRuntime=await page.evaluate(()=>({moduleRelease:window.__SCHOLARK_NOTIFICATIONS__?.release,loaderRelease:window.__SCHOLARK_FEATURE_FLAGS__?.release,runtimeVersion:window.__SCHOLARK_RUNTIME__?.version,open:typeof window.__SCHOLARK_NOTIFICATIONS__?.open==='function'}));
+check(reminderRuntime.open&&Boolean(reminderRuntime.moduleRelease)&&reminderRuntime.moduleRelease===reminderRuntime.loaderRelease&&String(reminderRuntime.runtimeVersion||'').endsWith('-'+reminderRuntime.moduleRelease),'Reminders runtime API did not initialize or release is inconsistent: '+JSON.stringify(reminderRuntime));
 const reminderSignedIn=await page.locator('#v121-signin').count()===0;
 if(reminderSignedIn){check(await page.locator('#v121-study-time').count()===1,'Daily study reminder time control is missing');check(await page.locator('#v121-payment').count()===1,'Payment reminder preference is missing');check(await page.locator('#v121-link').count()===1,'Device linking action is missing');}
 

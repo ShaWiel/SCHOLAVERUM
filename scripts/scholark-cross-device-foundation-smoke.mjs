@@ -82,4 +82,21 @@ viewport.height=430;k.paintKeyboardViewport();assert.equal(dataset.scholaverumKe
 w.innerHeight=430;k.scheduleViewportRepair();assert.equal(repairs,0);
 viewport.scale=1.5;k.paintKeyboardViewport();assert.equal(dataset.scholaverumKeyboard,undefined);assert.equal(style.size,0);
 w.innerWidth=844;k.scheduleViewportRepair();assert.equal(repairs,1);
-console.log('SCHOLAVERUM CROSS-DEVICE FOUNDATION SMOKE PASS: keyboard, IME, touch, focus recovery, viewport & pinch-zoom');
+// Direct hashes and browser navigation bypass the sidebar's click dispatcher.
+let schoolMode=false,schoolVisible=false;
+const mounts=[];
+const schoolContext={schoolMountPending:false,document:{body:{classList:{contains:c=>c==='v51-schools'&&schoolMode}}},
+  $:selector=>selector==='#v50-school.open'&&schoolVisible?{}:null,
+  openPro:id=>mounts.push('open:'+id),openTool:id=>mounts.push('leave:'+id)};
+const recoverSchool=vm.runInNewContext(cut(shell,'  function repairSchoolHashRoute(id)','  function cleanConflicts()')+'\nrepairSchoolHashRoute',schoolContext);
+assert.equal(recoverSchool('schools'),true);assert.deepEqual(mounts,['open:schools']);
+schoolContext.schoolMountPending=true;recoverSchool('schools');assert.equal(mounts.length,1);
+schoolContext.schoolMountPending=false;schoolMode=true;schoolVisible=true;
+recoverSchool('schools');assert.equal(mounts.length,1);
+assert.equal(recoverSchool('flashcards'),true);assert.deepEqual(mounts,['open:schools','leave:flashcards']);
+schoolMode=false;schoolVisible=false;assert.equal(recoverSchool('dashboard'),false);
+schoolContext.schoolMountPending=true;assert.equal(recoverSchool('files'),true);
+assert.equal(mounts.at(-1),'leave:files');
+assert.ok(shell.includes('if(repairSchoolHashRoute(id))'),'Direct route cleanup must invoke school recovery');
+assert.ok(shell.includes("route()==='#schools'&&generation===schoolMountGeneration"),'Deferred school mounts must be generation-scoped');
+console.log('SCHOLAVERUM CROSS-DEVICE FOUNDATION SMOKE PASS: keyboard, IME, touch, focus recovery, viewport, pinch-zoom & school hash recovery');

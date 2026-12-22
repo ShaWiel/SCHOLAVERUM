@@ -111,6 +111,7 @@
   document.head.appendChild(style);
 
   let side,main,home,toggle,sidebarActions,nativeHost=null,nativeTimer=null;
+  let schoolMountGeneration=0,schoolMountPending=false;
   const state={active:'dashboard'};
   let workspaceEntryEpoch=0,homeTransitionEpoch=0,workspaceEntryTimer=0,workspaceEntryFailsafe=0,workspaceEntryFinishing=0;
   const DASHBOARD_SOURCE={
@@ -527,7 +528,7 @@
     history.replaceState(null,'',location.pathname+location.search+next);
     if(from!==next)window.dispatchEvent(new CustomEvent('scholark-workspace-change',{detail:{from:from.replace(/^#/,'')||'home',to:id,source:'v51'}}));
   }
-  function clearModes(){document.body.classList.remove('v51-native','v51-studio','v51-pro','v51-schools','v51-study','v51-book','v41-studio-open');if(nativeHost){nativeHost.classList.remove('v51-native-host');nativeHost=null}clearTimeout(nativeTimer);nativeTimer=null;$('#v41-studio-workspace')?.setAttribute('hidden','');$('#sv24-overlay')?.classList.remove('open');$('#v50-school')?.classList.remove('open');$('#v25-study')?.classList.remove('open');$('#v25-book')?.classList.remove('open');$('#v58-suite')?.classList.remove('open');$('#v57-deck')?.classList.remove('open');$('#v57-present')?.classList.remove('open');if(main){main.style.removeProperty('display');qsa('.v51-page',main).forEach(p=>p.style.removeProperty('display'))}}
+  function clearModes(){schoolMountGeneration++;schoolMountPending=false;document.body.classList.remove('v51-native','v51-studio','v51-pro','v51-schools','v51-study','v51-book','v41-studio-open');if(nativeHost){nativeHost.classList.remove('v51-native-host');nativeHost=null}clearTimeout(nativeTimer);nativeTimer=null;$('#v41-studio-workspace')?.setAttribute('hidden','');$('#sv24-overlay')?.classList.remove('open');$('#v50-school')?.classList.remove('open');$('#v25-study')?.classList.remove('open');$('#v25-book')?.classList.remove('open');$('#v58-suite')?.classList.remove('open');$('#v57-deck')?.classList.remove('open');$('#v57-present')?.classList.remove('open');if(main){main.style.removeProperty('display');qsa('.v51-page',main).forEach(p=>p.style.removeProperty('display'))}}
   function applyLanguageRoot(el){
     const i18n=window.__SCHOLARK_I18N__;if(!el||!i18n?.apply)return;
     // #v51-main and #v51-fallback are reused between tools. Caching by root
@@ -634,24 +635,27 @@
       // cleanup. A missing v51-schools class is NOT a reason to discard the
       // still-current route: recover it before mounting the one school surface.
       let settled=false;
+      const generation=schoolMountGeneration;
+      schoolMountPending=true;
+      const currentSchoolRoute=()=>route()==='#schools'&&generation===schoolMountGeneration;
       const mountSchools=()=>{
-        if(route()!=='#schools'||settled)return settled;
+        if(!currentSchoolRoute()||settled)return settled;
         const api=window.__SCHOLARK_V50_SCHOOLS__;
         if(!api?.open)return false;
         document.body.classList.add('v51-workspace','v51-pro','v51-schools');
         try{api.open()}catch(e){console.warn('[SCHOLAVERUM] School surface recovery:',e?.message||e);return false}
         const school=$('#v50-school');
         settled=!!school?.classList.contains('open');
-        if(settled){window.__SCHOLARK_I18N__?.apply?.(school);syncWorkspaceLanguage(school)}
+        if(settled){schoolMountPending=false;window.__SCHOLARK_I18N__?.apply?.(school);syncWorkspaceLanguage(school)}
         return settled;
       };
       if(mountSchools())return;
       window.__SCHOLARK_RUNTIME__?.ensure?.('schools')?.then(()=>mountSchools()).catch(e=>{
-        if(route()==='#schools')console.warn('[SCHOLAVERUM] School module still loading:',e?.message||e);
+        if(currentSchoolRoute())console.warn('[SCHOLAVERUM] School module still loading:',e?.message||e);
       });
       [100,300,750,1500,3000,6000,9000].forEach((ms,index)=>setTimeout(()=>{
-        if(settled||route()!=='#schools')return;
-        if(!mountSchools()&&index===6)showFallback('schools');
+        if(settled||!currentSchoolRoute())return;
+        if(!mountSchools()&&index===6){schoolMountPending=false;showFallback('schools')}
       },ms));
       return;
     }
@@ -790,6 +794,21 @@
     setTimeout(()=>{if(homeEpoch!==homeTransitionEpoch||workspaceRoute())return;window.__SCHOLARK_V55_TOPBAR__?.ensureLanguageSelector?.()},320)
   }
 
+  function repairSchoolHashRoute(id){
+    // Browser history/direct links bypass the sidebar's click handler. Bring
+    // the school surface into the current route once, without remounting it
+    // during subsequent route cleanup or losing input on keyboard resize.
+    if(id==='schools'){
+      if(!schoolMountPending&&!(document.body.classList.contains('v51-schools')&&$('#v50-school.open')))openPro('schools');
+      return true;
+    }
+    if(schoolMountPending||document.body.classList.contains('v51-schools')){
+      openTool(id);
+      return true;
+    }
+    return false;
+  }
+
   function cleanConflicts(){
     build();sanitizeWorkspace('route-cleanup');$('#v49-sidebar-toggle')?.setAttribute('hidden','');$('#v48-sidebar')?.setAttribute('hidden','');$('#v48-dashboard')?.setAttribute('hidden','');$('#v48-return-home')?.setAttribute('hidden','');qsa('#v41-studio-workspace .v41-mode[data-mode="book"],#v29-home-layer .v29-type[data-mode="book"],#v29-home-layer .v29-tab[data-mode="book"]').forEach(x=>x.remove());
     const active=workspaceRoute();const entryEpoch=active?beginWorkspaceEntry('route-cleanup'):0;document.body.classList.toggle('v51-workspace',active);document.documentElement.classList.toggle('v51-workspace-root',active);if(!active){
@@ -805,7 +824,7 @@
     }
     document.body.classList.remove('v55-public-home','v81-home');document.documentElement.classList.remove('v55-public-home');
     if(entryEpoch)scheduleWorkspaceEntryFinish(entryEpoch);
-    forceQuality();const h=route();let id='dashboard';if(h.includes('studio')||h.includes('presentation')||h.includes('webpage')||h.includes('document')||h.includes('report')||h.includes('graphic')||h.includes('social'))id='studio';else if(h.includes('schools'))id='schools';else if(h.includes('study'))id='study';else if(h.includes('book'))id='book';else if(h.startsWith('#connect'))id='connect';else if(h==='#ai'||h.startsWith('#ai?'))id='ai';else if(h.includes('tutor'))id='tutor';else if(h.includes('education'))id='education';else if(h.includes('language'))id='language';else if(h.includes('planner'))id='planner';else if(h.includes('focus'))id='focus';else if(h.includes('flashcards'))id='flashcards';else if(h.includes('assignments'))id='assignments';else if(h.includes('reminders'))id='reminders';else if(h.includes('progress'))id='progress';else if(h.includes('goal'))id='goal';else if(h.includes('project'))id='project';state.active=id;syncNav(id);if(INACTIVE.has(id)){showComingSoon(id);return}if(id==='project'){setCollapsed(false,true);showPage('fallback');setTimeout(()=>{if(route()==='#project'){window.__SCHOLARK_V64_PROJECTS__?.open?.();syncWorkspaceLanguage($('#v51-fallback'))}},0)}else if(id==='connect'){setCollapsed(false,true);showPage('fallback');window.__SCHOLARK_RUNTIME__?.ensure?.('connect')?.then(()=>{if(route().startsWith('#connect'))window.__SCHOLARK_CONNECT__?.open?.()}).catch(()=>{})}else if(id==='dashboard'&&!document.body.classList.contains('v51-native')&&!document.body.classList.contains('v51-studio')&&!document.body.classList.contains('v51-pro'))showPage('dashboard');refreshLogo()
+    forceQuality();const h=route();let id='dashboard';if(h.includes('studio')||h.includes('presentation')||h.includes('webpage')||h.includes('document')||h.includes('report')||h.includes('graphic')||h.includes('social'))id='studio';else if(h.includes('schools'))id='schools';else if(h.includes('study'))id='study';else if(h.includes('book'))id='book';else if(h.startsWith('#connect'))id='connect';else if(h==='#ai'||h.startsWith('#ai?'))id='ai';else if(h.includes('tutor'))id='tutor';else if(h.includes('education'))id='education';else if(h.includes('language'))id='language';else if(h.includes('planner'))id='planner';else if(h.includes('focus'))id='focus';else if(h.includes('flashcards'))id='flashcards';else if(h.includes('assignments'))id='assignments';else if(h.includes('reminders'))id='reminders';else if(h.includes('progress'))id='progress';else if(h.includes('goal'))id='goal';else if(h.includes('project'))id='project';else if(h.includes('files'))id='files';state.active=id;syncNav(id);if(repairSchoolHashRoute(id)){refreshLogo();return}if(INACTIVE.has(id)){showComingSoon(id);return}if(id==='project'){setCollapsed(false,true);showPage('fallback');setTimeout(()=>{if(route()==='#project'){window.__SCHOLARK_V64_PROJECTS__?.open?.();syncWorkspaceLanguage($('#v51-fallback'))}},0)}else if(id==='connect'){setCollapsed(false,true);showPage('fallback');window.__SCHOLARK_RUNTIME__?.ensure?.('connect')?.then(()=>{if(route().startsWith('#connect'))window.__SCHOLARK_CONNECT__?.open?.()}).catch(()=>{})}else if(id==='dashboard'&&!document.body.classList.contains('v51-native')&&!document.body.classList.contains('v51-studio')&&!document.body.classList.contains('v51-pro'))showPage('dashboard');refreshLogo()
   }
 
   addEventListener('hashchange',()=>{if(workspaceRoute())ensureSidebarActions('hashchange');setTimeout(cleanConflicts,40);setTimeout(()=>{refreshLogo();if(workspaceRoute())forceQuality()},220)});
@@ -887,6 +906,6 @@
   if(document.body)sidebarActionsObserver.observe(document.body,{childList:true,subtree:true});
   else addEventListener('DOMContentLoaded',()=>sidebarActionsObserver.observe(document.body,{childList:true,subtree:true}),{once:true});
 
-  setTimeout(()=>{build();cleanConflicts();if(workspaceRoute())openTool((route().replace('#','').split('-')[0]||'dashboard'))},80);
+  setTimeout(()=>{build();cleanConflicts();if(workspaceRoute()&&!(route()==='#schools'&&(schoolMountPending||(document.body.classList.contains('v51-schools')&&$('#v50-school.open')))))openTool((route().replace('#','').split('-')[0]||'dashboard'))},80);
   window.__SCHOLARK_WORKSPACE__={openTool,clearModes,setCollapsed,syncLanguage:syncWorkspaceLanguage,goHome,ensureSidebarActions:reason=>ensureSidebarActions(reason||'external'),sanitize:reason=>sanitizeWorkspace(reason||'external'),prepareEntry:reason=>beginWorkspaceEntry(reason||'external'),finishEntry:finishWorkspaceEntry,entryState:()=>({epoch:workspaceEntryEpoch,homeEpoch:homeTransitionEpoch,busy:workspaceEntryBusy(),route:route(),bodyWorkspace:document.body.classList.contains('v51-workspace'),bodyPublic:document.body.classList.contains('v55-public-home'),htmlPublic:document.documentElement.classList.contains('v55-public-home')}),getActive:()=>state.active};
 })();

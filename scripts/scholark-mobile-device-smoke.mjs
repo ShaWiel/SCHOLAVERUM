@@ -271,11 +271,12 @@ for(const profile of profiles){
     const focusStatus=await page.evaluate(()=>({running:window.__SCHOLARK_V106_POWER__?.focus.state().running,records:window.__SCHOLARK_V106_POWER__?.focus.history().filter(x=>x.task==='Device resume test').length}));
     check(focusStatus.running===false&&focusStatus.records===1,profile.name+': Focus completion did not survive leaving the tool');
     await checkViewport(page,profile.name+' flashcards');
+    // Exercise direct hash transitions, without manually calling openTool.
     await page.evaluate(()=>{location.hash='schools'});
-    await page.waitForTimeout(1200);
-    check(await page.locator('#v50-school').count()<=1,profile.name+': School finder duplicated');
-    const schoolSurface=await page.locator('#v50-school,[data-v51-page="schools"],[data-v51-page="school"]').first().isVisible().catch(()=>false);
-    check(schoolSurface,profile.name+': Schools surface did not mount');
+    const schoolSurface=await visible(page,'body.v51-schools #v50-school.open',12000);
+    check(await page.locator('#v50-school').count()===1,profile.name+': School finder missing or duplicated');
+    check(schoolSurface,profile.name+': Schools surface did not mount from Flashcards');
+    check(await page.locator('#v50-country').evaluate(el=>document.activeElement!==el).catch(()=>false),profile.name+': Schools opened mobile keyboard automatically');
     const denied=await geolocationOutcome(page);
     check(denied==='unsupported'||denied?.ok===false,profile.name+': geolocation should be denied before permission grant');
     const manualFallback=await page.evaluate(()=>{
@@ -286,6 +287,13 @@ for(const profile of profiles){
     });
     check(manualFallback,profile.name+': Schools manual fallback controls unavailable with GPS denied');
 
+    // A direct exit must close the school overlay; reopening must not duplicate it.
+    await page.evaluate(()=>{location.hash='dashboard'});
+    check(await visible(page,'#v51-main [data-v51-page="dashboard"].active',10000),profile.name+': direct exit from Schools did not recover dashboard');
+    check(await page.locator('body.v51-schools #v50-school.open').count()===0,profile.name+': school overlay remained after direct exit');
+    await page.evaluate(()=>{location.hash='schools'});
+    check(await visible(page,'body.v51-schools #v50-school.open',12000),profile.name+': direct re-entry into Schools failed');
+    check(await page.locator('#v50-school').count()===1,profile.name+': Schools duplicated after re-entry');
     await context.grantPermissions(['geolocation'],{origin:base});
     await context.setGeolocation({latitude:5.852,longitude:-55.203});
     await page.reload({waitUntil:'domcontentloaded',timeout:30000});

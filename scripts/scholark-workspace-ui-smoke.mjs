@@ -1127,6 +1127,8 @@ await page.click('#v106-focus-main');
 check(await page.evaluate(()=>{try{return JSON.parse(localStorage.getItem('scholark_v106_focus')||'{}').running===false}catch{return false}}),'Focus session did not pause');
 
 await route('flashcards','#v106-root');
+check(await page.locator('#v106-source-text').isVisible(),'Study material must be the default flashcard creation option');
+await page.click('#v106-mode-manual');
 check(await page.locator('#v106-card-add').count()===1,'Flashcard add button missing');
 check(await page.locator('#v106-card-export').count()===1,'Flashcard export missing');
 check(await page.locator('#v106-card-shuffle').count()===1,'Flashcard shuffle option missing');
@@ -1169,6 +1171,29 @@ check(await page.evaluate(()=>JSON.parse(localStorage.getItem('scholark_v106_fla
 await page.fill('#v106-card-search','Largest ocean?');
 check(await page.locator('.v106-flash-list-item').count()===1,'Flashcard search did not narrow results');
 check(await page.locator('#v106-study-all').isEnabled(),'Extra practice button unavailable with saved cards');
+
+await page.click('#v106-mode-material');
+const lesson='Plants use sunlight to turn carbon dioxide and water into glucose and oxygen.';
+await page.locator('#v106-source-file').setInputFiles({name:'biology.txt',mimeType:'text/plain',buffer:Buffer.from(lesson)});
+await page.waitForFunction(expected=>document.querySelector('#v106-source-text')?.value===expected,lesson,{timeout:8000});
+await page.fill('#v106-source-deck','Biology');
+await page.selectOption('#v106-source-count','5');
+let sourceRequest;
+await page.route('**/api/learning/generate',async r=>{
+  sourceRequest=r.request().postDataJSON();
+  if(sourceRequest.mode!=='flashcards')return r.continue();
+  await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,result:{deck:'Biology',cards:[{front:'What energy do plants use?',back:'Sunlight.',topic:'Biology',difficulty:'easy'},{front:'What do plants produce?',back:'Glucose and oxygen.',topic:'Biology',difficulty:'medium'}]},usage:{billingMode:'server',serverCharged:false}})});
+});
+await page.click('#v106-source-generate');
+await page.waitForFunction(()=>document.querySelectorAll('[data-source-front]').length===2,null,{timeout:12000});
+check(sourceRequest?.mode==='flashcards'&&sourceRequest.sourceOnly===true&&sourceRequest.context===lesson&&sourceRequest.count===5,'Study material did not reach shared flashcard AI');
+check(!(await page.evaluate(()=>JSON.parse(localStorage.getItem('scholark_v106_flashcards')||'[]').some(x=>x.front==='What energy do plants use?'))),'AI preview was saved without student confirmation');
+await page.fill('#v106-generated-back-0','Energy from sunlight.');
+await page.locator('[data-source-selected="1"]').uncheck();
+await page.click('#v106-source-save');
+check(await page.evaluate(()=>JSON.parse(localStorage.getItem('scholark_v106_flashcards')||'[]').some(x=>x.front==='What energy do plants use?'&&x.back==='Energy from sunlight.'&&x.deck==='Biology')),'Selected edited AI card did not save');
+check(!(await page.evaluate(()=>JSON.parse(localStorage.getItem('scholark_v106_flashcards')||'[]').some(x=>x.front==='What do plants produce?'))),'Unselected AI card was saved');
+await page.unroute('**/api/learning/generate');
 
 await route('assignments','#v106-root');
 check(await page.locator('#v106-a-add').count()===1,'Assignment add button missing');

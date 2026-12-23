@@ -271,6 +271,13 @@ for(const profile of profiles){
     await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
     const focusStatus=await page.evaluate(()=>({running:window.__SCHOLARK_V106_POWER__?.focus.state().running,records:window.__SCHOLARK_V106_POWER__?.focus.history().filter(x=>x.task==='Device resume test').length}));
     check(focusStatus.running===false&&focusStatus.records===1,profile.name+': Focus completion did not survive leaving the tool');
+    check(await page.locator('#v106-source-text').isVisible(),profile.name+': Study material entry missing on mobile');
+    await page.locator('#v106-source-text').fill('The Earth orbits the Sun. The Moon orbits the Earth.');
+    // Repeated Workspace mounting was detaching the mobile editor before Save.
+    await page.evaluate(()=>window.__SCHOLARK_V106_POWER__?.open?.('flashcards'));
+    check(await page.locator('#v106-source-text').inputValue()==='The Earth orbits the Sun. The Moon orbits the Earth.',profile.name+': Study material lost on repeated mount');
+    check(await page.locator('#v106-source-text').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),profile.name+': Source entry causes mobile zoom');
+    await page.locator('#v106-mode-manual').click();
     check(await page.locator('#v106-card-front').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),profile.name+': Flashcard editor causes mobile zoom');
     check(await page.locator('#v106-card-add').evaluate(el=>el.getBoundingClientRect().height>=43),profile.name+': Flashcard save touch target too small');
     await page.locator('#v106-card-deck').fill('Mobile study');

@@ -1175,7 +1175,8 @@ check(await page.locator('#v106-study-all').isEnabled(),'Extra practice button u
 
 await page.click('#v106-mode-material');
 const lesson='Plants use sunlight to turn carbon dioxide and water into glucose and oxygen.';
-check(await page.locator('#v106-choose-file').isVisible()&&await page.locator('#v106-choose-photos').isVisible(),'Simple photo and document entry missing');
+check(await page.locator('#v106-choose-file').isVisible()&&await page.locator('#v106-choose-photos').isVisible()&&await page.locator('#v106-take-photo').isVisible(),'Simple camera, photo and document entry missing');
+check(await page.locator('#v106-source-camera').getAttribute('capture')==='environment','Study camera capture is not configured');
 check(!(await page.locator('#v106-source-count').isVisible()),'Advanced settings should be optional and collapsed');
 await page.locator('#v106-source-file').setInputFiles({name:'biology.txt',mimeType:'text/plain',buffer:Buffer.from(lesson)});
 await page.waitForFunction(expected=>document.querySelector('#v106-source-text')?.value===expected,lesson,{timeout:8000});
@@ -1207,7 +1208,7 @@ await page.locator('#v106-only-unknown').check();
 check(await page.locator('#v106-card-position').innerText().then(t=>t.includes('1 of 1')),'Known-only filter did not remove known card');
 await page.click('#v106-study-stop');
 const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=100;c.height=100;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,100,100);x.fillStyle='#000';x.fillText('Study notes',5,20);return c.toDataURL('image/png').split(',')[1]});
-await page.locator('#v106-source-photos').setInputFiles({name:'page.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+await page.locator('#v106-source-camera').setInputFiles({name:'page.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
 await page.waitForFunction(()=>document.querySelectorAll('.v106-source-photo').length===1,null,{timeout:10000});
 check(await page.inputValue('#v106-source-text')==='','Previous study text was not cleared before a photo-only request');
 await page.click('#v106-source-generate');

@@ -111,7 +111,7 @@
     #v106-root[data-tool="flashcards"] #v106-source-save{width:100%}
     html.v51-workspace-root body.v51-workspace #v51-main #v106-root[data-tool="flashcards"] .v106-btn{min-height:46px!important;font-size:14px!important}
     #v106-root[data-tool="flashcards"] .v106-flash-layout{grid-template-columns:minmax(0,1fr)}
-    #v106-root[data-tool="flashcards"] .v106-flash-source-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:4px 0 12px}
+    #v106-root[data-tool="flashcards"] .v106-flash-source-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 12px}
     #v106-root[data-tool="flashcards"] .v106-source-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:122px;width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center;padding:16px;border:2px dashed #a99be3;border-radius:15px;background:#f0edff;color:#382775;cursor:pointer;touch-action:manipulation}
     #v106-root[data-tool="flashcards"] .v106-source-choice>span{font:800 30px/1 Inter,system-ui}
     #v106-root[data-tool="flashcards"] .v106-source-choice strong{font:800 18px/1.3 Inter,system-ui}
@@ -416,10 +416,10 @@
           <h3>Add your study material</h3><p class="v106-flash-sub">Choose a photo of your lesson, upload a document, or paste text below. Then press Create flashcards.</p>
           <div class="v106-flash-form">
             <div class="v106-flash-source-choices">
-              <button type="button" id="v106-choose-photos" class="v106-source-choice"><span aria-hidden="true">▧</span><strong>Choose photos</strong><small>Photograph a textbook or notes</small></button>
+              <button type="button" id="v106-take-photo" class="v106-source-choice"><span aria-hidden="true">◎</span><strong>Take a photo</strong><small>Use your camera</small></button><button type="button" id="v106-choose-photos" class="v106-source-choice"><span aria-hidden="true">▧</span><strong>Choose photos</strong><small>From your photo library</small></button>
               <button type="button" id="v106-choose-file" class="v106-source-choice"><span aria-hidden="true">↑</span><strong>Choose a file</strong><small>PDF, Word, PowerPoint or text</small></button>
             </div>
-            <input hidden type="file" id="v106-source-photos" accept="image/*" multiple aria-label="Choose photos of your study material">
+            <input hidden type="file" id="v106-source-camera" accept="image/*" capture="environment" aria-label="Take a photo of your study material"><input hidden type="file" id="v106-source-photos" accept="image/*" multiple aria-label="Choose photos of your study material">
             <input hidden type="file" id="v106-source-file" accept=".pdf,.docx,.pptx,.txt,.md,.markdown,.csv" aria-label="Choose a study document">
             <div id="v106-source-chosen" class="v106-source-chosen" aria-live="polite" hidden></div>
             <label for="v106-source-text">Or paste your study material here</label>
@@ -467,7 +467,7 @@
     const clearError=()=>{front.removeAttribute('aria-invalid');back.removeAttribute('aria-invalid')};
     for(const field of [front,back,deck])field.addEventListener('input',()=>{remember();field.removeAttribute('aria-invalid')});
     syncDraft();
-    const source=sourceState(),material=at('v106-source-text'),sourceDeck=at('v106-source-deck'),sourceCount=at('v106-source-count'),sourceFile=at('v106-source-file'),sourcePhotos=at('v106-source-photos'),sourceGenerate=at('v106-source-generate');
+    const source=sourceState(),material=at('v106-source-text'),sourceDeck=at('v106-source-deck'),sourceCount=at('v106-source-count'),sourceFile=at('v106-source-file'),sourcePhotos=at('v106-source-photos'),sourceCamera=at('v106-source-camera'),sourceGenerate=at('v106-source-generate');
     let sourcePreviewRendered=null;
     const setMode=mode=>{
       source.mode=mode;
@@ -483,7 +483,7 @@
       if(sourceDeck.value!==source.deck)sourceDeck.value=source.deck;
       sourceCount.value=String(source.count);at('v106-source-length').textContent=source.text.length.toLocaleString()+' / 30,000 characters';
       material.setAttribute('aria-invalid',String(source.text.length>FLASH_SOURCE_LIMIT));
-      material.disabled=sourceDeck.disabled=sourceCount.disabled=sourceFile.disabled=sourcePhotos.disabled=sourceGenerate.disabled=at('v106-choose-photos').disabled=at('v106-choose-file').disabled=source.busy;
+      material.disabled=sourceDeck.disabled=sourceCount.disabled=sourceFile.disabled=sourcePhotos.disabled=sourceCamera.disabled=sourceGenerate.disabled=at('v106-take-photo').disabled=at('v106-choose-photos').disabled=at('v106-choose-file').disabled=source.busy;
       sourceGenerate.textContent=source.busy?'Working…':'Create flashcards';at('v106-source-clear').hidden=!source.text&&!source.photos.length&&!source.fileNames.length;at('v106-source-clear').disabled=source.busy;
       const chosen=at('v106-source-chosen');chosen.hidden=!source.photos.length&&!source.fileNames.length;chosen.innerHTML=source.fileNames.map(name=>'<p><strong>File added:</strong> <span data-v106-user="1">'+esc(name)+'</span> · Text below</p>').join('')+source.photos.map((photo,i)=>'<div class="v106-source-photo"><img alt="Study photo" src="data:image/jpeg;base64,'+photo.data+'"><span data-v106-user="1">'+esc(photo.name)+'</span><button type="button" class="v106-btn alt" data-remove-photo="'+i+'" '+(source.busy?'disabled':'')+'>Remove</button></div>').join('');
       at('v106-source-status').textContent=source.status;at('v106-source-status').classList.toggle('is-error',source.error);
@@ -499,10 +499,10 @@
     sourceDeck.addEventListener('input',()=>{source.deck=sourceDeck.value});
     sourceCount.addEventListener('change',()=>{source.count=Number(sourceCount.value)});
     const announceSource=(message,error=false)=>{source.status=message;source.error=error;source.paint?.()};
-    at('v106-choose-file').onclick=()=>sourceFile.click();at('v106-choose-photos').onclick=()=>sourcePhotos.click();
+    at('v106-choose-file').onclick=()=>sourceFile.click();at('v106-choose-photos').onclick=()=>sourcePhotos.click();at('v106-take-photo').onclick=()=>sourceCamera.click();
     at('v106-source-chosen').onclick=e=>{const b=e.target.closest('[data-remove-photo]');if(!b||source.busy)return;source.photos.splice(Number(b.dataset.removePhoto),1);source.paint?.()};
-    sourcePhotos.onchange=async()=>{
-      const files=[...sourcePhotos.files];sourcePhotos.value='';if(!files.length||source.busy)return;
+    sourcePhotos.onchange=sourceCamera.onchange=async e=>{
+      const input=e.currentTarget,files=[...input.files];input.value='';if(!files.length||source.busy)return;
       if(source.photos.length+files.length>FLASH_PHOTO_LIMIT){announceSource('Choose up to four photos at a time. Remove a photo to add another.',true);return}
       source.busy=true;announceSource('Preparing your photos…');let failed=0;
       try{for(const file of files){try{const image=await readFlashcardPhoto(file);if(source!==sourceDraft||sourceOwner!==flashOwner())return;source.photos.push(image)}catch{failed++}}
@@ -649,7 +649,7 @@
       const row=rows[index],knownIds=new Set(all().filter(flashcardKnown).map(c=>c.id)),known=ids.filter(id=>knownIds.has(id)).length;
       zone.className='v106-flash-review';
       const top=`<div class="v106-review-top"><button type="button" class="v106-btn alt" id="v106-study-stop">← Back to flashcards</button><div class="v106-review-meta"><strong id="v106-card-position" role="status" aria-live="polite">${row?'Card '+(index+1)+' of '+rows.length:onlyUnknown?'No unknown cards':'Review complete!'}</strong><span data-v106-user="1">${esc(deck||'All groups')}</span><span>${known} known / ${ids.length}</span></div><div class="v106-review-settings"><label class="v106-flash-check"><input id="v106-only-unknown" type="checkbox" ${onlyUnknown?'checked':''}> Only cards not yet known</label><button type="button" class="v106-btn alt" id="v106-shuffle-now" ${rows.length<2?'disabled':''}>⇄ Shuffle cards</button></div></div>`;
-      zone.innerHTML=top+(row?`<progress aria-label="Review progress" value="${index+1}" max="${rows.length}"></progress><button type="button" class="v106-study-card" id="v106-study-card" aria-label="Turn the flashcard over" aria-pressed="false"><span id="v106-flash-question" class="v106-study-face"><small>Question</small><strong id="v106-flash-main" data-v106-user="1">${esc(row.front)}</strong><span>Click or tap to see the answer</span></span><span id="v106-flash-answer" class="v106-study-face" hidden><small>Answer</small><strong data-v106-user="1">${esc(row.back)}</strong><span>Click or tap to see the question</span></span></button><div class="v106-study-nav"><button type="button" class="v106-btn alt" id="v106-card-prev" ${index===0?'disabled':''}>← Previous</button><button type="button" class="v106-btn alt" id="v106-flip">Turn card over</button><button type="button" class="v106-btn lime" id="v106-card-next">${index===rows.length-1?'Finish':'Next →'}</button></div><div id="v106-ratings" class="v106-study-ratings" hidden><button type="button" class="v106-btn alt" data-rate="again">Still practising</button><button type="button" class="v106-btn lime" data-rate="good">✓ Known</button></div><p id="v106-review-status" class="v106-flash-status" role="status" aria-live="polite">${temporary?'Not saved to device. Return to the creation screen to try saving your cards.':options.auto?'Saved on this device.':''}</p><div class="v106-flash-item-actions"><button type="button" id="v106-flash-tutor">Ask AI Tutor</button></div>`:`<div class="v106-flash-empty"><strong>${onlyUnknown?'You know all the cards in this set!':'No cards to review.'}</strong><p>Turn off the unknown-only filter or choose another set.</p></div>`);
+      zone.innerHTML=top+(row?`<progress aria-label="Review progress" value="${index+1}" max="${rows.length}"></progress><button type="button" class="v106-study-card" id="v106-study-card" aria-label="Question: ${esc(row.front)}. Activate to show answer." aria-pressed="false"><span id="v106-flash-question" class="v106-study-face"><small>Question</small><strong id="v106-flash-main" data-v106-user="1">${esc(row.front)}</strong><span>Click or tap to see the answer</span></span><span id="v106-flash-answer" class="v106-study-face" hidden><small>Answer</small><strong data-v106-user="1">${esc(row.back)}</strong><span>Click or tap to see the question</span></span></button><div class="v106-study-nav"><button type="button" class="v106-btn alt" id="v106-card-prev" ${index===0?'disabled':''}>← Previous</button><button type="button" class="v106-btn alt" id="v106-flip">Turn card over</button><button type="button" class="v106-btn lime" id="v106-card-next">${index===rows.length-1?'Finish':'Next →'}</button></div><div id="v106-ratings" class="v106-study-ratings" hidden><button type="button" class="v106-btn alt" data-rate="again">Still practising</button><button type="button" class="v106-btn lime" data-rate="good">✓ Known</button></div><p id="v106-review-status" class="v106-flash-status" role="status" aria-live="polite">${temporary?'Not saved to device. Return to the creation screen to try saving your cards.':options.auto?'Saved on this device.':''}</p><div class="v106-flash-item-actions"><button type="button" id="v106-flash-tutor">Ask AI Tutor</button></div>`:`<div class="v106-flash-empty"><strong>${onlyUnknown?'You know all the cards in this set!':'No cards to review.'}</strong><p>Turn off the unknown-only filter or choose another set.</p></div>`);
       const at=id=>$('#'+id,zone);
       at('v106-study-stop').onclick=exit;
       at('v106-only-unknown').onchange=e=>{onlyUnknown=e.target.checked;index=0;draw()};
@@ -661,7 +661,7 @@
       };
       const flip=()=>{
         revealed=!revealed;at('v106-flash-question').hidden=revealed;at('v106-flash-answer').hidden=!revealed;
-        at('v106-study-card').setAttribute('aria-pressed',String(revealed));at('v106-study-card').classList.toggle('is-answer',revealed);
+        at('v106-study-card').setAttribute('aria-pressed',String(revealed));at('v106-study-card').setAttribute('aria-label',revealed?'Answer: '+row.back+'. Activate to show question.':'Question: '+row.front+'. Activate to show answer.');at('v106-study-card').classList.toggle('is-answer',revealed);
         at('v106-ratings').hidden=!revealed;at('v106-flip').textContent=revealed?'Show question':'Turn card over';
       };
       at('v106-study-card').onclick=flip;at('v106-flip').onclick=flip;

@@ -271,6 +271,20 @@ for(const profile of profiles){
     await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
     const focusStatus=await page.evaluate(()=>({running:window.__SCHOLARK_V106_POWER__?.focus.state().running,records:window.__SCHOLARK_V106_POWER__?.focus.history().filter(x=>x.task==='Device resume test').length}));
     check(focusStatus.running===false&&focusStatus.records===1,profile.name+': Focus completion did not survive leaving the tool');
+    check(await page.locator('#v106-card-front').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),profile.name+': Flashcard editor causes mobile zoom');
+    check(await page.locator('#v106-card-add').evaluate(el=>el.getBoundingClientRect().height>=43),profile.name+': Flashcard save touch target too small');
+    await page.locator('#v106-card-deck').fill('Mobile study');
+    await page.locator('#v106-card-front').fill('Mobile question?');
+    await page.locator('#v106-card-back').fill('Mobile answer');
+    await page.locator('#v106-card-add').click();
+    check(await page.evaluate(()=>JSON.parse(localStorage.getItem('scholark_v106_flashcards')||'[]').some(c=>c.front==='Mobile question?'&&c.deck==='Mobile study')),profile.name+': Mobile flashcard did not persist');
+    await page.locator('#v106-deck-filter').selectOption('deck:Mobile study');
+    await page.locator('#v106-study-start').click();
+    check(!(await page.locator('#v106-flash-answer').isVisible()),profile.name+': Mobile review revealed answer too early');
+    await page.locator('#v106-flip').click();
+    check(await page.locator('#v106-flash-answer').isVisible(),profile.name+': Mobile review reveal did not work');
+    await page.locator('[data-rate="good"]').click();
+    check(await page.evaluate(()=>JSON.parse(localStorage.getItem('scholark_v106_flashcards')||'[]').some(c=>c.front==='Mobile question?'&&c.reps===1)),profile.name+': Mobile review did not save');
     await checkViewport(page,profile.name+' flashcards');
     // Exercise direct hash transitions, without manually calling openTool.
     await page.evaluate(()=>{location.hash='schools'});

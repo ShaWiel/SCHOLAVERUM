@@ -121,3 +121,34 @@ gpsRun=gps.useLocation();gps.cancelLocationRequest();schoolOpen=false;resolvePos
 assert.equal(reverseCalls,0);assert.equal(schoolFields['#v50-country'].value,'Suriname');
 assert.equal(schoolFields['#v50-location-btn'].disabled,false);
 console.log('SCHOLAVERUM CROSS-DEVICE FOUNDATION SMOKE PASS: keyboard, IME, touch, focus recovery, viewport, pinch-zoom, school hash recovery & GPS cancellation');
+
+// Flashcards: keep legacy records and their review schedule intact, explain
+// missing fields, and accept only complete/unique cards in bulk imports.
+let storedCards=[
+  {id:'existing',deck:'Biology',front:'Cell?',back:'Basic unit',reps:3,interval:5,ease:2.6,dueAt:clock+1000,custom:'retain'},
+  {front:'Old card',back:'Legacy answer'},
+  {id:'existing',front:'Another old card',back:'Answer',dueAt:'Infinity'},
+];
+let failCardWrite=false,cardId=0;
+const fc=vm.runInNewContext(
+  cut(power,'  const flashDraft=','  function renderFlashcards()')+'\n({cards,saveCards,cardDue,filterCards,dueCards,newFlashcard,validateCardDraft,parseFlashcardImport,nextInterval,scheduleCard})',
+  {CARD_KEY:'cards',read:()=>structuredClone(storedCards),write:(k,v)=>{if(failCardWrite)return false;storedCards=structuredClone(v);return true},uid:()=>String(++cardId),Date:FakeDate,nowIso:()=>new Date(clock).toISOString()}
+);
+const legacy=fc.cards();
+assert.equal(legacy.length,3);assert.equal(new Set(legacy.map(c=>c.id)).size,3);
+assert.equal(legacy[1].id,fc.cards()[1].id);assert.equal(legacy[0].custom,'retain');assert.equal(legacy[0].reps,3);assert.equal(legacy[0].dueAt,clock+1000);
+assert.equal(legacy[1].deck,'General');assert.equal(legacy[2].dueAt,0);
+assert.equal(fc.dueCards().length,2);assert.equal(fc.dueCards('Biology').length,0);
+assert.equal(fc.validateCardDraft('', ' ', 'Answer').field,'front');
+assert.equal(fc.validateCardDraft('', 'Question', ' ').field,'back');
+const draft=fc.validateCardDraft(' ',' Q ',' A ').draft;
+assert.equal(draft.deck,'General');assert.equal(draft.front,'Q');assert.equal(draft.back,'A');
+const imported=fc.parseFlashcardImport('Cell? :: Basic unit\nDNA? :: Genetic material\nBroken line\nDNA? :: Genetic material\nRNA?\tRibonucleic acid\nEmpty :: ', 'Biology',legacy);
+assert.equal(imported.parsed.length,2);assert.equal(imported.duplicates.length,2);assert.equal(imported.invalid.length,2);
+assert.equal(imported.invalid[0].text,'Broken line');assert.equal(imported.parsed[1].back,'Ribonucleic acid');
+const card=fc.newFlashcard(draft.deck,draft.front,draft.back);assert.ok(fc.cardDue(card));
+assert.equal(fc.nextInterval(card,'good').days,2);fc.scheduleCard(card,'good');assert.equal(card.reps,1);assert.equal(card.dueAt,clock+2*86400000);assert.ok(!fc.cardDue(card));
+failCardWrite=true;assert.equal(fc.saveCards([...legacy,card]),false);assert.equal(storedCards.length,3);
+failCardWrite=false;assert.equal(fc.saveCards([...legacy,card]),true);assert.equal(fc.cards().length,4);
+assert.equal(fc.cards()[0].custom,'retain');assert.equal(fc.cards()[0].interval,5);
+console.log('SCHOLAVERUM FLASHCARDS SMOKE PASS: legacy cards, required fields, groups, bulk import, study scheduling and storage failure');

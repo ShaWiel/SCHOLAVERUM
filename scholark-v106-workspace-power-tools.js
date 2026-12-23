@@ -26,6 +26,83 @@
     @media(max-width:850px){.v106-grid,.v106-focus-wrap{grid-template-columns:1fr}.v106-row,.v106-row3{grid-template-columns:1fr}.v106-stat-grid{grid-template-columns:1fr 1fr}.v106{padding:24px 14px}.v106-rating{grid-template-columns:1fr 1fr}}
   `;
   document.head.appendChild(style);
+  // Flashcards have a separate, task-first layout. Other power tools retain
+  // their existing styling and IDs.
+  const flashStyle=document.createElement('style');
+  flashStyle.id='scholark-v106-flashcards-style';
+  flashStyle.textContent=`
+    #v106-root[data-tool="flashcards"]{--fc-ink:#171a33;--fc-muted:#575c72;--fc-border:#d9dcee;--fc-purple:#5c40d6;--fc-lime:#c9ff6a;max-width:1180px;width:100%;box-sizing:border-box;padding:clamp(16px,3vw,38px);color:var(--fc-ink)}
+    #v106-root[data-tool="flashcards"] [hidden]{display:none!important}
+    #v106-root[data-tool="flashcards"] :is(input,textarea,select,button,summary){font-family:Inter,system-ui,sans-serif;min-width:0;box-sizing:border-box}
+    #v106-root[data-tool="flashcards"] :is(input,textarea,select,button,summary):focus-visible{outline:3px solid #7861ef;outline-offset:3px}
+    #v106-root[data-tool="flashcards"] .v106-flash-header{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:24px}
+    #v106-root[data-tool="flashcards"] h1{font:850 clamp(30px,4vw,46px)/1.08 Inter,system-ui;letter-spacing:-.04em;margin:7px 0}
+    #v106-root[data-tool="flashcards"] .v106-flash-header p{font:500 15px/1.5 Inter,system-ui;color:var(--fc-muted);max-width:580px;margin:6px 0 0}
+    #v106-root[data-tool="flashcards"] .v106-flash-counts{display:flex;gap:10px;flex-wrap:wrap}
+    #v106-root[data-tool="flashcards"] .v106-flash-counts>div{min-width:100px;padding:10px 14px;border-radius:12px;background:#e9e7fa;border:1px solid #dcd8f4}
+    #v106-root[data-tool="flashcards"] .v106-flash-counts strong{display:block;font-size:25px;line-height:1.1;color:var(--fc-purple)}
+    #v106-root[data-tool="flashcards"] .v106-flash-counts span{font:600 12px/1.4 Inter,system-ui;color:var(--fc-muted)}
+    #v106-root[data-tool="flashcards"] .v106-flash-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+    #v106-root[data-tool="flashcards"] .v106-flash-panel{background:#f8f9fd;border:1px solid var(--fc-border);border-radius:18px;padding:clamp(16px,2.4vw,26px);min-width:0;overflow-wrap:anywhere}
+    #v106-root[data-tool="flashcards"] h2{font:800 22px/1.2 Inter,system-ui;color:var(--fc-ink);margin:0 0 8px}
+    #v106-root[data-tool="flashcards"] .v106-flash-sub,#v106-root[data-tool="flashcards"] .v106-flash-library-head p{font:500 14px/1.55 Inter,system-ui;color:var(--fc-muted);margin:0 0 18px}
+    #v106-root[data-tool="flashcards"] .v106-flash-form,#v106-root[data-tool="flashcards"] .v106-flash-study-controls{display:grid;gap:8px;min-width:0}
+    #v106-root[data-tool="flashcards"] label{font:700 14px/1.4 Inter,system-ui;color:var(--fc-ink);display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px}
+    #v106-root[data-tool="flashcards"] .v106-flash-side{font:600 11px/1.4 Inter,system-ui;color:#593fc3;background:#ece9ff;border-radius:6px;padding:3px 7px}
+    #v106-root[data-tool="flashcards"] :is(input:not([type=checkbox]),textarea,select){background:#fff;color:var(--fc-ink);border:1px solid #c6cadb;border-radius:10px;width:100%;max-width:100%;padding:12px;line-height:1.45;font-size:16px!important;min-height:46px}
+    #v106-root[data-tool="flashcards"] textarea{min-height:90px;resize:vertical}
+    #v106-root[data-tool="flashcards"] [aria-invalid="true"]{border-color:#b42318;background:#fff5f4}
+    #v106-root[data-tool="flashcards"] .v106-flash-form small{font:500 12px/1.45 Inter,system-ui;color:var(--fc-muted);margin-bottom:5px}
+    #v106-root[data-tool="flashcards"] .v106-flash-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    #v106-root[data-tool="flashcards"] .v106-btn{font:750 14px/1.35 Inter,system-ui!important;min-height:46px;padding:12px 16px;border:1px solid transparent;border-radius:10px;white-space:normal;touch-action:manipulation}
+    #v106-root[data-tool="flashcards"] .v106-btn.lime{background:var(--fc-lime);color:#172b0d;border-color:#a9dd4e}
+    #v106-root[data-tool="flashcards"] .v106-btn.alt{background:#edeaff;color:#432bae;border-color:#dcd4fb}
+    #v106-root[data-tool="flashcards"] .v106-flash-actions #v106-card-add{flex:1}
+    #v106-root[data-tool="flashcards"] .v106-flash-status{font:650 13px/1.45 Inter,system-ui;color:#24572c;margin:2px 0;min-height:0}
+    #v106-root[data-tool="flashcards"] .v106-flash-status.is-error{color:#b42318}
+    #v106-root[data-tool="flashcards"] .v106-flash-import{border-top:1px solid var(--fc-border);margin-top:16px;padding-top:12px}
+    #v106-root[data-tool="flashcards"] .v106-flash-import summary{min-height:44px;display:list-item;align-content:center;cursor:pointer;font:700 14px/1.45 Inter,system-ui;color:var(--fc-purple)}
+    #v106-root[data-tool="flashcards"] .v106-flash-import p{font:500 13px/1.5 Inter,system-ui;color:var(--fc-muted)}
+    #v106-root[data-tool="flashcards"] .v106-flash-import pre{font:500 12px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#eceaf9;padding:10px;border-radius:8px}
+    #v106-root[data-tool="flashcards"] .v106-flash-import button{margin-top:10px}
+    #v106-root[data-tool="flashcards"] .v106-flash-check{display:flex;justify-content:flex-start;min-height:44px;gap:9px;font-size:13px;font-weight:600}
+    #v106-root[data-tool="flashcards"] .v106-flash-check input{width:20px;height:20px;accent-color:var(--fc-purple);flex:0 0 20px}
+    #v106-root[data-tool="flashcards"] .v106-flash-availability{font:500 13px/1.45 Inter,system-ui;color:var(--fc-muted);margin:3px 0}
+    #v106-root[data-tool="flashcards"] .v106-flash-empty{border:1px dashed #c9c5e6;background:#f0eefb;border-radius:12px;padding:16px;margin-top:14px;color:var(--fc-ink)}
+    #v106-root[data-tool="flashcards"] .v106-flash-empty strong{font:750 15px/1.45 Inter,system-ui}
+    #v106-root[data-tool="flashcards"] .v106-flash-empty p{font:500 13px/1.5 Inter,system-ui;color:var(--fc-muted);margin:5px 0}
+    #v106-root[data-tool="flashcards"] .v106-flash-review{margin-top:16px;display:grid;gap:10px;min-width:0}
+    #v106-root[data-tool="flashcards"] .v106-flash-card-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font:650 12px/1.45 Inter,system-ui;color:var(--fc-muted)}
+    #v106-root[data-tool="flashcards"] progress{width:100%;height:8px;accent-color:var(--fc-purple)}
+    #v106-root[data-tool="flashcards"] .v106-flash-question,#v106-root[data-tool="flashcards"] .v106-flash-answer{background:#edeaff;border:1px solid #dcd4fb;border-radius:12px;padding:18px 15px;display:grid;gap:8px;min-width:0}
+    #v106-root[data-tool="flashcards"] .v106-flash-answer{background:#edf7e7;border-color:#cde3c5}
+    #v106-root[data-tool="flashcards"] :is(.v106-flash-question,.v106-flash-answer) small{font:700 12px/1.4 Inter,system-ui;color:var(--fc-muted)}
+    #v106-root[data-tool="flashcards"] :is(.v106-flash-question,.v106-flash-answer) strong{font:750 clamp(17px,2.6vw,22px)/1.4 Inter,system-ui;white-space:pre-wrap;overflow-wrap:anywhere}
+    #v106-root[data-tool="flashcards"] .v106-flash-question p{font:500 13px/1.5 Inter,system-ui;color:var(--fc-muted);margin:0}
+    #v106-root[data-tool="flashcards"] .v106-rating{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #v106-root[data-tool="flashcards"] .v106-rating button{min-height:65px;font:750 14px/1.4 Inter,system-ui;padding:10px 8px;color:var(--fc-ink);touch-action:manipulation}
+    #v106-root[data-tool="flashcards"] .v106-rating small{display:block;font:500 11px/1.4 Inter,system-ui;margin-top:3px}
+    #v106-root[data-tool="flashcards"] .v106-flash-library{margin-top:18px}
+    #v106-root[data-tool="flashcards"] .v106-flash-library-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+    #v106-root[data-tool="flashcards"] .v106-flash-library input{margin-top:6px;max-width:600px}
+    #v106-root[data-tool="flashcards"] .v106-flash-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+    #v106-root[data-tool="flashcards"] .v106-flash-list:has(>.v106-flash-empty){grid-template-columns:minmax(0,1fr)}
+    #v106-root[data-tool="flashcards"] .v106-flash-list-item{display:grid;gap:7px;border:1px solid var(--fc-border);background:#fff;border-radius:12px;padding:14px;min-width:0}
+    #v106-root[data-tool="flashcards"] .v106-flash-list-item small{font:650 11px/1.4 Inter,system-ui;color:var(--fc-muted);margin-top:4px}
+    #v106-root[data-tool="flashcards"] .v106-flash-list-item strong,#v106-root[data-tool="flashcards"] .v106-flash-list-item p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+    #v106-root[data-tool="flashcards"] .v106-flash-list-item strong{font:750 15px/1.5 Inter,system-ui}
+    #v106-root[data-tool="flashcards"] .v106-flash-list-item p{font:500 14px/1.5 Inter,system-ui;color:var(--fc-muted)}
+    #v106-root[data-tool="flashcards"] .v106-flash-due{background:#eceaf9;color:#4c3aa5;padding:3px 6px;border-radius:7px}
+    #v106-root[data-tool="flashcards"] .v106-flash-due.is-due{background:#e2f1d5;color:#315a20}
+    #v106-root[data-tool="flashcards"] .v106-flash-item-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    #v106-root[data-tool="flashcards"] .v106-flash-item-actions button{border:1px solid #dad5ed;background:#f0eefb;color:#4934a8;border-radius:9px;padding:9px 12px;min-height:44px;font:650 12px/1.35 Inter,system-ui;touch-action:manipulation;cursor:pointer}
+    #v106-root[data-tool="flashcards"] .v106-flash-item-actions .v106-flash-delete{color:#94433c;background:#fff0ee;border-color:#f1d7d4}
+    #v106-root[data-tool="flashcards"] #v106-card-more{margin-top:14px}
+    @media(max-width:1000px){#v106-root[data-tool="flashcards"] .v106-flash-layout{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:720px){#v106-root[data-tool="flashcards"]{padding:16px 10px!important}#v106-root[data-tool="flashcards"] .v106-flash-panel{padding:15px}#v106-root[data-tool="flashcards"] .v106-flash-list{grid-template-columns:minmax(0,1fr)}#v106-root[data-tool="flashcards"] .v106-flash-actions{flex-direction:column}#v106-root[data-tool="flashcards"] .v106-flash-counts{width:100%}#v106-root[data-tool="flashcards"] .v106-flash-counts>div{flex:1;min-width:0}}
+  `;
+  document.head.appendChild(flashStyle);
+
 
   function mount(){
     const host=$('#v51-fallback');if(!host)return null;
@@ -115,10 +192,48 @@
   }
 
   // ---------- Flashcards ----------
-  function cards(){return read(CARD_KEY,[]).map(x=>({...x,id:x.id||uid('card'),deck:x.deck||'General',front:x.front||'',back:x.back||'',dueAt:Number(x.dueAt)||0,interval:Number(x.interval)||0,reps:Number(x.reps)||0,ease:Number(x.ease)||2.5,lapses:Number(x.lapses)||0}))}
-  function saveCards(a){write(CARD_KEY,a)}
+  const flashDraft={deck:'General',front:'',back:'',editId:''};
+  function cards(){
+    const stored=read(CARD_KEY,[]);if(!Array.isArray(stored))return [];
+    const used=new Set(),reserved=new Set(stored.filter(x=>x&&typeof x==='object'&&x.id).map(x=>String(x.id)));
+    return stored.flatMap((x,index)=>{
+      if(!x||typeof x!=='object'||Array.isArray(x))return [];
+      let id=String(x.id||'');
+      if(!id||used.has(id)){id='legacy-card-'+index;while(reserved.has(id)||used.has(id))id+='-copy'}
+      used.add(id);
+      const due=Number(x.dueAt),numeric=(v,fallback)=>Number.isFinite(Number(v))?Number(v):fallback;
+      return [{...x,id,deck:String(x.deck||'General'),front:String(x.front??''),back:String(x.back??''),dueAt:Number.isFinite(due)&&due>=0&&due<=8640000000000000?due:0,interval:Math.max(0,numeric(x.interval,0)),reps:Math.max(0,numeric(x.reps,0)),ease:numeric(x.ease,2.5)||2.5,lapses:Math.max(0,numeric(x.lapses,0))}];
+    })
+  }
+  function saveCards(a){return write(CARD_KEY,a)}
+  function cardDue(c,now=Date.now()){return !c.dueAt||c.dueAt<=now}
+  function filterCards(list,deck=null){return deck===null?list:list.filter(c=>c.deck===deck)}
   function dueCards(deck='all'){
-    const now=Date.now();return cards().filter(c=>(deck==='all'||c.deck===deck)&&(!c.dueAt||c.dueAt<=now)).sort((a,b)=>(a.dueAt||0)-(b.dueAt||0));
+    return filterCards(cards(),deck==='all'?null:deck).filter(c=>cardDue(c)).sort((a,b)=>(a.dueAt||0)-(b.dueAt||0));
+  }
+  function newFlashcard(deck,front,back){
+    return {id:uid('card'),deck,front,back,dueAt:0,interval:0,reps:0,ease:2.5,lapses:0,createdAt:nowIso()};
+  }
+  function validateCardDraft(deck,front,back){
+    const draft={deck:String(deck||'').trim()||'General',front:String(front||'').trim(),back:String(back||'').trim()};
+    if(!draft.front)return {draft,error:'Write a question or term first.',field:'front'};
+    if(!draft.back)return {draft,error:'Write the answer or definition.',field:'back'};
+    return {draft,error:'',field:''};
+  }
+  function parseFlashcardImport(value,deck,existing=[]){
+    const parsed=[],invalid=[],duplicates=[];
+    const keys=new Set(existing.filter(c=>c.deck===deck).map(c=>JSON.stringify([c.front,c.back])));
+    String(value||'').split(/\r?\n/).forEach((line,index)=>{
+      if(!line.trim())return;
+      const separator=line.includes('::')?'::':'\t',i=line.indexOf(separator);
+      if(i<1){invalid.push({line:index+1,text:line});return}
+      const front=line.slice(0,i).trim(),back=line.slice(i+separator.length).trim();
+      if(!front||!back){invalid.push({line:index+1,text:line});return}
+      const key=JSON.stringify([front,back]);
+      if(keys.has(key)){duplicates.push({line:index+1,text:line});return}
+      keys.add(key);parsed.push({deck,front,back});
+    });
+    return {parsed,invalid,duplicates}
   }
   function nextInterval(card,rating){
     const reps=Number(card.reps)||0,days=Math.max(0,Number(card.interval)||0),ease=Number(card.ease)||2.5;
@@ -139,33 +254,134 @@
     if(rating==='hard')card.ease=Math.max(1.3,(card.ease||2.5)-.08);
     if(rating==='easy')card.ease=Math.min(3.2,(card.ease||2.5)+.12);
     card.interval=next.days;card.dueAt=now+next.ms;card.lastRating=rating;card.lastReviewedAt=now;
-    window.__SCHOLARK_WORKSPACE_CORE__?.record?.('flashcards','reviewed',{id:card.id,deck:card.deck,rating,next:next.label});
     return card;
   }
   function renderFlashcards(){
     const root=mount();if(!root)return;root.dataset.tool='flashcards';
-    const all=cards(),decks=[...new Set(all.map(c=>c.deck).filter(Boolean))].sort(),due=dueCards();
-    root.innerHTML=`<div class="v106-kicker">SCHOLARK · FLASHCARDS</div><h1>Build recall, not just familiarity.</h1><p>Create decks, import cards quickly and review only what is due. Ratings change when each card comes back so strong cards appear less often and weak cards return sooner.</p><div class="v106-stat-grid"><div class="v106-stat"><b>${all.length}</b><span>Total cards</span></div><div class="v106-stat"><b>${decks.length}</b><span>Decks</span></div><div class="v106-stat"><b>${due.length}</b><span>Due now</span></div><div class="v106-stat"><b>${all.filter(c=>c.reps>0).length}</b><span>Cards reviewed</span></div></div><div class="v106-grid"><div class="v106-card"><h2>Add cards</h2><div class="v106-form"><input id="v106-card-deck" placeholder="Deck name" value="General"><input id="v106-card-front" placeholder="Question / front"><textarea id="v106-card-back" placeholder="Answer / back"></textarea><button class="v106-btn" id="v106-card-add">Add flashcard</button><details><summary style="font:850 8px Inter;cursor:pointer">Import multiple cards</summary><textarea id="v106-card-import" placeholder="One card per line: Question :: Answer"></textarea><button class="v106-btn alt" id="v106-card-import-btn">Import cards</button></details></div></div><div class="v106-card"><h2>Study due cards</h2><div class="v106-form"><select id="v106-deck-filter"><option value="all">All decks</option>${decks.map(d=>`<option data-v106-user="1" value="${esc(d)}">${esc(d)}</option>`).join('')}</select><div class="v106-row"><button class="v106-btn lime" id="v106-study-start">Start due review (${due.length})</button><button class="v106-btn alt" id="v106-card-export">Export cards</button></div><label class="v106-check"><input id="v106-card-shuffle" type="checkbox"> Shuffle due cards before review.</label><div id="v106-study-zone" class="v106-empty">Choose a deck and start a review session.</div></div></div></div><div class="v106-section-title">Your flashcards</div><div class="v106-list" id="v106-card-list"></div>`;
-    const drawList=()=>{const a=cards();$('#v106-card-list').innerHTML=a.length?a.slice().sort((x,y)=>x.deck.localeCompare(y.deck)||x.front.localeCompare(y.front)).map(c=>`<div class="v106-item"><b data-v106-user="1">${esc(c.front)}</b><p data-v106-user="1" style="margin:5px 0 0;font:650 8px/1.45 Inter;color:#716c78">${esc(c.back)}</p><div class="v106-meta"><span class="v106-badge" data-v106-user="1">${esc(c.deck)}</span><span class="v106-badge">${c.reps?c.interval+' day interval':'New'}</span><span class="v106-badge ${!c.dueAt||c.dueAt<=Date.now()?'warn':'ok'}">${!c.dueAt||c.dueAt<=Date.now()?'Due now':'Due '+day(c.dueAt)}</span></div><div class="v106-actions"><button data-card-tutor="${esc(c.id)}">Practice with AI Tutor</button><button data-card-del="${esc(c.id)}">Delete</button></div></div>`).join(''):'<div class="v106-empty">No flashcards yet. Add your first card above.</div>';
-      $$('[data-card-del]',$('#v106-card-list')).forEach(b=>b.onclick=()=>{saveCards(cards().filter(c=>c.id!==b.dataset.cardDel));renderFlashcards()});
-      $$('[data-card-tutor]',$('#v106-card-list')).forEach(b=>b.onclick=()=>{const c=cards().find(x=>x.id===b.dataset.cardTutor);if(c)openTutor('Quiz me on this flashcard without revealing the answer first: '+c.front+'. After I answer, compare it with: '+c.back)});
+    root.innerHTML=`<div class="v106-flash-header"><div><div class="v106-kicker">SCHOLAVERUM · STUDY TOOLS</div><h1>Flashcards</h1><p>Turn what you need to remember into simple question-and-answer cards.</p></div><div class="v106-flash-counts"><div><strong id="v106-flash-count">0</strong><span>Saved cards</span></div><div><strong id="v106-due-count">0</strong><span>Ready to review</span></div></div></div>
+    <div class="v106-flash-layout">
+      <section class="v106-flash-panel" aria-labelledby="v106-builder-title">
+        <h2 id="v106-builder-title">Create a flashcard</h2>
+        <p class="v106-flash-sub">Write what you want to remember on the front, and the correct answer on the back.</p>
+        <form id="v106-flash-form" class="v106-flash-form" novalidate>
+          <label for="v106-card-front">1. Question or term <span class="v106-flash-side">Front</span></label>
+          <textarea id="v106-card-front" rows="3" placeholder="e.g. What is the capital of Suriname?" aria-describedby="v106-front-help"></textarea>
+          <small id="v106-front-help">This is what you will see when practising.</small>
+          <label for="v106-card-back">2. Answer or definition <span class="v106-flash-side">Back</span></label>
+          <textarea id="v106-card-back" rows="3" placeholder="e.g. Paramaribo" aria-describedby="v106-back-help"></textarea>
+          <small id="v106-back-help">This stays hidden until you reveal the answer.</small>
+          <label for="v106-card-deck">3. Group (optional)</label>
+          <input id="v106-card-deck" list="v106-deck-options" maxlength="120" placeholder="e.g. Geography" aria-describedby="v106-deck-help">
+          <datalist id="v106-deck-options"></datalist><small id="v106-deck-help">Choose an existing group or type a new subject. Leave blank for General.</small>
+          <div class="v106-flash-actions"><button type="submit" class="v106-btn lime" id="v106-card-add">Save flashcard</button><button type="button" class="v106-btn alt" id="v106-card-cancel" hidden>Cancel edit</button></div>
+          <p id="v106-card-status" class="v106-flash-status" role="status" aria-live="polite"></p>
+        </form>
+        <details class="v106-flash-import"><summary>Import several cards at once</summary><p>Enter one question and answer per line, separated by two colons. Each line becomes one card in the group above.</p><pre>Capital of Suriname? :: Paramaribo<br>2 + 2? :: 4</pre><label for="v106-card-import">Cards to import</label><textarea id="v106-card-import" rows="5" placeholder="Question :: Answer"></textarea><button type="button" class="v106-btn alt" id="v106-card-import-btn">Import flashcards</button><p id="v106-import-status" class="v106-flash-status" role="status" aria-live="polite"></p></details>
+      </section>
+      <section class="v106-flash-panel v106-flash-study" aria-labelledby="v106-study-title">
+        <h2 id="v106-study-title">Practise flashcards</h2><p class="v106-flash-sub">Think of the answer, reveal it, then rate how well you remembered. Cards you find difficult return sooner. Extra practice also updates your review schedule.</p>
+        <div class="v106-flash-study-controls"><label for="v106-deck-filter">Choose a group</label><select id="v106-deck-filter"></select><p id="v106-study-availability" class="v106-flash-availability" aria-live="polite"></p>
+        <button type="button" class="v106-btn lime" id="v106-study-start">Start review</button><button type="button" class="v106-btn alt" id="v106-study-all">Practise all cards</button>
+        <label class="v106-flash-check"><input id="v106-card-shuffle" type="checkbox"> Shuffle cards</label></div>
+        <div id="v106-study-zone" class="v106-flash-empty"><strong>Ready when you are.</strong><p>Create your first card, then start practising here.</p></div>
+      </section>
+    </div>
+    <section class="v106-flash-panel v106-flash-library" aria-labelledby="v106-library-title"><div class="v106-flash-library-head"><div><h2 id="v106-library-title">Your flashcards</h2><p>Review, edit or organise the cards you have saved.</p></div><button type="button" class="v106-btn alt" id="v106-card-export">Export cards</button></div><label for="v106-card-search">Find a card</label><input type="search" id="v106-card-search" placeholder="Search questions, answers or groups"><p id="v106-card-list-count" class="v106-flash-availability"></p><div id="v106-card-list" class="v106-flash-list"></div><button type="button" class="v106-btn alt" id="v106-card-more" hidden>Show more cards</button></section>`;
+    const at=id=>$('#'+id,root),form=at('v106-flash-form'),front=at('v106-card-front'),back=at('v106-card-back'),deck=at('v106-card-deck'),filter=at('v106-deck-filter'),zone=at('v106-study-zone');
+    let listLimit=30;
+    const status=(message,error=false)=>{const el=at('v106-card-status');el.textContent=message;el.classList.toggle('is-error',error)};
+    const remember=()=>Object.assign(flashDraft,{deck:deck.value,front:front.value,back:back.value});
+    const syncDraft=()=>{front.value=flashDraft.front;back.value=flashDraft.back;deck.value=flashDraft.deck;at('v106-builder-title').textContent=flashDraft.editId?'Edit flashcard':'Create a flashcard';at('v106-card-add').textContent=flashDraft.editId?'Save changes':'Save flashcard';at('v106-card-cancel').hidden=!flashDraft.editId};
+    const clearError=()=>{front.removeAttribute('aria-invalid');back.removeAttribute('aria-invalid')};
+    for(const field of [front,back,deck])field.addEventListener('input',()=>{remember();field.removeAttribute('aria-invalid')});
+    syncDraft();
+    const selectedDeck=()=>filter.value==='*'?null:filter.value.slice(5);
+    const drawAvailability=()=>{
+      const chosen=filterCards(cards(),selectedDeck()),due=chosen.filter(c=>cardDue(c)).length;
+      at('v106-study-start').textContent='Start review ('+due+')';at('v106-study-start').disabled=!due;
+      at('v106-study-all').disabled=!chosen.length;
+      at('v106-study-availability').textContent=!chosen.length?'No cards in this group yet.':due?due+' of '+chosen.length+' cards are ready to review.':'You are caught up. Practise all cards if you want extra revision.';
     };
-    $('#v106-card-add').onclick=()=>{const front=$('#v106-card-front').value.trim(),back=$('#v106-card-back').value.trim(),deck=$('#v106-card-deck').value.trim()||'General';if(!front||!back)return;const a=cards();a.push({id:uid('card'),deck,front,back,dueAt:0,interval:0,reps:0,ease:2.5,lapses:0,createdAt:nowIso()});saveCards(a);$('#v106-card-front').value='';$('#v106-card-back').value='';renderFlashcards()};
-    $('#v106-card-import-btn').onclick=()=>{const deck=$('#v106-card-deck').value.trim()||'General',lines=String($('#v106-card-import').value||'').split(/\n+/),a=cards();let n=0;for(const line of lines){const i=line.indexOf('::');if(i<1)continue;const front=line.slice(0,i).trim(),back=line.slice(i+2).trim();if(!front||!back)continue;a.push({id:uid('card'),deck,front,back,dueAt:0,interval:0,reps:0,ease:2.5,lapses:0,createdAt:nowIso()});n++}if(n){saveCards(a);renderFlashcards()}};
-    $('#v106-card-export').onclick=()=>{const blob=new Blob([JSON.stringify(cards(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='scholark-flashcards.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),800)};
-    $('#v106-study-start').onclick=()=>startCardReview($('#v106-deck-filter').value,!!$('#v106-card-shuffle')?.checked);
-    drawList();
+    const drawList=()=>{
+      const query=at('v106-card-search').value.trim().toLowerCase();
+      const a=cards().filter(c=>!query||[c.deck,c.front,c.back].some(x=>x.toLowerCase().includes(query))).sort((x,y)=>x.deck.localeCompare(y.deck)||x.front.localeCompare(y.front));
+      at('v106-card-list-count').textContent=a.length+' '+(a.length===1?'card':'cards')+(a.length>listLimit?' · Showing '+listLimit:'');
+      at('v106-card-list').innerHTML=a.length?a.slice(0,listLimit).map(c=>`<article class="v106-flash-list-item"><div class="v106-flash-card-meta"><span data-v106-user="1">${esc(c.deck)}</span><span class="v106-flash-due ${cardDue(c)?'is-due':''}">${cardDue(c)?'Ready to review':'Next review '+day(c.dueAt)}</span></div><small>Question</small><strong data-v106-user="1">${esc(c.front)}</strong><small>Answer</small><p data-v106-user="1">${esc(c.back)}</p><div class="v106-flash-item-actions"><button type="button" data-card-edit="${esc(c.id)}">Edit</button><button type="button" data-card-tutor="${esc(c.id)}">Practise with AI Tutor</button><button type="button" class="v106-flash-delete" data-card-del="${esc(c.id)}">Delete</button></div></article>`).join(''):`<div class="v106-flash-empty"><strong>${query?'No matching cards':'No flashcards yet'}</strong><p>${query?'Try a different search.':'Create a card using the form above. It will appear here.'}</p></div>`;
+      at('v106-card-more').hidden=a.length<=listLimit;
+    };
+    const refresh=()=>{
+      const all=cards(),decks=[...new Set(all.map(c=>c.deck))].sort(),prev=filter.value||'*';
+      at('v106-flash-count').textContent=all.length;at('v106-due-count').textContent=all.filter(c=>cardDue(c)).length;
+      at('v106-deck-options').innerHTML=decks.map(d=>`<option value="${esc(d)}"></option>`).join('');
+      filter.innerHTML='<option value="*">All groups</option>'+decks.map(d=>`<option data-v106-user="1" value="deck:${esc(d)}">${esc(d)}</option>`).join('');
+      filter.value=[...filter.options].some(o=>o.value===prev)?prev:'*';
+      drawAvailability();drawList();
+    };
+    form.addEventListener('submit',e=>{
+      e.preventDefault();remember();clearError();
+      const result=validateCardDraft(deck.value,front.value,back.value);
+      if(result.error){const field=result.field==='front'?front:back;field.setAttribute('aria-invalid','true');status(result.error,true);field.focus({preventScroll:true});return}
+      const a=cards(),d=result.draft,editing=flashDraft.editId,row=editing?a.find(x=>x.id===editing):null;
+      if(editing&&!row){status('This card no longer exists. Cancel editing to create a new card.',true);return}
+      if(a.some(c=>c.id!==editing&&c.deck===d.deck&&c.front===d.front&&c.back===d.back)){status('This exact flashcard is already in that group.',true);return}
+      if(row)Object.assign(row,d,{updatedAt:nowIso()});else a.push(newFlashcard(d.deck,d.front,d.back));
+      if(!saveCards(a)){status('Could not save this card. Your text is still here. Free some device storage and try again.',true);return}
+      Object.assign(flashDraft,{deck:d.deck,front:'',back:'',editId:''});syncDraft();refresh();
+      status(editing?'Changes saved.':'Flashcard saved in '+d.deck+'. Add another or start practising.');
+      if(!window.matchMedia?.('(pointer: coarse)')?.matches)front.focus({preventScroll:true});
+    });
+    at('v106-card-cancel').onclick=()=>{Object.assign(flashDraft,{front:'',back:'',editId:''});syncDraft();clearError();status('')};
+    at('v106-card-search').addEventListener('input',()=>{listLimit=30;drawList()});
+    at('v106-card-more').onclick=()=>{listLimit+=30;drawList()};
+    at('v106-card-list').addEventListener('click',e=>{
+      const btn=e.target.closest('button');if(!btn)return;
+      const id=btn.dataset.cardEdit||btn.dataset.cardDel||btn.dataset.cardTutor,c=cards().find(row=>row.id===id);if(!c)return;
+      if(btn.dataset.cardEdit){
+        remember();const original=cards().find(row=>row.id===flashDraft.editId);const changed=original?['front','back','deck'].some(k=>flashDraft[k]!==original[k]):!!(flashDraft.front||flashDraft.back);if(changed&&!window.confirm('Replace your unsaved card with this one?'))return;
+        Object.assign(flashDraft,{deck:c.deck,front:c.front,back:c.back,editId:c.id});syncDraft();clearError();status('Editing your saved card.');form.scrollIntoView({block:'nearest'});return
+      }
+      if(btn.dataset.cardTutor){openTutor('Quiz me on this flashcard without revealing the answer first: '+c.front+'. After I answer, compare it with: '+c.back);return}
+      if(!window.confirm('Delete this flashcard? This cannot be undone.'))return;
+      if(!saveCards(cards().filter(row=>row.id!==c.id))){status('Could not delete the card. Please try again.',true);return}
+      if(flashDraft.editId===c.id)at('v106-card-cancel').click();
+      refresh();status('Flashcard deleted.');
+    });
+    at('v106-card-import-btn').onclick=()=>{
+      const input=at('v106-card-import'),notice=at('v106-import-status'),group=deck.value.trim()||'General',all=cards(),r=parseFlashcardImport(input.value,group,all);
+      if(!r.parsed.length){notice.textContent=r.duplicates.length&&!r.invalid.length?'These cards are already in this group.':'No valid new cards. Use Question :: Answer on each line.';return}
+      const next=all.concat(r.parsed.map(c=>newFlashcard(c.deck,c.front,c.back)));
+      if(!saveCards(next)){notice.textContent='Could not import cards. Your pasted text has been kept.';return}
+      input.value=r.invalid.map(x=>x.text).join('\n');
+      notice.textContent=r.parsed.length+' cards saved in '+group+'.'+(r.invalid.length?' '+r.invalid.length+' invalid lines kept in the box for correction.':'')+(r.duplicates.length?' '+r.duplicates.length+' duplicates skipped.':'');refresh();
+    };
+    at('v106-card-export').onclick=()=>{const blob=new Blob([JSON.stringify(cards(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='scholark-flashcards.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),800)};
+    filter.onchange=()=>{drawAvailability();zone.className='v106-flash-empty';zone.innerHTML='<strong>Group selected.</strong><p>Start a review when you are ready.</p>'};
+    at('v106-study-start').onclick=()=>startCardReview(selectedDeck(),!!at('v106-card-shuffle').checked,false,refresh);
+    at('v106-study-all').onclick=()=>startCardReview(selectedDeck(),!!at('v106-card-shuffle').checked,true,refresh);
+    refresh();
   }
-  function startCardReview(deck,shuffle=false){
+  function startCardReview(deck,shuffle=false,practiceAll=false,onChange=()=>{}){
     const zone=$('#v106-study-zone');if(!zone)return;
-    let queue=dueCards(deck),index=0,revealed=false;
-    if(shuffle)queue=queue.map(x=>({x,r:Math.random()})).sort((a,b)=>a.r-b.r).map(o=>o.x);
+    let queue=filterCards(cards(),deck).filter(c=>practiceAll||cardDue(c)).sort((a,b)=>(a.dueAt||0)-(b.dueAt||0)),index=0,reviewed=0;
+    if(shuffle)for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}
     const draw=()=>{
-      if(index>=queue.length){zone.className='v106-empty';zone.innerHTML='<b>Review complete.</b><br>You cleared all due cards in this session.';return}
-      const c=queue[index];revealed=false;zone.className='';zone.innerHTML=`<div class="v106-flash-stage" id="v106-flip"><div><small data-v106-user="1" style="font:900 7px Inter;color:#6d5dfc">${esc(c.deck)} · ${index+1}/${queue.length}</small><b data-v106-user="1" id="v106-flash-main">${esc(c.front)}</b><p id="v106-flash-hint">Click to reveal answer</p></div></div><div class="v106-rating v106-hidden" id="v106-ratings"><button data-rate="again">Again <small>${nextInterval(c,'again').label}</small></button><button data-rate="hard">Hard <small>${nextInterval(c,'hard').label}</small></button><button data-rate="good">Good <small>${nextInterval(c,'good').label}</small></button><button data-rate="easy">Easy <small>${nextInterval(c,'easy').label}</small></button></div><div class="v106-actions"><button id="v106-flash-tutor">Ask AI Tutor about this</button></div>`;
-      $('#v106-flip').onclick=()=>{if(revealed)return;revealed=true;$('#v106-flash-main').textContent=c.back;$('#v106-flash-hint').textContent='Rate how well you remembered it';$('#v106-ratings').classList.remove('v106-hidden')};
-      $$('[data-rate]',$('#v106-ratings')).forEach(b=>b.onclick=()=>{const a=cards(),row=a.find(x=>x.id===c.id);if(row)scheduleCard(row,b.dataset.rate);saveCards(a);index++;draw()});
-      $('#v106-flash-tutor').onclick=()=>openTutor('Teach me this flashcard concept and then test me: '+c.front+' — answer reference: '+c.back);
+      while(index<queue.length&&!cards().some(c=>c.id===queue[index].id))index++;
+      if(index>=queue.length){zone.className='v106-flash-empty';zone.innerHTML='<strong>'+(reviewed?'Review complete!':'No cards to review.')+'</strong><p>'+ (reviewed?reviewed+' '+(reviewed===1?'card':'cards')+' reviewed. Your next review is scheduled.':'Create cards or choose another group.')+'</p>';return}
+      const c=cards().find(row=>row.id===queue[index].id);if(!c){index++;draw();return}
+      let revealed=false,ratingLocked=false;
+      zone.className='v106-flash-review';zone.innerHTML=`<div class="v106-flash-card-meta"><span data-v106-user="1">${esc(c.deck)}</span><span>Card ${index+1} of ${queue.length}</span></div><progress aria-label="Review progress" value="${index}" max="${queue.length}"></progress><div class="v106-flash-question"><small>Question</small><strong data-v106-user="1" id="v106-flash-main">${esc(c.front)}</strong><p id="v106-flash-hint">Think of the answer before revealing it.</p></div><button type="button" class="v106-btn lime" id="v106-flip">Show answer</button><div id="v106-flash-answer" class="v106-flash-answer" hidden><small>Answer</small><strong data-v106-user="1">${esc(c.back)}</strong></div><div id="v106-ratings" class="v106-rating v106-hidden"><button type="button" data-rate="again">Again <small>Did not know · ${nextInterval(c,'again').label}</small></button><button type="button" data-rate="hard">Hard <small>Struggled · ${nextInterval(c,'hard').label}</small></button><button type="button" data-rate="good">Good <small>Remembered · ${nextInterval(c,'good').label}</small></button><button type="button" data-rate="easy">Easy <small>Knew it well · ${nextInterval(c,'easy').label}</small></button></div><p id="v106-review-status" class="v106-flash-status" role="status" aria-live="polite"></p><div class="v106-flash-item-actions"><button type="button" id="v106-flash-tutor">Ask AI Tutor</button><button type="button" id="v106-study-stop">End review</button></div>`;
+      $('#v106-flip',zone).onclick=()=>{if(revealed)return;revealed=true;$('#v106-flash-answer',zone).hidden=false;$('#v106-flash-hint',zone).textContent='How well did you remember? Choose a rating below.';$('#v106-flip',zone).hidden=true;$('#v106-ratings',zone).classList.remove('v106-hidden')};
+      $$('[data-rate]',zone).forEach(b=>b.onclick=()=>{
+        if(!revealed||ratingLocked||!zone.isConnected)return;
+        ratingLocked=true;const a=cards(),row=a.find(x=>x.id===c.id);
+        if(!row){index++;draw();onChange();return}
+        const rating=b.dataset.rate,next=nextInterval(row,rating);scheduleCard(row,rating);
+        if(!saveCards(a)){ratingLocked=false;$('#v106-review-status',zone).textContent='Could not save this review. Please try again.';return}
+        window.__SCHOLARK_WORKSPACE_CORE__?.record?.('flashcards','reviewed',{id:row.id,deck:row.deck,rating,next:next.label});
+        reviewed++;index++;onChange();draw();
+      });
+      $('#v106-flash-tutor',zone).onclick=()=>openTutor('Teach me this flashcard concept and then test me: '+c.front+' — answer reference: '+c.back);
+      $('#v106-study-stop',zone).onclick=()=>{zone.className='v106-flash-empty';zone.innerHTML='<strong>Review ended.</strong><p>'+reviewed+' cards reviewed. You can start another session at any time.</p>'};
     };draw();
   }
 

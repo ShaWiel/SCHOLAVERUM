@@ -229,6 +229,7 @@
     if (info.base === 'schools') return isVisible($('#v50-school.open'),180,120);
     if (info.base === 'study') return isVisible($('#v25-study.open'),180,120) || isVisible($('.v62-study'),180,140) || isVisible($('.v62-study .v62-form'),180,120) || isVisible($('.v83'),120,80);
     if (info.base === 'language') return isVisible($('.v93'),120,80);
+    if (['focus','flashcards','assignments'].includes(info.base)) return isVisible($('#v51-fallback #v106-root[data-tool="'+info.base+'"]'),120,80);
     return document.body.classList.contains('v51-workspace') && isVisible($('#v51-main'),180,120);
   }
 

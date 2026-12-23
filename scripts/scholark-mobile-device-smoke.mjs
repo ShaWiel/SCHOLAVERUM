@@ -277,6 +277,8 @@ for(const profile of profiles){
     await page.evaluate(()=>window.__SCHOLARK_V106_POWER__?.open?.('flashcards'));
     check(await page.locator('#v106-source-text').inputValue()==='The Earth orbits the Sun. The Moon orbits the Earth.',profile.name+': Study material lost on repeated mount');
     check(await page.locator('#v106-source-text').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),profile.name+': Source entry causes mobile zoom');
+    check(await page.locator('#v106-choose-photos').isVisible()&&await page.locator('#v106-choose-file').isVisible(),profile.name+': Photo or file upload not visible');
+    check(await page.locator('#v106-choose-photos').evaluate(el=>el.getBoundingClientRect().height>=60),profile.name+': Photo upload touch target too small');
     await page.locator('#v106-mode-manual').click();
     check(await page.locator('#v106-card-front').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),profile.name+': Flashcard editor causes mobile zoom');
     check(await page.locator('#v106-card-add').evaluate(el=>el.getBoundingClientRect().height>=43),profile.name+': Flashcard save touch target too small');
@@ -292,6 +294,7 @@ for(const profile of profiles){
     check(await page.locator('#v106-flash-answer').isVisible(),profile.name+': Mobile review reveal did not work');
     await page.locator('[data-rate="good"]').click();
     check(await page.evaluate(()=>JSON.parse(localStorage.getItem('scholark_v106_flashcards')||'[]').some(c=>c.front==='Mobile question?'&&c.reps===1)),profile.name+': Mobile review did not save');
+    await page.locator('#v106-study-stop').click();
     await checkViewport(page,profile.name+' flashcards');
     // Exercise direct hash transitions, without manually calling openTool.
     await page.evaluate(()=>{location.hash='schools'});

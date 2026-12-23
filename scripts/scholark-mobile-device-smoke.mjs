@@ -80,6 +80,7 @@ async function geolocationOutcome(page){
 }
 
 for(const profile of profiles){
+  const startFailures=failures.length;
   const browser=await profile.browserType.launch({headless:true});
   try{
     const context=await browser.newContext(profile.context);
@@ -230,25 +231,113 @@ for(const profile of profiles){
         check(await page.locator('[data-v120-attach-menu="arki"].open').count()===1,profile.name+': ARKI mobile attachment menu did not open');
         await page.keyboard.press('Escape').catch(()=>{});
       }
+      // Touch Enter must insert a newline, not trigger an AI request. Retain the
+      // exact unfinished draft across a keyboard-sized viewport and orientation.
+      const arkiInput=page.locator('#v107-q');
+      check(await arkiInput.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),profile.name+': ARKI input still causes mobile zoom');
+      await arkiInput.fill('Cross-device draft');
+      await arkiInput.press('End');
+      await arkiInput.press('Enter');
+      const arkiDraft=await arkiInput.inputValue();
+      check(arkiDraft==='Cross-device draft\n',profile.name+': ARKI touch Enter submitted or lost a draft');
+      await page.setViewportSize({width:originalViewport.width,height:420});
+      await page.waitForTimeout(240);
+      await page.setViewportSize(originalViewport);
+      await page.waitForTimeout(240);
+      check(await arkiInput.inputValue()===arkiDraft,profile.name+': ARKI draft lost after keyboard-sized resize');
+      check(await page.locator('#v107-send').evaluate(el=>el.getBoundingClientRect().height>=43),profile.name+': ARKI send touch target is too small');
+      await arkiInput.fill('');
       await checkViewport(page,profile.name+' ARKI attachments');
       check(pageErrors.length===0,profile.name+': ARKI route emitted browser errors: '+pageErrors.join(' | '));
     }
 
+    await page.evaluate(()=>window.__SCHOLARK_WORKSPACE__?.openTool?.('tutor'));
+    check(await visible(page,'#v52-tutor-q',10000),profile.name+': Tutor composer did not mount');
+    const tutorInput=page.locator('#v52-tutor-q');
+    if(await tutorInput.count()===1){
+      check(await tutorInput.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),profile.name+': Tutor input still causes mobile zoom');
+      await tutorInput.fill('Tutor mobile draft');
+      await tutorInput.press('End');await tutorInput.press('Enter');
+      check(await tutorInput.inputValue()==='Tutor mobile draft\n',profile.name+': Tutor touch Enter submitted or lost its draft');
+      await tutorInput.fill('');
+    }
+    await page.evaluate(()=>window.__SCHOLARK_WORKSPACE__?.openTool?.('focus'));
+    check(await visible(page,'#v106-focus-main',10000),profile.name+': Focus session did not mount');
+    const stepper=await page.locator('[data-v106-minute-step]').evaluateAll(buttons=>buttons.map(el=>{const r=el.getBoundingClientRect();return {h:r.height,top:r.top,bottom:r.bottom}}));
+    check(stepper.length===2&&stepper.every(x=>x.h>=43)&&stepper[0].bottom<=stepper[1].top+1,profile.name+': Focus touch stepper clipped or overlapped');
+    // Focus must finish even after navigating to a different study tool.
+    await page.evaluate(()=>{const now=Date.now();localStorage.setItem('scholark_v106_focus',JSON.stringify({task:'Device resume test',duration:5,running:true,endAt:now-5000,startedAt:now-305000}));window.__SCHOLARK_WORKSPACE__?.openTool?.('flashcards')});
+    check(await visible(page,'#v106-root[data-tool="flashcards"]',10000),profile.name+': Flashcards did not mount');
+    await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+    const focusStatus=await page.evaluate(()=>({running:window.__SCHOLARK_V106_POWER__?.focus.state().running,records:window.__SCHOLARK_V106_POWER__?.focus.history().filter(x=>x.task==='Device resume test').length}));
+    check(focusStatus.running===false&&focusStatus.records===1,profile.name+': Focus completion did not survive leaving the tool');
+    check(await page.locator('#v106-source-text').isVisible(),profile.name+': Study material entry missing on mobile');
+    await page.locator('#v106-source-text').fill('The Earth orbits the Sun. The Moon orbits the Earth.');
+    // Repeated Workspace mounting was detaching the mobile editor before Save.
+    await page.evaluate(()=>window.__SCHOLARK_V106_POWER__?.open?.('flashcards'));
+    check(await page.locator('#v106-source-text').inputValue()==='The Earth orbits the Sun. The Moon orbits the Earth.',profile.name+': Study material lost on repeated mount');
+    check(await page.locator('#v106-source-text').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),profile.name+': Source entry causes mobile zoom');
+    check(await page.locator('#v106-choose-photos').isVisible()&&await page.locator('#v106-choose-file').isVisible(),profile.name+': Photo or file upload not visible');
+    check(await page.locator('#v106-choose-photos').evaluate(el=>el.getBoundingClientRect().height>=60),profile.name+': Photo upload touch target too small');
+    await page.locator('#v106-mode-manual').click();
+    check(await page.locator('#v106-card-front').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),profile.name+': Flashcard editor causes mobile zoom');
+    check(await page.locator('#v106-card-add').evaluate(el=>el.getBoundingClientRect().height>=43),profile.name+': Flashcard save touch target too small');
+    await page.locator('#v106-card-deck').fill('Mobile study');
+    await page.locator('#v106-card-front').fill('Mobile question?');
+    await page.locator('#v106-card-back').fill('Mobile answer');
+    await page.locator('#v106-card-add').click();
+    check(await page.evaluate(()=>JSON.parse(localStorage.getItem('scholark_v106_flashcards')||'[]').some(c=>c.front==='Mobile question?'&&c.deck==='Mobile study')),profile.name+': Mobile flashcard did not persist');
+    await page.locator('#v106-deck-filter').selectOption('deck:Mobile study');
+    await page.locator('#v106-study-start').click();
+    check(!(await page.locator('#v106-flash-answer').isVisible()),profile.name+': Mobile review revealed answer too early');
+    await page.locator('#v106-flip').click();
+    check(await page.locator('#v106-flash-answer').isVisible(),profile.name+': Mobile review reveal did not work');
+    await page.locator('[data-rate="good"]').click();
+    check(await page.evaluate(()=>JSON.parse(localStorage.getItem('scholark_v106_flashcards')||'[]').some(c=>c.front==='Mobile question?'&&c.reps===1)),profile.name+': Mobile review did not save');
+    await page.locator('#v106-study-stop').click();
+    await checkViewport(page,profile.name+' flashcards');
+    // Exercise direct hash transitions, without manually calling openTool.
     await page.evaluate(()=>{location.hash='schools'});
-    await page.waitForTimeout(1200);
-    check(await page.locator('#v50-school').count()<=1,profile.name+': School finder duplicated');
-    const schoolSurface=await page.locator('#v50-school,[data-v51-page="schools"],[data-v51-page="school"]').first().isVisible().catch(()=>false);
-    check(schoolSurface,profile.name+': Schools surface did not mount');
+    const schoolSurface=await visible(page,'body.v51-schools #v50-school.open',12000);
+    check(await page.locator('#v50-school').count()===1,profile.name+': School finder missing or duplicated');
+    check(schoolSurface,profile.name+': Schools surface did not mount from Flashcards');
+    check(await page.locator('#v50-country').evaluate(el=>document.activeElement!==el).catch(()=>false),profile.name+': Schools opened mobile keyboard automatically');
     const denied=await geolocationOutcome(page);
     check(denied==='unsupported'||denied?.ok===false,profile.name+': geolocation should be denied before permission grant');
-    const manualFallback=await page.evaluate(()=>{
-      const root=document.querySelector('#v50-school')||document.querySelector('[data-v51-page="schools"]')||document.querySelector('[data-v51-page="school"]');
-      if(!root)return false;
-      const controls=[...root.querySelectorAll('input,select,button')].filter(el=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el);return r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'});
-      return controls.length>=2;
-    });
-    check(manualFallback,profile.name+': Schools manual fallback controls unavailable with GPS denied');
+    // Check the actual form, not just the wrapper or arbitrary buttons.
+    // WebKit can briefly relayout after a denied native permission prompt.
+    const manualSelectors=['#v50-country','#v50-city','#v50-level','#v50-go'];
+    let manualReady=false;
+    try{await page.waitForFunction(selectors=>selectors.every(sel=>{
+      const el=document.querySelector(sel);if(!el||el.disabled)return false;
+      const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
+      return r.width>=70&&r.height>=34&&cs.display!=='none'&&cs.visibility!=='hidden';
+    }),manualSelectors,{timeout:8000});manualReady=true}catch{}
+    const manualDetails=await page.evaluate(selectors=>({route:location.hash,body:document.body.className,root:document.querySelector('#v50-school')?.className,controls:selectors.map(sel=>{
+      const el=document.querySelector(sel);if(!el)return{sel,missing:true};
+      const r=el.getBoundingClientRect(),cs=getComputedStyle(el);return{sel,w:Math.round(r.width),h:Math.round(r.height),display:cs.display,visibility:cs.visibility,disabled:el.disabled};
+    })}),manualSelectors);
+    check(manualReady,profile.name+': Schools manual fallback controls unavailable with GPS denied '+JSON.stringify(manualDetails));
+    if(manualReady){
+      // Exercise SCHOLAVERUM's real GPS denial handler, not only navigator.
+      await page.locator('#v50-country').fill('Suriname');
+      await page.locator('#v50-city').fill('Paramaribo');
+      await page.locator('#v50-location-btn').click({timeout:8000});
+      let handled=false;
+      try{await page.waitForFunction(()=>!document.querySelector('#v50-location-btn')?.disabled&&/manually/i.test(document.querySelector('#v50-location')?.textContent||''),undefined,{timeout:17000});handled=true}catch{}
+      check(handled,profile.name+': Schools GPS denial did not restore manual search');
+      check(await page.locator('#v50-country').inputValue()==='Suriname'&&await page.locator('#v50-city').inputValue()==='Paramaribo',profile.name+': GPS denial changed entered manual location');
+      await page.locator('#v50-city').fill('Wanica');
+      check(await page.locator('#v50-city').inputValue()==='Wanica',profile.name+': manual school search field not editable after denial');
+    }
 
+    // A direct exit must close the school overlay; reopening must not duplicate it.
+    await page.evaluate(()=>{location.hash='dashboard'});
+    check(await visible(page,'#v51-main [data-v51-page="dashboard"].active',10000),profile.name+': direct exit from Schools did not recover dashboard');
+    check(await page.locator('body.v51-schools #v50-school.open').count()===0,profile.name+': school overlay remained after direct exit');
+    await page.evaluate(()=>{location.hash='schools'});
+    check(await visible(page,'body.v51-schools #v50-school.open',12000),profile.name+': direct re-entry into Schools failed');
+    check(await page.locator('#v50-school').count()===1,profile.name+': Schools duplicated after re-entry');
     await context.grantPermissions(['geolocation'],{origin:base});
     await context.setGeolocation({latitude:5.852,longitude:-55.203});
     await page.reload({waitUntil:'domcontentloaded',timeout:30000});
@@ -265,7 +354,7 @@ for(const profile of profiles){
     check(tiny.length===0,profile.name+': found undersized mobile tap targets '+JSON.stringify(tiny.slice(0,8)));
 
     check(pageErrors.length===0,profile.name+': browser errors: '+pageErrors.join(' | '));
-    results.push(profile.name+' PASS');
+    results.push(profile.name+(failures.length===startFailures?' PASS':' FAIL'));
     await context.close();
   } finally {
     await browser.close();

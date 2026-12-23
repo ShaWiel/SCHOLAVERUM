@@ -237,3 +237,144 @@ html.v51-workspace-root body.v51-workspace #v51-main [data-workspace-layout="r28
 /* r290 official brand: transparent approved 3:2 artwork in the existing orbit container. */
 html.v51-workspace-root body.v51-workspace #v51-main [data-workspace-layout="r285"] .v288-orbit-emblem{aspect-ratio:3 / 2!important}
 html.v51-workspace-root body.v51-workspace #v51-main [data-workspace-layout="r285"] .v288-orbit-emblem>img{object-fit:contain!important;filter:none!important}
+
+/* R315 — device ergonomics, without changing desktop routes, data or feature gates.
+   Scoped to existing Workspace surfaces so the public Homepage stays untouched. */
+html.v51-workspace-root body.v51-workspace #v51-main :is(.v107-thread,.v82-chatbody,.v52-chat,.v93-vocab,.v93-history,.v106-grid,.v62-branch-grid,.v64-grid,.v86-grid){
+  min-inline-size:0;
+  max-inline-size:100%;
+}
+html.v51-workspace-root body.v51-workspace #v51-main :is(.v107-msg,.v52-msg,.v93-word,.v62-branch,.v64-card,.v86-file,.v86-output,.v106-item){
+  min-inline-size:0;
+  overflow-wrap:anywhere;
+}
+html.v51-workspace-root body.v51-workspace #v51-main :is(.v107-msg,.v52-msg) pre{
+  max-inline-size:100%;overflow-x:auto;white-space:pre;
+}
+
+/* The mobile software keyboard can shrink the visual viewport but not the
+   layout viewport. Constrain just the workspace/school surface while editing. */
+html.v51-workspace-root[data-scholaverum-keyboard="open"] body.v51-workspace #v51-main,
+html.v51-workspace-root[data-scholaverum-keyboard="open"] body.v51-workspace.v51-schools #v50-school{
+  top:var(--scholaverum-visible-top,0px)!important;
+  height:var(--scholaverum-visible-height,100dvh)!important;
+  bottom:auto!important;
+  scroll-padding-block:12px 36px;
+}
+html.v51-workspace-root[data-scholaverum-keyboard="open"] body.v51-workspace #v51-main #v107-ai .v107-main{
+  min-height:0!important;height:auto!important;overflow:visible!important;
+}
+html.v51-workspace-root[data-scholaverum-keyboard="open"] body.v51-workspace #v51-main #v107-ai .v107-thread{
+  max-height:clamp(128px,calc(var(--scholaverum-visible-height,360px) - 170px),380px)!important;
+  min-height:120px!important;
+}
+
+@media(max-width:1024px) and (pointer:coarse), (max-width:720px){
+  /* 16px input text avoids iOS's input zoom while still allowing user pinch zoom.
+     Keep checkbox/radio geometry native; enlarge their labelled hit areas. */
+  html.v51-workspace-root body.v51-workspace #v51-main :is(.v284-composer,#v107-ai,.v52-tool,.v93,.v106,.v62-study,.v86,.v121) :is(textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden])){
+    min-inline-size:0!important;max-inline-size:100%!important;font-size:16px!important;
+    line-height:1.45!important;box-sizing:border-box;
+  }
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school :is(.v50-controls,.v50-controls2) :is(input:not([type=checkbox]),select){
+    min-inline-size:0!important;max-inline-size:100%!important;font-size:16px!important;min-height:44px!important;
+  }
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school .v50-controls2 label{
+    min-height:44px;justify-content:flex-start!important;white-space:normal;overflow-wrap:anywhere;
+  }
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school .v50-controls2 input[type=checkbox]{
+    width:20px!important;height:20px!important;min-height:20px!important;flex:0 0 20px;padding:0;
+  }
+  html.v51-workspace-root body.v51-workspace #v51-main :is(#v107-ai,.v52-tool,.v93,.v106,.v62-study,.v64-projects,.v86,.v121) :is(.v107-send,.v107-new,.v52-btn,.v93-btn,.v106-btn,.v62-btn,.v62-branch button,.v83-actions button,.v83-remove,.v86-actions button,.v86-ask button,.v86-tools button,.v121-btn,.v106-actions button,.v106-duration button,.v106-rating button,.v82-msg-edit){
+    min-height:44px!important;font-size:12px!important;touch-action:manipulation;white-space:normal;overflow-wrap:anywhere;
+  }
+  html.v51-workspace-root body.v51-workspace #v51-main :is(#v120-tutorbar button,.v120-tutorbar select,.v120-attach-menu button){
+    min-height:44px!important;touch-action:manipulation;
+  }
+  html.v51-workspace-root body.v51-workspace #v51-main .v120-attach-plus{
+    width:44px!important;height:44px!important;flex-basis:44px!important;touch-action:manipulation;
+  }
+  html.v51-workspace-root body.v51-workspace #v51-main .v120-attach-chip{
+    max-width:100%;min-width:0;
+  }
+  html.v51-workspace-root body.v51-workspace #v51-main .v120-attach-chip button{
+    min-width:36px;min-height:36px;touch-action:manipulation;
+  }
+  html.v51-workspace-root body.v51-workspace #v51-main .v107-composebar{
+    gap:7px;flex-wrap:wrap;min-width:0;
+  }
+  html.v51-workspace-root body.v51-workspace #v51-main .v107-composebar label,
+  html.v51-workspace-root body.v51-workspace #v51-main .v107-personal-tools label{
+    min-height:36px;display:inline-flex;align-items:center;gap:6px;font-size:12px!important;
+  }
+  html.v51-workspace-root body.v51-workspace #v51-main .v107-state{
+    flex:1 1 100%;white-space:normal;line-height:1.4;font-size:11px!important;
+  }
+  html.v51-workspace-root body.v51-workspace #v51-main #v107-ai .v107-main{
+    height:auto!important;min-height:0!important;overflow:visible!important;
+  }
+  html.v51-workspace-root body.v51-workspace #v51-main #v107-ai .v107-thread{
+    min-height:200px!important;max-height:min(48dvh,460px);flex:1 1 auto;overflow:auto;overscroll-behavior:contain;
+  }
+  html.v51-workspace-root body.v51-workspace #v51-main .v82-chatbody #v52-chat{
+    max-height:min(55dvh,540px);overflow:auto;overscroll-behavior:contain;
+  }
+  html.v51-workspace-root body.v51-workspace #v51-main :is(.v107-row,.v82-chatrow){min-height:44px;box-sizing:border-box}
+  html.v51-workspace-root body.v51-workspace #v51-main .v64-card{padding-inline-end:58px}
+  html.v51-workspace-root body.v51-workspace #v51-main .v64-del{width:44px;height:44px;touch-action:manipulation}
+  html.v51-workspace-root body.v51-workspace #v51-main .v64-card h3{margin-inline-end:0}
+  html.v51-workspace-root body.v51-workspace #v51-main .v86-drop{min-height:106px}
+  html.v51-workspace-root body.v51-workspace #v51-main .v86-file{font-size:12px;line-height:1.5}
+  html.v51-workspace-root body.v51-workspace #v51-main .v86-output{min-height:180px;font-size:14px;line-height:1.6}
+  html.v51-workspace-root body.v51-workspace #v51-main .v93-vocab{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+  html.v51-workspace-root body.v51-workspace #v51-main .v93-history{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+  html.v51-workspace-root body.v51-workspace #v51-main .v62-branch-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
+  html.v51-workspace-root body.v51-workspace #v51-main :is(.v93-word small,.v62-branch p,.v62-study-line span,.v64-card p){font-size:12px!important;line-height:1.55}
+  html.v51-workspace-root body.v51-workspace #v51-main .v106-minute-step button{min-height:44px!important;height:44px!important;font-size:16px!important}
+  html.v51-workspace-root body.v51-workspace #v51-main .v106-minute-step{grid-template-rows:44px 44px!important}
+  html.v51-workspace-root body.v51-workspace #v51-main .v106-minute-control{min-height:88px}
+  html.v51-workspace-root body.v51-workspace #v51-main .v106-assignment-title strong{overflow-wrap:anywhere}
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school :is(.v50-controls2 button,.v50-search,.v50-toolbar-actions button,.v50-links button,.v50-links a){
+    min-height:44px!important;display:inline-flex;align-items:center;justify-content:center;
+    white-space:normal!important;overflow-wrap:anywhere;touch-action:manipulation;
+  }
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school .v50-compare-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+  html.v51-workspace-root body.v51-workspace .v93-library-card{
+    box-sizing:border-box;width:100%;max-width:920px;max-height:calc(100dvh - 36px);
+    padding:16px;overscroll-behavior:contain
+  }
+  html.v51-workspace-root body.v51-workspace .v93-library-actions button{min-height:44px!important;font-size:12px!important}
+  html.v51-workspace-root body.v51-workspace #v51-main{padding-bottom:env(safe-area-inset-bottom,0px);scroll-padding-bottom:32px}
+}
+@media(max-width:720px){
+  html.v51-workspace-root body.v51-workspace #v51-main :is(.v106,.v62-study,.v64-projects,.v86,.v93){padding-inline:12px!important}
+  html.v51-workspace-root body.v51-workspace #v51-main .v107-layout{grid-template-columns:minmax(0,1fr)!important}
+  html.v51-workspace-root body.v51-workspace #v51-main .v107-compose{padding:12px!important}
+  html.v51-workspace-root body.v51-workspace #v51-main .v107-msg{max-width:100%;padding:12px}
+  html.v51-workspace-root body.v51-workspace #v51-main .v86-ask{grid-template-columns:minmax(0,1fr)}
+  html.v51-workspace-root body.v51-workspace #v51-main .v86-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.v51-workspace-root body.v51-workspace #v51-main .v64-notice{flex-wrap:wrap;overflow-wrap:anywhere}
+  html.v51-workspace-root body.v51-workspace .v93-library-row{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-height:520px) and (orientation:landscape) and (pointer:coarse){
+  html.v51-workspace-root body.v51-workspace #v51-main #v107-ai .v107-history{max-height:120px}
+  html.v51-workspace-root body.v51-workspace #v51-main #v107-ai .v107-thread{min-height:130px!important;max-height:200px}
+}
+
+
+/* R315 mobile school filters must fit even when the sidebar is expanded.
+   Override the legacy non-study grid, which otherwise retained a fixed 210px column. */
+@media(max-width:720px){
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school{
+    padding:12px!important;scrollbar-gutter:auto!important;
+  }
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school .v50-box{
+    padding:14px!important;min-inline-size:0;max-inline-size:100%;
+  }
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school :is(.v50-controls,.v50-controls2){
+    grid-template-columns:minmax(0,1fr)!important;min-inline-size:0;max-inline-size:100%;
+  }
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school .v50-controls2 > *{
+    min-inline-size:0;max-inline-size:100%;box-sizing:border-box;
+  }
+}

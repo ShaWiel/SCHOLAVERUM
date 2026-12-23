@@ -7,7 +7,7 @@
   window.__SCHOLARK_V101_CORE_FOUNDATION__ = true;
 
   const $ = (s, r = document) => r.querySelector(s);
-  const RELEASE = 'r313-notification-icon-fit';
+  const RELEASE = 'r315-cross-device-foundation';
   const STUDIO = new Set(['studio','presentation','webpage','document','report','graphic','social']);
   const INACTIVE = new Set(['studio','presentation','webpage','document','report','graphic','social','book','connect']);
   const state = { lastRoute:'', routeEpoch:0, repairs:0, recoveries:0, duplicateRepairs:0, errors:[], lastRepairAt:0, schoolWheelBound:false };
@@ -229,6 +229,7 @@
     if (info.base === 'schools') return isVisible($('#v50-school.open'),180,120);
     if (info.base === 'study') return isVisible($('#v25-study.open'),180,120) || isVisible($('.v62-study'),180,140) || isVisible($('.v62-study .v62-form'),180,120) || isVisible($('.v83'),120,80);
     if (info.base === 'language') return isVisible($('.v93'),120,80);
+    if (['focus','flashcards','assignments'].includes(info.base)) return isVisible($('#v51-fallback #v106-root[data-tool="'+info.base+'"]'),120,80);
     return document.body.classList.contains('v51-workspace') && isVisible($('#v51-main'),180,120);
   }
 
@@ -438,3 +439,4 @@
     repairDuplicates:()=>repairCriticalDuplicates(routeInfo())
   };
 })();
+

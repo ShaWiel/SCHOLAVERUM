@@ -16,7 +16,7 @@ const signature = Buffer.from('89504e470d0a1a0a', 'hex');
 const source = readFileSync('scholark-sw.js', 'utf8');
 const client = readFileSync('scholark-v121-notifications.js', 'utf8');
 const docker = readFileSync('Dockerfile', 'utf8');
-const release='20261221-r313-notification-icon-fit';
+const release='20261221-r315-cross-device-foundation';
 const badge='/scholaverum-notification-badge-96-v2.png', icon='/scholaverum-notification-icon-192-v2.png';
 assert.ok(source.includes("SW_RELEASE='"+release+"'"));
 assert.ok(client.includes("SW_VERSION='"+release+"'"));
@@ -257,3 +257,4 @@ assert.ok(readWrites[0].path.endsWith('id=in.('+reminderId+')'));
 assert.ok(JSON.parse(readWrites[0].opts.body).read_at);
 readOwner='user-b';assert.equal(await syncRead('user-a',[reminderId]),false);assert.equal(readWrites.length,1);
 console.log('SCHOLAVERUM NOTIFICATION ICON SMOKE', JSON.stringify({ok:true,items:files.map(([name,size])=>({name,size})),runtime:!!origin}));
+

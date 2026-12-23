@@ -80,6 +80,7 @@ async function geolocationOutcome(page){
 }
 
 for(const profile of profiles){
+  const startFailures=failures.length;
   const browser=await profile.browserType.launch({headless:true});
   try{
     const context=await browser.newContext(profile.context);
@@ -279,13 +280,32 @@ for(const profile of profiles){
     check(await page.locator('#v50-country').evaluate(el=>document.activeElement!==el).catch(()=>false),profile.name+': Schools opened mobile keyboard automatically');
     const denied=await geolocationOutcome(page);
     check(denied==='unsupported'||denied?.ok===false,profile.name+': geolocation should be denied before permission grant');
-    const manualFallback=await page.evaluate(()=>{
-      const root=document.querySelector('#v50-school')||document.querySelector('[data-v51-page="schools"]')||document.querySelector('[data-v51-page="school"]');
-      if(!root)return false;
-      const controls=[...root.querySelectorAll('input,select,button')].filter(el=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el);return r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'});
-      return controls.length>=2;
-    });
-    check(manualFallback,profile.name+': Schools manual fallback controls unavailable with GPS denied');
+    // Check the actual form, not just the wrapper or arbitrary buttons.
+    // WebKit can briefly relayout after a denied native permission prompt.
+    const manualSelectors=['#v50-country','#v50-city','#v50-level','#v50-go'];
+    let manualReady=false;
+    try{await page.waitForFunction(selectors=>selectors.every(sel=>{
+      const el=document.querySelector(sel);if(!el||el.disabled)return false;
+      const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
+      return r.width>=70&&r.height>=34&&cs.display!=='none'&&cs.visibility!=='hidden';
+    }),manualSelectors,{timeout:8000});manualReady=true}catch{}
+    const manualDetails=await page.evaluate(selectors=>({route:location.hash,body:document.body.className,root:document.querySelector('#v50-school')?.className,controls:selectors.map(sel=>{
+      const el=document.querySelector(sel);if(!el)return{sel,missing:true};
+      const r=el.getBoundingClientRect(),cs=getComputedStyle(el);return{sel,w:Math.round(r.width),h:Math.round(r.height),display:cs.display,visibility:cs.visibility,disabled:el.disabled};
+    })}),manualSelectors);
+    check(manualReady,profile.name+': Schools manual fallback controls unavailable with GPS denied '+JSON.stringify(manualDetails));
+    if(manualReady){
+      // Exercise SCHOLAVERUM's real GPS denial handler, not only navigator.
+      await page.locator('#v50-country').fill('Suriname');
+      await page.locator('#v50-city').fill('Paramaribo');
+      await page.locator('#v50-location-btn').click({timeout:8000});
+      let handled=false;
+      try{await page.waitForFunction(()=>!document.querySelector('#v50-location-btn')?.disabled&&/manually/i.test(document.querySelector('#v50-location')?.textContent||''),undefined,{timeout:17000});handled=true}catch{}
+      check(handled,profile.name+': Schools GPS denial did not restore manual search');
+      check(await page.locator('#v50-country').inputValue()==='Suriname'&&await page.locator('#v50-city').inputValue()==='Paramaribo',profile.name+': GPS denial changed entered manual location');
+      await page.locator('#v50-city').fill('Wanica');
+      check(await page.locator('#v50-city').inputValue()==='Wanica',profile.name+': manual school search field not editable after denial');
+    }
 
     // A direct exit must close the school overlay; reopening must not duplicate it.
     await page.evaluate(()=>{location.hash='dashboard'});
@@ -310,7 +330,7 @@ for(const profile of profiles){
     check(tiny.length===0,profile.name+': found undersized mobile tap targets '+JSON.stringify(tiny.slice(0,8)));
 
     check(pageErrors.length===0,profile.name+': browser errors: '+pageErrors.join(' | '));
-    results.push(profile.name+' PASS');
+    results.push(profile.name+(failures.length===startFailures?' PASS':' FAIL'));
     await context.close();
   } finally {
     await browser.close();

@@ -99,4 +99,25 @@ schoolContext.schoolMountPending=true;assert.equal(recoverSchool('files'),true);
 assert.equal(mounts.at(-1),'leave:files');
 assert.ok(shell.includes('if(repairSchoolHashRoute(id))'),'Direct route cleanup must invoke school recovery');
 assert.ok(shell.includes("route()==='#schools'&&generation===schoolMountGeneration"),'Deferred school mounts must be generation-scoped');
-console.log('SCHOLAVERUM CROSS-DEVICE FOUNDATION SMOKE PASS: keyboard, IME, touch, focus recovery, viewport, pinch-zoom & school hash recovery');
+// GPS denial and stale native callbacks must never overwrite manual input.
+const schools=read('scholark-v50-school-finder.js');
+const schoolFields={'#v50-country':{value:'Suriname'},'#v50-city':{value:'Paramaribo'},'#v50-location':{textContent:''},'#v50-location-btn':{disabled:false}};
+let schoolOpen=true,resolvePosition,rejectPosition,reverseCalls=0;
+const gpsContext={locationRequestEpoch:0,locationRequestPending:false,currentPos:null,
+  root:{dataset:{},classList:{contains:()=>schoolOpen,remove:()=>{schoolOpen=false}}},
+  location:{hash:'#schools'},$:key=>schoolFields[key],geo:()=>new Promise((resolve,reject)=>{resolvePosition=resolve;rejectPosition=reject}),
+  reverse:async()=>{reverseCalls++;return {address:{country:'Different country',city:'Different city'}}},
+  markLocationBinding(){},syncCountryContext(){},scheduleSchoolLocalization(){}};
+const gps=vm.runInNewContext(cut(schools,'  const MANUAL_LOCATION=','  function verify(')+cut(schools,'  async function useLocation(){','  async function search(){')+'\n({useLocation,cancelLocationRequest,invalidateLocationIfEdited})',gpsContext);
+let gpsRun=gps.useLocation();assert.equal(schoolFields['#v50-location-btn'].disabled,true);
+rejectPosition(new Error('Permission denied'));await gpsRun;
+assert.equal(schoolFields['#v50-location-btn'].disabled,false);
+assert.match(schoolFields['#v50-location'].textContent,/manually/);
+assert.equal(schoolFields['#v50-country'].value,'Suriname');assert.equal(schoolFields['#v50-city'].value,'Paramaribo');
+gpsRun=gps.useLocation();schoolFields['#v50-city'].value='Wanica';gps.invalidateLocationIfEdited();
+assert.equal(schoolFields['#v50-location-btn'].disabled,false);
+resolvePosition({lat:1,lon:1});await gpsRun;assert.equal(reverseCalls,0);assert.equal(schoolFields['#v50-city'].value,'Wanica');
+gpsRun=gps.useLocation();gps.cancelLocationRequest();schoolOpen=false;resolvePosition({lat:2,lon:2});await gpsRun;
+assert.equal(reverseCalls,0);assert.equal(schoolFields['#v50-country'].value,'Suriname');
+assert.equal(schoolFields['#v50-location-btn'].disabled,false);
+console.log('SCHOLAVERUM CROSS-DEVICE FOUNDATION SMOKE PASS: keyboard, IME, touch, focus recovery, viewport, pinch-zoom, school hash recovery & GPS cancellation');

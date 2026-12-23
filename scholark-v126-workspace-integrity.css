@@ -276,8 +276,14 @@ html.v51-workspace-root[data-scholaverum-keyboard="open"] body.v51-workspace #v5
     min-inline-size:0!important;max-inline-size:100%!important;font-size:16px!important;
     line-height:1.45!important;box-sizing:border-box;
   }
-  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school :is(.v50-controls,.v50-controls2) :is(input,select){
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school :is(.v50-controls,.v50-controls2) :is(input:not([type=checkbox]),select){
     min-inline-size:0!important;max-inline-size:100%!important;font-size:16px!important;min-height:44px!important;
+  }
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school .v50-controls2 label{
+    min-height:44px;justify-content:flex-start!important;white-space:normal;overflow-wrap:anywhere;
+  }
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school .v50-controls2 input[type=checkbox]{
+    width:20px!important;height:20px!important;min-height:20px!important;flex:0 0 20px;padding:0;
   }
   html.v51-workspace-root body.v51-workspace #v51-main :is(#v107-ai,.v52-tool,.v93,.v106,.v62-study,.v64-projects,.v86,.v121) :is(.v107-send,.v107-new,.v52-btn,.v93-btn,.v106-btn,.v62-btn,.v62-branch button,.v83-actions button,.v83-remove,.v86-actions button,.v86-ask button,.v86-tools button,.v121-btn,.v106-actions button,.v106-duration button,.v106-rating button,.v82-msg-edit){
     min-height:44px!important;font-size:12px!important;touch-action:manipulation;white-space:normal;overflow-wrap:anywhere;
@@ -353,4 +359,22 @@ html.v51-workspace-root[data-scholaverum-keyboard="open"] body.v51-workspace #v5
 @media(max-height:520px) and (orientation:landscape) and (pointer:coarse){
   html.v51-workspace-root body.v51-workspace #v51-main #v107-ai .v107-history{max-height:120px}
   html.v51-workspace-root body.v51-workspace #v51-main #v107-ai .v107-thread{min-height:130px!important;max-height:200px}
+}
+
+
+/* R315 mobile school filters must fit even when the sidebar is expanded.
+   Override the legacy non-study grid, which otherwise retained a fixed 210px column. */
+@media(max-width:720px){
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school{
+    padding:12px!important;scrollbar-gutter:auto!important;
+  }
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school .v50-box{
+    padding:14px!important;min-inline-size:0;max-inline-size:100%;
+  }
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school :is(.v50-controls,.v50-controls2){
+    grid-template-columns:minmax(0,1fr)!important;min-inline-size:0;max-inline-size:100%;
+  }
+  html.v51-workspace-root body.v51-workspace.v51-schools #v50-school .v50-controls2 > *{
+    min-inline-size:0;max-inline-size:100%;box-sizing:border-box;
+  }
 }

@@ -150,7 +150,7 @@
   }
   const tutorHistoryKey=(owner=tutorOwner())=>'scholark_v62_tutor_history:account:'+owner;
   function readTutorHistory(owner=tutorOwner()){try{const v=JSON.parse(localStorage.getItem(tutorHistoryKey(owner))||'[]');return Array.isArray(v)?v:[]}catch{return[]}}
-  function writeTutorHistory(a,owner=tutorOwner()){try{localStorage.setItem(tutorHistoryKey(owner),JSON.stringify(a.slice(-12)))}catch{}}
+  function writeTutorHistory(a,owner=tutorOwner()){try{localStorage.setItem(tutorHistoryKey(owner),JSON.stringify(a.slice(-70)))}catch{}}
   const tutorPendingByOwner=new Set();let tutorViewOwner=tutorOwner();
   function readAssignments(){
     try{
@@ -175,7 +175,7 @@
     const requestChatId=window.__SCHOLARK_V120_EXPERIENCE__?.currentTutorId?.()||'';
     // Capture the actual active chat before the user-message event mutates local history.
     const priorTurns=window.__SCHOLARK_V120_EXPERIENCE__?.tutorContext?.(requestOwner,requestChatId)||readTutorHistory(requestOwner);
-    const history=priorTurns.slice(-30).map(x=>({role:x.role,content:String(x.text||x.content||'')}));
+    const history=priorTurns.slice(-70).map(x=>({role:x.role,content:String(x.text||x.content||'')}));
     const matchesView=()=>tutorOwner()===requestOwner&&(!requestChatId||window.__SCHOLARK_V120_EXPERIENCE__?.currentTutorId?.()===requestChatId);
     const prompt=typedPrompt||'Analyze the attached material and teach me what I need to understand from it.';
     const visiblePrompt=typedPrompt||'Attached material',attachmentHtml=attachmentApi?.messageMarkup?.(attachmentMeta)||'';

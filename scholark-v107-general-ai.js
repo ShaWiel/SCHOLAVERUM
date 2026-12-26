@@ -23,7 +23,7 @@
   }
   const ownedKey=(base,owner=ownerId())=>base+':account:'+owner;
   const read=(owner=ownerId())=>{try{const x=JSON.parse(localStorage.getItem(ownedKey(KEY,owner))||'[]');return Array.isArray(x)?x:[]}catch{return[]}};
-  const write=(a,owner=ownerId())=>{try{localStorage.setItem(ownedKey(KEY,owner),JSON.stringify((a||[]).slice(0,24).map(x=>({...x,messages:(x.messages||[]).slice(-60)}))))}catch{}};
+  const write=(a,owner=ownerId())=>{try{localStorage.setItem(ownedKey(KEY,owner),JSON.stringify((a||[]).slice(0,24).map(x=>({...x,messages:(x.messages||[]).slice(-70)}))))}catch{}};
   const activeId=(owner=ownerId())=>localStorage.getItem(ownedKey(ACTIVE,owner))||'';
   function draftMap(owner=ownerId()){try{const x=JSON.parse(sessionStorage.getItem(ownedKey(DRAFT_KEY,owner))||'{}');return x&&typeof x==='object'?x:{}}catch{return{}}}
   function readDraft(id,owner=ownerId()){const x=draftMap(owner);return String(x?.[id]||'')}
@@ -193,7 +193,7 @@
       if(!room){alert('Your chat list is full. Your previous device chats remain safely stored here. Free a chat slot before restoring more.');return false}
       const picked=availableLegacyRows(owner).slice(0,room),rows=picked.map(({chat})=>({
         ...chat,id:'ai-'+uid(),title:String(chat.title||'Recovered chat').slice(0,80),
-        messages:chat.messages.slice(-60),updatedAt:new Date().toISOString()
+        messages:chat.messages.slice(-70),updatedAt:new Date().toISOString()
       }));
       if(!rows.length)return false;
       write([...rows,...existing],owner);
@@ -262,7 +262,7 @@
       // be slow or temporarily unavailable and previously made ARKI appear dead.
       // Refresh the HUD opportunistically after the server responds instead.
       if(viewOwner!==responseOwner||!read(responseOwner).some(chat=>chat.id===current?.id)){viewOwner=responseOwner;current=getCurrent(responseOwner);drawHistory();drawThread();syncDraftInput()}
-      const history=(current?.messages||[]).slice(-30).map(x=>({role:x.role,content:x.content}));
+      const history=(current?.messages||[]).slice(-70).map(x=>({role:x.role,content:x.content}));
       const visiblePrompt=typedPrompt||'Attached material';
       responseChatId=current.id;
       current=update(responseChatId,x=>{if(!x.messages.length)x.title=(typedPrompt||attachmentMeta[0]?.name||'Attached material').slice(0,64);x.messages.push({role:'user',content:visiblePrompt,attachments:attachmentMeta,createdAt:new Date().toISOString()})},responseOwner)||current;

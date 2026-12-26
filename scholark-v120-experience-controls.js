@@ -272,13 +272,13 @@
   const TUTOR_KEY='scholark_v120_tutor_chats',TUTOR_ACTIVE='scholark_v120_tutor_active',TUTOR_PROGRESS='scholark_v120_tutor_progress';
   let tutorProfileOwner=accountOwner();
   function tutorChats(owner=accountOwner()){try{const x=JSON.parse(localStorage.getItem(profileKey(TUTOR_KEY,owner))||'[]');return Array.isArray(x)?x:[]}catch{return[]}}
-  function saveTutorChats(rows,owner=accountOwner()){try{localStorage.setItem(profileKey(TUTOR_KEY,owner),JSON.stringify((rows||[]).slice(0,20).map(x=>({...x,messages:(x.messages||[]).slice(-50)}))))}catch{}}
+  function saveTutorChats(rows,owner=accountOwner()){try{localStorage.setItem(profileKey(TUTOR_KEY,owner),JSON.stringify((rows||[]).slice(0,20).map(x=>({...x,messages:(x.messages||[]).slice(-70)}))))}catch{}}
   function tutorActive(owner=accountOwner()){return localStorage.getItem(profileKey(TUTOR_ACTIVE,owner))||''}
   function setTutorActive(id,owner=accountOwner()){try{localStorage.setItem(profileKey(TUTOR_ACTIVE,owner),id)}catch{}}
   function newTutorChat(owner=accountOwner()){const row={id:uid('tutor'),title:'New tutor chat',createdAt:now(),updatedAt:now(),messages:[]};const a=tutorChats(owner);a.unshift(row);saveTutorChats(a,owner);setTutorActive(row.id,owner);syncTutorBackend(row,owner);return row}
   function currentTutor(owner=accountOwner()){const a=tutorChats(owner),id=tutorActive(owner);return a.find(x=>x.id===id)||a[0]||newTutorChat(owner)}
   function updateTutor(fn,owner=accountOwner(),chatId=tutorActive(owner)){const a=tutorChats(owner),id=chatId;let x=a.find(z=>z.id===id);if(!x){if(chatId)return null;newTutorChat(owner);return updateTutor(fn,owner)}fn(x);x.updatedAt=now();a.sort((p,q)=>String(q.updatedAt).localeCompare(String(p.updatedAt)));saveTutorChats(a,owner);return x}
-  function syncTutorBackend(chat=currentTutor(),owner=accountOwner()){try{localStorage.setItem(profileKey('scholark_v62_tutor_history',owner),JSON.stringify((chat.messages||[]).map(m=>({role:m.role,text:m.text})).slice(-12)))}catch{}}
+  function syncTutorBackend(chat=currentTutor(),owner=accountOwner()){try{localStorage.setItem(profileKey('scholark_v62_tutor_history',owner),JSON.stringify((chat.messages||[]).map(m=>({role:m.role,text:m.text})).slice(-70)))}catch{}}
   function importedTutorRefs(owner=accountOwner()){
     try{const v=JSON.parse(localStorage.getItem(profileKey(TUTOR_KEY+':legacy-imported',owner))||'[]');return Array.isArray(v)?v:[]}catch{return[]}
   }
@@ -298,7 +298,7 @@
       if(!room){alert('Your Tutor chat list is full. Previous device chats are still saved. Free a chat slot to restore more.');return false}
       const picked=availableLegacyTutorRows(owner).slice(0,room),rows=picked.map(({chat})=>({
         ...chat,id:uid('tutor'),title:String(chat.title||'Recovered Tutor chat').slice(0,80),
-        messages:chat.messages.slice(-50),updatedAt:now()
+        messages:chat.messages.slice(-70),updatedAt:now()
       }));
       if(!rows.length)return false;
       saveTutorChats([...rows,...existing],owner);
@@ -495,5 +495,5 @@
   addEventListener('storage',e=>{if(e.key===TUTOR_NAME_KEY)requestAnimationFrame(()=>applyTutorName(document))});
   setTimeout(()=>{decorateArki();decorateArkiUsers();decorateTutor();decorateTutorUsers();applyTutorName(document);scrubProviderMarks(document)},180);
 
-  window.__SCHOLARK_V120_EXPERIENCE__={currentTutorId:()=>currentTutor().id,tutorContext:(owner,id)=>{if(owner!==accountOwner()||!id)return [];const chat=tutorChats(owner).find(row=>row.id===id);return (chat?.messages||[]).slice(-30).map(m=>({role:m.role,text:String(m.text||'')}))},health:()=>({ok:!!document.getElementById('scholark-v120-style'),arkiActions:true,enterToSend:true,tutorChats:true,tutorProgress:true,tutorNaming:true,messageEditing:true,attachments:true,attachmentLimit:ATTACHMENT_LIMIT,freeDailyQuotaUi:true,providerUiHidden:true}),reviewTutorTopic:startTutorReview,release:'r256-free-attachment-15'};
+  window.__SCHOLARK_V120_EXPERIENCE__={currentTutorId:()=>currentTutor().id,tutorContext:(owner,id)=>{if(owner!==accountOwner()||!id)return [];const chat=tutorChats(owner).find(row=>row.id===id);return (chat?.messages||[]).slice(-70).map(m=>({role:m.role,text:String(m.text||'')}))},health:()=>({ok:!!document.getElementById('scholark-v120-style'),arkiActions:true,enterToSend:true,tutorChats:true,tutorProgress:true,tutorNaming:true,messageEditing:true,attachments:true,attachmentLimit:ATTACHMENT_LIMIT,freeDailyQuotaUi:true,providerUiHidden:true}),reviewTutorTopic:startTutorReview,release:'r256-free-attachment-15'};
 })();

@@ -546,7 +546,7 @@ function instructions(mode,p){
 function boundedLearningHistory(history){
   if(!Array.isArray(history))return [];
   const rows=[];let remaining=96000;
-  for(const item of history.slice(-30).reverse()){
+  for(const item of history.slice(-70).reverse()){
     if(!['user','assistant'].includes(item?.role)||typeof item.content!=='string'||!item.content.trim())continue;
     const cap=Math.min(remaining,rows.length<4?16000:6000);
     if(cap<256)break;

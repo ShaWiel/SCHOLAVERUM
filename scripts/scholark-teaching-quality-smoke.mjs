@@ -293,9 +293,15 @@ const boundedHistory=vm.runInNewContext(route.slice(historyStart,historyEnd)+'\n
 const inputHistory=Array.from({length:40},(_,i)=>({role:i%2?'assistant':'user',content:'turn '+i+'\n  '+('x'.repeat(12000))+'\nend '+i}));
 inputHistory.push({role:'system',content:'not a legitimate chat turn'});
 const bounded=boundedHistory(inputHistory);
-assert.ok(bounded.length<=30&&bounded.reduce((n,x)=>n+x.content.length,0)<=96000);
+assert.ok(bounded.length<=70&&bounded.reduce((n,x)=>n+x.content.length,0)<=96000);
 assert.ok(bounded.at(-1).content.includes('turn 39\n  ')&&bounded.at(-1).content.endsWith('end 39'));
 assert.ok(!bounded.some(x=>x.role==='system'));
+const shortHistory=Array.from({length:90},(_,i)=>({role:i%2?'assistant':'user',content:'message '+i}));
+const expanded=boundedHistory(shortHistory);
+assert.equal(expanded.length,70,'Context retains the latest 70 short messages');
+assert.equal(expanded[0].content,'message 20');
+assert.equal(expanded.at(-1).content,'message 89');
+for(const source of [arki,tutor])assert.ok(source.includes('slice(-70)'), 'AI client must use the expanded history');
 assert.ok(route.includes("prompt:String(p.prompt??'').trim()"),'Source code indentation must survive request preparation');
 assert.ok(tutor.includes('tutorContext?.(requestOwner,requestChatId)')&&tutor.includes('prompt,context,history,attachments,tutorMode'),'Tutor must pass chat-scoped structured history');
 const validateStart=route.indexOf('function validateGeneratedAnswer('),validateEnd=route.indexOf('// Opt-in search:',validateStart);

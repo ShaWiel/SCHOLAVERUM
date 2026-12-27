@@ -1164,7 +1164,7 @@ check(await page.inputValue('#v106-card-back')==='Pacific','Edit did not load th
 await page.fill('#v106-card-back','Pacific Ocean');
 await page.click('#v106-card-add');
 check(await page.evaluate(()=>JSON.parse(localStorage.getItem('scholark_v106_flashcards')||'[]').filter(x=>x.front==='Largest ocean?'&&x.back==='Pacific Ocean').length===1),'Edit did not update the existing card');
-await page.locator('.v106-flash-import summary').click();
+await page.locator('#v106-build-manual .v106-flash-import summary').click();
 await page.fill('#v106-card-import','Largest ocean? :: Pacific Ocean\n1 + 1? :: 2\nUnfinished line');
 await page.click('#v106-card-import-btn');
 check(await page.inputValue('#v106-card-import')==='Unfinished line','Bulk import discarded invalid lines');
@@ -1180,11 +1180,12 @@ check(await page.locator('#v106-source-camera').getAttribute('capture')==='envir
 check(!(await page.locator('#v106-source-count').isVisible()),'Advanced settings should be optional and collapsed');
 await page.locator('#v106-source-file').setInputFiles({name:'biology.txt',mimeType:'text/plain',buffer:Buffer.from(lesson)});
 await page.waitForFunction(expected=>document.querySelector('#v106-source-text')?.value===expected,lesson,{timeout:8000});
-let sourceRequest;
+let sourceRequest,refuseSource=false;
 await page.route('**/api/learning/generate',async r=>{
   const request=r.request().postDataJSON();
   if(request.mode!=='flashcards')return r.continue();
   sourceRequest=request;
+  if(refuseSource)return r.fulfill({status:422,contentType:'application/json',body:JSON.stringify({ok:false,code:'NO_USABLE_FLASHCARDS',error:'No readable study material. No credits were deducted.',usage:{serverCharged:false,spent:0}})});
   const hasPhoto=request.attachments?.length;
   await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,result:{deck:hasPhoto?'Photo study':'Biology',cards:hasPhoto?[{front:'Photo question?',back:'Photo answer.',topic:'Photo',difficulty:'easy'}]:[{front:'What energy do plants use?',back:'Sunlight.',topic:'Biology',difficulty:'easy'},{front:'What do plants produce?',back:'Glucose and oxygen.',topic:'Biology',difficulty:'medium'}]},usage:{billingMode:'server',serverCharged:false}})});
 });
@@ -1201,6 +1202,10 @@ await page.click('#v106-flip');
 check(!(await page.locator('#v106-flash-answer').isVisible()),'Card did not flip back');
 await page.click('#v106-card-next');
 check(await page.locator('#v106-card-position').innerText().then(t=>t.includes('2 of 2')),'Next card did not advance');
+// A repair that recreates the DOM must preserve position, while showing the question.
+await page.evaluate(()=>{document.querySelector('#v106-root').remove();window.__SCHOLARK_V106_POWER__?.open?.('flashcards')});
+await page.waitForFunction(()=>document.querySelector('#v106-card-position')?.textContent.includes('2 of 2'),null,{timeout:8000});
+check(!(await page.locator('#v106-flash-answer').isVisible()),'Review remount exposed the answer or lost position');
 await page.click('#v106-card-prev');
 await page.click('#v106-study-card');
 await page.click('[data-rate="good"]');
@@ -1211,6 +1216,11 @@ const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.wi
 await page.locator('#v106-source-camera').setInputFiles({name:'page.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
 await page.waitForFunction(()=>document.querySelectorAll('.v106-source-photo').length===1,null,{timeout:10000});
 check(await page.inputValue('#v106-source-text')==='','Previous study text was not cleared before a photo-only request');
+refuseSource=true;await page.click('#v106-source-generate');
+await page.waitForFunction(()=>document.querySelector('#v106-source-status')?.textContent.includes('No readable study material'),null,{timeout:12000});
+check(await page.locator('.v106-source-photo').count()===1,'Failed generation discarded the selected photo');
+check(await page.locator('#v106-source-generate').isEnabled(),'Generation could not be retried');
+refuseSource=false;
 await page.click('#v106-source-generate');
 await page.waitForFunction(()=>document.querySelector('#v106-flash-main')?.textContent==='Photo question?',null,{timeout:12000});
 check(sourceRequest.context===''&&sourceRequest.attachments?.length===1&&sourceRequest.attachments[0].kind==='image'&&sourceRequest.attachments[0].type==='image/jpeg','Photo-only generation did not send a valid vision attachment');

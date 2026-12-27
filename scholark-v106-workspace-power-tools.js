@@ -308,7 +308,7 @@
   const flashOwner=()=>window.__SCHOLARK_TEST_MODE__?'test':window.__SCHOLARK_V72_CLOUD__?.currentSession?.()?.user?.id||'guest';
   function sourceState(){
     const owner=flashOwner();
-    if(!sourceDraft||sourceOwner!==owner){sourceOwner=owner;sourceDraft={text:'',deck:'',count:0,mode:'source',preview:[],photos:[],fileNames:[],pendingReview:null,busy:false,status:'',error:false,paint:null,openReview:null}}
+    if(!sourceDraft||sourceOwner!==owner){sourceOwner=owner;sourceDraft={text:'',deck:'',count:0,mode:'source',preview:[],photos:[],fileNames:[],pendingReview:null,reviewSession:null,busy:false,status:'',error:false,paint:null,openReview:null}}
     return sourceDraft
   }
   function flashcardSourcePayload(text,deck,count,photos=[]){
@@ -356,7 +356,7 @@
     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),45000);
     try{
       const r=await fetch('/api/studio/reference/extract',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:file.name,type:file.type,size:file.size,data}),signal:ctrl.signal}),d=await r.json().catch(()=>({}));
-      if(!r.ok||!d.ok||typeof d.text!=='string'||!d.text.trim())throw new Error('Could not extract readable text. Copy the lesson text into the box instead.');
+      if(!r.ok||!d.ok||typeof d.text!=='string'||!d.text.trim())throw new Error('No readable text found in this document. If it is a scanned page, take a photo or upload a picture of the page instead.');
       return {text:d.text.trim().slice(0,FLASH_SOURCE_LIMIT),partial:d.text.trim().length>FLASH_SOURCE_LIMIT};
     }finally{clearTimeout(timer)}
   }
@@ -475,7 +475,7 @@
       at('v106-mode-material').setAttribute('aria-pressed',String(mode==='source'));at('v106-mode-manual').setAttribute('aria-pressed',String(mode==='manual'));
       at('v106-builder-title').textContent=mode==='source'?'Create flashcards':flashDraft.editId?'Edit flashcard':'Create a flashcard';
     };
-    at('v106-mode-material').onclick=()=>setMode('source');at('v106-mode-manual').onclick=()=>setMode('manual');
+    at('v106-mode-material').onclick=()=>{if(!source.busy)setMode('source')};at('v106-mode-manual').onclick=()=>{if(!source.busy)setMode('manual')};
     const updateSelection=()=>{at('v106-source-save').textContent='Save selected flashcards ('+source.preview.filter(c=>c.selected).length+')';at('v106-source-save').disabled=source.busy||!source.preview.some(c=>c.selected)};
     const paintSource=()=>{
       if(!root.isConnected||source!==sourceDraft||sourceOwner!==flashOwner())return;
@@ -483,7 +483,7 @@
       if(sourceDeck.value!==source.deck)sourceDeck.value=source.deck;
       sourceCount.value=String(source.count);at('v106-source-length').textContent=source.text.length.toLocaleString()+' / 30,000 characters';
       material.setAttribute('aria-invalid',String(source.text.length>FLASH_SOURCE_LIMIT));
-      material.disabled=sourceDeck.disabled=sourceCount.disabled=sourceFile.disabled=sourcePhotos.disabled=sourceCamera.disabled=sourceGenerate.disabled=at('v106-take-photo').disabled=at('v106-choose-photos').disabled=at('v106-choose-file').disabled=source.busy;
+      material.disabled=sourceDeck.disabled=sourceCount.disabled=sourceFile.disabled=sourcePhotos.disabled=sourceCamera.disabled=sourceGenerate.disabled=at('v106-take-photo').disabled=at('v106-choose-photos').disabled=at('v106-choose-file').disabled=at('v106-mode-material').disabled=at('v106-mode-manual').disabled=source.busy;
       sourceGenerate.textContent=source.busy?'Working…':'Create flashcards';at('v106-source-clear').hidden=!source.text&&!source.photos.length&&!source.fileNames.length;at('v106-source-clear').disabled=source.busy;
       const chosen=at('v106-source-chosen');chosen.hidden=!source.photos.length&&!source.fileNames.length;chosen.innerHTML=source.fileNames.map(name=>'<p><strong>File added:</strong> <span data-v106-user="1">'+esc(name)+'</span> · Text below</p>').join('')+source.photos.map((photo,i)=>'<div class="v106-source-photo"><img alt="Study photo" src="data:image/jpeg;base64,'+photo.data+'"><span data-v106-user="1">'+esc(photo.name)+'</span><button type="button" class="v106-btn alt" data-remove-photo="'+i+'" '+(source.busy?'disabled':'')+'>Remove</button></div>').join('');
       at('v106-source-status').textContent=source.status;at('v106-source-status').classList.toggle('is-error',source.error);
@@ -619,16 +619,22 @@
     };
     at('v106-card-export').onclick=()=>{const blob=new Blob([JSON.stringify(cards(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='scholark-flashcards.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),800)};
     filter.onchange=()=>{drawAvailability();zone.className='v106-flash-empty';zone.innerHTML='<strong>Group selected.</strong><p>Start a review when you are ready.</p>'};
-    const returnToBuilder=()=>{delete root.dataset.review;zone.className='v106-flash-empty';zone.innerHTML='<strong>Ready to practise again.</strong><p>Choose a group or create more cards.</p>';refresh()};
+    const rememberReview=session=>{if(source===sourceDraft&&sourceOwner===flashOwner())source.reviewSession=session};
+    const returnToBuilder=()=>{
+      rememberReview(null);delete root.dataset.review;zone.className='v106-flash-empty';zone.innerHTML='<strong>Ready to practise again.</strong><p>Choose a group or create more cards.</p>';refresh();
+      root.scrollIntoView({block:'start',behavior:'auto'});
+    };
     source.openReview=()=>{
-      if(!root.isConnected||String(location.hash||'').toLowerCase()!=='#flashcards'||source!==sourceDraft||sourceOwner!==flashOwner()||!source.pendingReview)return;
-      const batch=source.pendingReview;source.pendingReview=null;refresh();
+      if(!root.isConnected||String(location.hash||'').toLowerCase()!=='#flashcards'||source!==sourceDraft||sourceOwner!==flashOwner())return;
+      const pending=source.pendingReview,session=source.reviewSession;
+      if(!pending&&(!session||root.dataset.review==='active'))return;
+      const batch=pending||session;source.pendingReview=null;refresh();
       if([...filter.options].some(o=>o.value==='deck:'+batch.deck))filter.value='deck:'+batch.deck;
       drawAvailability();
-      startCardReview(batch.deck,false,true,refresh,{...batch,onExit:returnToBuilder,auto:true})
+      startCardReview(batch.deck,false,true,refresh,{...batch,session:pending?null:session,onExit:returnToBuilder,onState:rememberReview,auto:pending?true:!!session.auto})
     };
-    at('v106-study-start').onclick=()=>startCardReview(selectedDeck(),!!at('v106-card-shuffle').checked,false,refresh,{onExit:returnToBuilder});
-    at('v106-study-all').onclick=()=>startCardReview(selectedDeck(),!!at('v106-card-shuffle').checked,true,refresh,{onExit:returnToBuilder});
+    at('v106-study-start').onclick=()=>startCardReview(selectedDeck(),!!at('v106-card-shuffle').checked,false,refresh,{onExit:returnToBuilder,onState:rememberReview});
+    at('v106-study-all').onclick=()=>startCardReview(selectedDeck(),!!at('v106-card-shuffle').checked,true,refresh,{onExit:returnToBuilder,onState:rememberReview});
     refresh();source.openReview();
   }
   function startCardReview(deck,shuffle=false,practiceAll=false,onChange=()=>{},options={}){
@@ -637,15 +643,18 @@
     const all=()=>temporary||cards();
     let ids=Array.isArray(options.ids)?options.ids.slice():filterCards(all(),deck).filter(c=>practiceAll||cardDue(c)).sort((a,b)=>(a.dueAt||0)-(b.dueAt||0)).map(c=>c.id);
     if(temporary)ids=temporary.map(c=>c.id);
-    const rated=new Set();let index=0,onlyUnknown=false,revealed=false,locked=false;
+    const prior=options.session||null,rated=new Set(Array.isArray(prior?.rated)?prior.rated:[]);let index=Math.max(0,Number(prior?.index)||0),onlyUnknown=!!prior?.onlyUnknown,revealed=false,locked=false;
+    // Remember this review in the account-scoped in-memory draft so a shell
+    // repair or temporary tool switch can restore the same card, not restart it.
+    const rememberReview=()=>options.onState?.({deck,ids:ids.slice(),temporary,index,onlyUnknown,rated:[...rated],auto:!!options.auto});
     const activeRows=()=>{const byId=new Map(all().map(c=>[c.id,c]));return ids.map(id=>byId.get(id)).filter(c=>c&&(!onlyUnknown||!flashcardKnown(c)))};
     const shuffleIds=()=>{for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}};
-    if(shuffle)shuffleIds();
+    if(shuffle&&!prior)shuffleIds();
     const exit=()=>{if(options.onExit)options.onExit();else{delete root.dataset.review;zone.className='v106-flash-empty';zone.textContent='Review ended.'}};
     const draw=(focus=false)=>{
       if(!zone.isConnected)return;
       root.dataset.review='active';
-      const rows=activeRows();index=Math.min(Math.max(0,index),Math.max(0,rows.length-1));revealed=false;locked=false;
+      const rows=activeRows();index=Math.min(Math.max(0,index),Math.max(0,rows.length-1));revealed=false;locked=false;rememberReview();
       const row=rows[index],knownIds=new Set(all().filter(flashcardKnown).map(c=>c.id)),known=ids.filter(id=>knownIds.has(id)).length;
       zone.className='v106-flash-review';
       const top=`<div class="v106-review-top"><button type="button" class="v106-btn alt" id="v106-study-stop">← Back to flashcards</button><div class="v106-review-meta"><strong id="v106-card-position" role="status" aria-live="polite">${row?'Card '+(index+1)+' of '+rows.length:onlyUnknown?'No unknown cards':'Review complete!'}</strong><span data-v106-user="1">${esc(deck||'All groups')}</span><span>${known} known / ${ids.length}</span></div><div class="v106-review-settings"><label class="v106-flash-check"><input id="v106-only-unknown" type="checkbox" ${onlyUnknown?'checked':''}> Only cards not yet known</label><button type="button" class="v106-btn alt" id="v106-shuffle-now" ${rows.length<2?'disabled':''}>⇄ Shuffle cards</button></div></div>`;
@@ -656,8 +665,9 @@
       at('v106-shuffle-now').onclick=()=>{shuffleIds();index=0;draw(true)};
       if(!row)return;
       const done=()=>{
+        options.onState?.(null);
         zone.innerHTML=`<div class="v106-flash-empty v106-review-finished"><h2>Review complete!</h2><p>${rated.size} of ${ids.length} cards marked in this session.</p><button type="button" class="v106-btn lime" id="v106-study-restart">Practise again</button><button type="button" class="v106-btn alt" id="v106-study-stop">Back to flashcards</button></div>`;
-        at('v106-study-stop').onclick=exit;at('v106-study-restart').onclick=()=>{index=0;onlyUnknown=false;draw(true)}
+        at('v106-study-stop').onclick=exit;at('v106-study-restart').onclick=()=>{index=0;onlyUnknown=false;rated.clear();draw(true)}
       };
       const flip=()=>{
         revealed=!revealed;at('v106-flash-question').hidden=revealed;at('v106-flash-answer').hidden=!revealed;

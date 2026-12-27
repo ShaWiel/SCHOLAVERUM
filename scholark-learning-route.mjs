@@ -1234,6 +1234,23 @@ async function arkiWebSearch(query,key=process.env.BRAVE_SEARCH_API_KEY,fetcher=
   finally{clearTimeout(timer)}
 }
 
+// Only bill source-based flashcard requests that actually return usable cards.
+// Keep this validation independent of the AI provider and its output schema.
+function usableSourceFlashcards(result,count){
+  if(!Array.isArray(result?.cards))return [];
+  const seen=new Set(),cards=[],max=Math.max(1,Math.min(20,Number(count)||10));
+  for(const item of result.cards){
+    if(typeof item?.front!=='string'||typeof item?.back!=='string')continue;
+    const front=item.front.trim(),back=item.back.trim();
+    if(!front||!back||front.length>2000||back.length>6000)continue;
+    const key=JSON.stringify([front.replace(/\s+/g,' ').toLowerCase(),back.replace(/\s+/g,' ').toLowerCase()]);
+    if(seen.has(key))continue;
+    seen.add(key);cards.push({...item,front,back});
+    if(cards.length>=max)break;
+  }
+  return cards;
+}
+
 async function generate(mode,p){
   // Never accept client-supplied research results as verified sources.
   p={...p,_webSources:[]};
@@ -1382,7 +1399,12 @@ http.Server.prototype.emit = function(event,...args){
       }
       const authorized=await authorizeLearningCredits(req,mode,p);
       if(!authorized.ok)return json(res,authorized.http||500,{ok:false,code:authorized.code,error:authorized.error,balance:authorized.balance,needed:authorized.needed,quota:authorized.quota||null});
-      const out=await generate(mode,p);
+      let out=await generate(mode,p);
+      if(mode==='flashcards'&&p.sourceOnly===true){
+        const usable=usableSourceFlashcards(out?.result,p.count);
+        if(!usable.length)return json(res,422,{ok:false,code:'NO_USABLE_FLASHCARDS',error:'No readable study material could be turned into flashcards. Try a brighter, sharper photo or a different part of the lesson. No credits were deducted.',usage:{billingMode:'server',serverCharged:false,spent:0},quota:authorized.quota||null});
+        out={...out,result:{...out.result,cards:usable}};
+      }
       const charged=await chargeLearningCredits(req,mode,p,out);
       if(!charged.ok)return json(res,charged.http||500,{ok:false,code:charged.code,error:charged.error,balance:charged.balance,needed:charged.needed,quota:charged.quota||authorized.quota||null});
       json(res,200,{...out,usage:{...(charged.usage||{}),quota:charged.usage?.quota||authorized.quota||null}});

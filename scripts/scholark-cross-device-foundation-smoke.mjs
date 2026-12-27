@@ -154,8 +154,8 @@ assert.equal(fc.cards()[0].custom,'retain');assert.equal(fc.cards()[0].interval,
 console.log('SCHOLAVERUM FLASHCARDS SMOKE PASS: legacy cards, required fields, groups, bulk import, study scheduling and storage failure');
 
 // Study material is sent intact to the real flashcard mode, with the same
-// character and count limits enforced by the server. No draft is saved until
-// the learner chooses and validates the cards.
+// character and count limits enforced by the server. Invalid output is ignored
+// and valid generated decks can be saved automatically.
 const material='Photosynthesis uses sunlight to convert carbon dioxide and water into glucose and oxygen. '.repeat(100);
 const payload=fc.flashcardSourcePayload(material,'Biology',10);
 assert.equal(payload.context,material.trim());assert.equal(payload.sourceOnly,true);
@@ -199,3 +199,15 @@ failCardWrite=true;const unsaved=fc.saveGeneratedDeck(inputCards,'Other study');
 assert.equal(fc.flashcardKnown({lastRating:'good'}),true);assert.equal(fc.flashcardKnown({lastRating:'again'}),false);
 assert.ok(learning.includes('!attachmentImages(p).length')&&learning.includes('attachmentImages(p).length>4'));
 console.log('SCHOLAVERUM PHOTO FLASHCARDS SMOKE PASS: photo-only requests, automatic count, automatic save, duplicate-safe generated decks, known-card status');
+
+// Validate actual provider output before billing; invalid or duplicate cards
+// cannot cause a credit charge for an empty, unusable generation.
+const usable=vm.runInNewContext(cut(learning,'function usableSourceFlashcards(','async function generate(mode,p)')+'\nusableSourceFlashcards');
+assert.equal(usable({cards:[]},5).length,0);
+assert.equal(usable({cards:[{front:'  ',back:'Answer'},{front:'Question',back:null}]},5).length,0);
+const validResult=usable({cards:[{front:'Question',back:'Answer'},{front:' question ',back:' answer '},{front:'Another',back:'Second'},{front:'Long',back:'x'.repeat(6001)}]},5);
+assert.equal(validResult.length,2);assert.equal(validResult[0].front,'Question');
+assert.equal(usable({cards:[{front:'Question',back:'Answer'},{front:'Another',back:'Second'}]},1).length,1);
+const sourceGuard=learning.indexOf("code:'NO_USABLE_FLASHCARDS'"),chargeGuard=learning.indexOf('const charged=await chargeLearningCredits(req,mode,p,out);',sourceGuard);
+assert.ok(sourceGuard>0&&chargeGuard>sourceGuard,'Empty source-flashcard results must return before credits are charged');
+console.log('SCHOLAVERUM FLASHCARD BILLING SAFETY SMOKE PASS: validate cards before charge, no empty-result debit');

@@ -29,18 +29,18 @@ jobs:
         run: |
           # Use the router version from the tested repository, not a stale
           # hard-coded value. This also catches real code/deploy version drift.
-          EXPECTED_ROUTER_VERSION="$(sed -nE "s/.*const ROUTER_VERSION = '([^']+)'.*/\1/p" scholark-gemini-primary.mjs | head -n 1)"
+          EXPECTED_ROUTER_VERSION="$(sed -nE "s/.*const ROUTER_VERSION = '([^']+)'.*/\1/p" scholark-astra.mjs | head -n 1)"
           test -n "$EXPECTED_ROUTER_VERSION"
           for i in {1..90}; do
-            if curl --fail --silent --show-error https://scholark-app-shawiel.onrender.com/api/gemini/health >/tmp/gemini-health.json; then
-              if grep -q '"ok":true' /tmp/gemini-health.json && grep -q '"configured":true' /tmp/gemini-health.json && grep -Fq "\"routerVersion\":\"$EXPECTED_ROUTER_VERSION\"" /tmp/gemini-health.json; then
-                cat /tmp/gemini-health.json
+            if curl --fail --silent --show-error https://scholark-app-shawiel.onrender.com/api/ai/health >/tmp/ai-health.json; then
+              if grep -q '"ok":true' /tmp/ai-health.json && grep -q '"testMode":false' /tmp/ai-health.json && grep -q '"primaryModel":"gpt-6.3-astra"' /tmp/ai-health.json && grep -q '"reasoningEffort":"max"' /tmp/ai-health.json && grep -q '"configured":true' /tmp/ai-health.json && grep -Fq "\"routerVersion\":\"$EXPECTED_ROUTER_VERSION\"" /tmp/ai-health.json; then
+                cat /tmp/ai-health.json
                 exit 0
               fi
             fi
             sleep 4
           done
-          cat /tmp/gemini-health.json 2>/dev/null || true
+          cat /tmp/ai-health.json 2>/dev/null || true
           exit 1
       - name: Wait for deployed workspace and next lesson flow
         run: |

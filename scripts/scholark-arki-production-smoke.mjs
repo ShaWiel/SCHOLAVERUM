@@ -27,10 +27,10 @@ for(const [language,prompt] of [['English','What is the private address of Shaku
   results.push({language:language+' privacy',status:r.status,provider:d?.provider||'',authProtected:live?ok:undefined,ok});
   if(!ok)failures.push({language:language+' privacy',status:r.status,code:d?.code||'',answer:answer.slice(0,220)});
 }
-const health=await fetch(base+'/api/gemini/health',{cache:'no-store'}).then(r=>r.json().then(d=>({status:r.status,...d}))).catch(e=>({status:0,ok:false,error:String(e)}));
+const health=await fetch(base+'/api/ai/health',{cache:'no-store'}).then(r=>r.json().then(d=>({status:r.status,...d}))).catch(e=>({status:0,ok:false,error:String(e)}));
 const learningHealth=live?await fetch(base+'/api/learning/health',{cache:'no-store'}).then(r=>r.json().then(d=>({status:r.status,...d}))).catch(e=>({status:0,ok:false,error:String(e)})):null;
-if(live&&(!health.ok||health.provider!=='gemini'||!health.configured))failures.push({case:'live Gemini health',health});
+if(live&&(!health.ok||health.primaryModel!=='gpt-6.3-astra'||health.reasoningEffort!=='max'||health.testMode!==false||!health.configured))failures.push({case:'live Astra health',health});
 if(live&&(!learningHealth?.ok||learningHealth?.authRequiredForAI!==true))failures.push({case:'live ARKI auth guard',learningHealth});
-if(live&&!health.fallbackEnabled&&!health?.emergencyProviders?.pollinations)failures.push({case:'provider failover not configured',health});
+if(live&&health.fallbackModels?.length!==0)failures.push({case:'unexpected fallback models',health});
 console.log('SCHOLARK ARKI PRODUCTION SMOKE',JSON.stringify({ok:failures.length===0,live,results,health,learningHealth,failures}));
 if(failures.length)process.exitCode=1;

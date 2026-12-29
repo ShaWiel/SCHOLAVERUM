@@ -4,11 +4,11 @@
   const rewrite = () => {
     const msg = document.querySelector('#v59-generating .v59-message');
     if (msg && /OPENAI_API_KEY|real Studio AI engine is not connected/i.test(msg.textContent || '')) {
-      msg.textContent = 'Studio AI needs a free-first provider key. Add POLLINATIONS_API_KEY in Render, save the environment variables and redeploy. OpenAI remains optional for later.';
+      msg.textContent = 'Studio AI is temporarily unavailable. Keep your work open and try again shortly.';
     }
     const status = document.querySelector('#v41-status');
     if (status && /OPENAI_API_KEY|real Studio AI engine is not connected/i.test(status.textContent || '')) {
-      status.textContent = 'Add POLLINATIONS_API_KEY in Render for free-first Studio AI generation. OpenAI is optional.';
+      status.textContent = 'Studio AI is temporarily unavailable. Keep your work open and try again shortly.';
     }
   };
   addEventListener('hashchange',()=>setTimeout(rewrite,120));

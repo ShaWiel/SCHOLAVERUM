@@ -186,7 +186,7 @@
     <section class="v284-overview" aria-label="Your learning at a glance"><article class="v284-continue"><div class="v284-section-label"><h2>Pick up where you left off</h2><button type="button" data-v284-open="project"><span>View projects</span> <span aria-hidden="true">↗</span></button></div><div id="v284-recent"></div></article><article class="v285-paths"><span class="v285-index">03</span><h2>Find your direction</h2><p>Get ready for your next chapter.</p><div><button type="button" data-v284-open="schools"><span>Schools Near Me</span><span aria-hidden="true">↗</span></button><button type="button" data-v284-open="study"><span>Study Ahead</span><span aria-hidden="true">↗</span></button></div></article></section>
     <section class="v285-personalize" aria-label="Make this space your own">
     <details class="v284-setup"><summary><span>✧ <span>Make this space your own</span></span><span>Quick setup ⌄</span></summary></details>
-    <details class="v284-level-picker"><summary><span>◎ <span>Your learning level</span></span><span class="v284-current-level"></span></summary><div class="v51-level-top"><div class="v51-level-label">Choose your current education level</div></div><div class="v51-levels"></div></details><label class="r320-effort">AI reasoning · when Astra is available <select id="r320-effort"><option value="auto">Automatic</option><option value="low">Light</option><option value="medium">Medium</option><option value="high">High</option><option value="xhigh">Extra high</option><option value="max">Max</option></select></label>
+    <details class="v284-level-picker"><summary><span>◎ <span>Your learning level</span></span><span class="v284-current-level"></span></summary><div class="v51-level-top"><div class="v51-level-label">Choose your current education level</div></div><div class="v51-levels"></div></details>
     </section>
     <section class="v284-library" aria-labelledby="v284-tools-title"><div class="v284-section-label"><div><span class="v285-eyebrow">YOUR WORKSPACE</span><h2 id="v284-tools-title">A tool for every next step</h2></div><label class="v285-search"><span aria-hidden="true">⌕</span><span class="v284-sr">Find a tool</span><input type="search" id="v285-tool-search" placeholder="Find a tool" autocomplete="off" aria-controls="v285-tool-grid"></label></div><div class="v51-grid" id="v285-tool-grid">${DASHBOARD_TOOLS.map(([id,ic,title,desc])=>card(id,ic,id==='tutor'?tutorDisplayName():title,desc)).join('')}</div><p class="v285-no-tools" role="status" hidden>No matching tools</p></section>
     <footer class="v284-footer"><span>SCHOLAVERUM</span><span>Learn. Create. Grow.</span></footer>
@@ -503,8 +503,6 @@
   let levelRenderHost=null,levelRenderKey='';
   function renderLevels(){
     if(!side)return;const host=$('.v51-levels',main);if(!host)return;
-    const effort=$('#r320-effort',main);
-    if(effort&&!effort.onchange){effort.value=localStorage.getItem('scholaverum_effort')||'auto';effort.onchange=()=>localStorage.setItem('scholaverum_effort',effort.value)}
     const picker=host.closest('details');
     if(picker){
       picker.onkeydown=e=>{if(e.key==='Escape'){picker.open=false;picker.querySelector('summary').focus()}};

@@ -202,7 +202,7 @@ console.log('SCHOLAVERUM PHOTO FLASHCARDS SMOKE PASS: photo-only requests, autom
 
 // Validate actual provider output before billing; invalid or duplicate cards
 // cannot cause a credit charge for an empty, unusable generation.
-const usable=vm.runInNewContext(cut(learning,'function usableSourceFlashcards(','async function generate(mode,p)')+'\nusableSourceFlashcards');
+const usable=vm.runInNewContext(cut(learning,'function usableSourceFlashcards(','async function generate(mode,p,signal)')+'\nusableSourceFlashcards');
 assert.equal(usable({cards:[]},5).length,0);
 assert.equal(usable({cards:[{front:'  ',back:'Answer'},{front:'Question',back:null}]},5).length,0);
 const validResult=usable({cards:[{front:'Question',back:'Answer'},{front:' question ',back:' answer '},{front:'Another',back:'Second'},{front:'Long',back:'x'.repeat(6001)}]},5);
@@ -220,7 +220,8 @@ assert.equal(dialogue({...dialogueResult,reply:' '}),false);
 assert.equal(dialogue({...dialogueResult,translation:null}),false);
 assert.equal(dialogue({...dialogueResult,suggestion:'x'.repeat(2001)}),false);
 assert.ok(learning.indexOf("code:'NO_USABLE_CONVERSATION_REPLY'")<learning.indexOf('const charged=await chargeLearningCredits(req,mode,p,out);'));
-assert.ok(learning.includes("['general_ai','tutor','language_learning','language_conversation'].includes(mode)"));
+assert.ok(learning.includes('validateGeneratedAnswer(mode,p,out.result)')&&!learning.includes('scholark-local-fallback'));
+assert.doesNotMatch(cut(learning,'const out=await generateLearning(mode,p,signal);','http.Server.prototype.emit ='),/scholarkTestFallback/);
 const bridge=read('scholark-v110-workspace-core.js');
 assert.ok(bridge.includes("language_conversation:'tutor_message'")&&learning.includes("language_conversation:'tutor_message'"));
 const catalog=vm.runInNewContext(cut(read('scholark-v93-language-learner.js'),'  const CONVERSATION_SCENARIOS=','  const speechLang=')+'\nCONVERSATION_SCENARIOS');

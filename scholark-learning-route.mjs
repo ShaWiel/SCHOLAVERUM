@@ -1,3 +1,4 @@
+import {ASTRA_MODEL,ASTRA_EFFORT,engineHealth,runAstra,structured,responseSignal,unavailable} from './scholark-astra.mjs';
 import http from 'node:http';
 import dns from 'node:dns';
 
@@ -9,8 +10,6 @@ const PUB=String(process.env.SUPABASE_PUBLISHABLE_KEY||'').trim();
 const TEST_MODE=/^(1|true|yes|on)$/i.test(String(process.env.SCHOLARK_TEST_MODE||''));
 const CREDIT_MODE_FEATURE=Object.freeze({tutor:'tutor_message',general_ai:'general_ai',flashcards:'quiz',exam:'quiz',curriculum:'curriculum',study_ahead:'study_ahead',language_learning:'language_lesson',language_conversation:'tutor_message'});
 console.log('[SCHOLAVERUM] Learning AI route ready');
-const _polliPrefix=String(process.env.POLLINATIONS_API_KEY||'').startsWith('pk_')?'publishable':String(process.env.POLLINATIONS_API_KEY||'').startsWith('sk_')?'secret':'none';
-console.log('[SCHOLAVERUM] Pollinations key type '+_polliPrefix+' · translation model '+String(process.env.POLLINATIONS_TRANSLATION_MODEL||'openai-fast'));
 const json = (res, status, body) => {
   if (res.headersSent) return;
   res.writeHead(status, {'content-type':'application/json; charset=utf-8','cache-control':'no-store'});
@@ -179,7 +178,7 @@ async function chargeLearningCredits(req,mode,p,out){
   const requestId=creditRequestId(req);
   if(!/^[a-zA-Z0-9._:-]{8,120}$/.test(requestId))return {ok:false,http:400,code:'REQUEST_ID_REQUIRED',error:'A valid SCHOLAVERUM request ID is required.'};
   const attachmentCount=Array.isArray(p.attachments)?Math.min(CHAT_ATTACHMENT_LIMIT,p.attachments.length):0;
-  if(mode==='general_ai'&&['scholark-local-fallback','scholark-public-facts'].includes(String(out?.provider||''))){
+  if(mode==='general_ai'&&out?.provider==='scholark-public-facts'){
     if(!SUPABASE_URL||!PUB)return {ok:false,http:503,code:'CREDIT_SERVICE_UNAVAILABLE',error:'SCHOLAVERUM daily-limit verification is temporarily unavailable.'};
     const meta={mode,provider:String(out?.provider||'').slice(0,80),model:String(out?.model||'').slice(0,120),tier:String(out?.tier||'').slice(0,40),attachment_count:attachmentCount};
     let qr;
@@ -222,7 +221,6 @@ async function chargeLearningCredits(req,mode,p,out){
   }
   return {ok:true,usage:{billingMode:'server',serverCharged:true,feature,spent:Number(d?.spent)||0,balance:Number(d?.balance)||0,idempotent:!!d?.idempotent,requestId,quota:d?.quota||null}};
 }
-const isSecret = s => /^(sk[_-]|sk-proj-|pk_)/.test(String(s||''));
 const UI_LANGUAGE_CODES=new Set(["nl","en","es","fr","de","pt","it","ar","zh","hi","bn","ru","ja","ko","tr","pl","uk","ro","el","cs","sv","da","no","fi","hu","id","ms","vi","th","tl","sw","he","ur","fa","ta","te","pa","af","sq","am","hy","az","eu","be","bs","bg","ca","hr","et","ka","gu","is","ga","kk","km","lo","lv","lt","mk","ml","mr","mn","ne","ps","sr","sk","sl","so","si","uz","cy","yo","zu","ha"]);
 if(UI_LANGUAGE_CODES.size!==74||!UI_LANGUAGE_CODES.has('zh')||UI_LANGUAGE_CODES.has('cmn')||UI_LANGUAGE_CODES.has('srn'))throw new Error('SCHOLAVERUM language registry integrity failure');
 console.log('[SCHOLAVERUM] Global language registry ready · 74 interface + Language Learner languages · Sranan Tongo excluded');
@@ -237,66 +235,6 @@ function rememberTranslation(key,value){
     for(const k of translationMemory.keys()){translationMemory.delete(k);if(--drop<=0)break}
   }
   translationMemory.set(key,value);
-}
-const LINGVA_INSTANCES=['https://translate.dr460nf1r3.org','https://lingva.garudalinux.org','https://translate.jae.fi'];
-const LIBRE_INSTANCES=['https://libretranslate.de','https://translate.argosopentech.com','https://translate.api.skitzen.com'];
-const LINGVA_CODE={fil:'tl',zh:'zh-CN'};
-const lingvaTarget=code=>LINGVA_CODE[String(code||'').toLowerCase()]||String(code||'').toLowerCase();
-async function lingvaOne(source,targetCode,start=0){
-  const target=lingvaTarget(targetCode);if(!source||!target||target==='en')return source;
-  let last=null;
-  for(let step=0;step<LINGVA_INSTANCES.length;step++){
-    const base=LINGVA_INSTANCES[(start+step)%LINGVA_INSTANCES.length],ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),7000);
-    try{
-      const url=base+'/api/v1/auto/'+encodeURIComponent(target)+'/'+encodeURIComponent(source);
-      const r=await fetch(url,{headers:{accept:'application/json','user-agent':'SCHOLAVERUM/1.0 UI-localization'},signal:ctrl.signal});
-      const d=await r.json().catch(()=>({}));const tr=clean(d?.translation);
-      if(r.ok&&tr&&tr!==source)return tr;
-      last=new Error(d?.error||('HTTP '+r.status));
-    }catch(e){last=e}finally{clearTimeout(timer)}
-  }
-  throw last||new Error('Lingva unavailable');
-}
-async function libreOne(source,targetCode,start=0){
-  const target=String(targetCode||'').toLowerCase();if(!source||!target||target==='en')return source;
-  let last=null;
-  for(let step=0;step<LIBRE_INSTANCES.length;step++){
-    const base=LIBRE_INSTANCES[(start+step)%LIBRE_INSTANCES.length],ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),7000);
-    try{
-      const r=await fetch(base+'/translate',{method:'POST',headers:{'content-type':'application/json',accept:'application/json','user-agent':'SCHOLAVERUM/1.0 UI-localization'},body:JSON.stringify({q:source,source:'en',target,format:'text'}),signal:ctrl.signal});
-      const d=await r.json().catch(()=>({}));const tr=clean(d?.translatedText);
-      if(r.ok&&tr&&tr!==source)return tr;
-      last=new Error(d?.error||('HTTP '+r.status));
-    }catch(e){last=e}finally{clearTimeout(timer)}
-  }
-  throw last||new Error('LibreTranslate unavailable');
-}
-async function myMemoryOne(source,targetCode){
-  const target=lingvaTarget(targetCode);if(!source||!target||target==='en')return source;
-  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),7000);
-  try{
-    const u=new URL('https://api.mymemory.translated.net/get');u.searchParams.set('q',source);u.searchParams.set('langpair','en|'+target);u.searchParams.set('mt','1');
-    const r=await fetch(u,{headers:{accept:'application/json','user-agent':'SCHOLAVERUM/1.0 UI-localization'},signal:ctrl.signal});
-    const d=await r.json().catch(()=>({}));const tr=clean(d?.responseData?.translatedText);
-    if(r.ok&&tr&&tr!==source&&String(d?.responseStatus||200)!=='403')return tr;
-    throw new Error(d?.responseDetails||('HTTP '+r.status));
-  }finally{clearTimeout(timer)}
-}
-async function freeOne(source,targetCode,start=0){
-  try{return await myMemoryOne(source,targetCode)}catch{}
-  try{return await libreOne(source,targetCode,start)}catch{}
-  return lingvaOne(source,targetCode,start);
-}
-async function freeUiTranslate(strings,targetCode){
-  // Public translators are fallback-only. Keep the attempt deliberately small
-  // so interface switching never blocks for tens of seconds.
-  const src=[...new Set((strings||[]).map(x=>String(x??'').slice(0,600)).filter(Boolean))].slice(0,8),out={};
-  await Promise.all(src.map(async s=>{
-    const k=translationKey(targetCode,s),hit=translationMemory.get(k);
-    if(hit){out[s]=hit;return}
-    try{const tr=await myMemoryOne(s,targetCode);if(tr){out[s]=tr;rememberTranslation(k,tr)}}catch{}
-  }));
-  return out;
 }
 
 function schemaFor(mode){
@@ -632,104 +570,20 @@ function userPayload(mode,p){
   };
 }
 
-// A provider can return a syntactically valid prefix and still report a length cutoff.
-function requireCompleteProviderOutput(provider,reason){
-  if(/^(?:length|max_tokens|max_output_tokens|token_limit|incomplete)$/i.test(String(reason||''))){
-    const e=new Error(provider+' reached its output limit before completing the answer');e.code='AI_INCOMPLETE_RESPONSE';throw e;
-  }
-}
-function parseText(text,provider){
-  const raw=String(text||'').trim();
-  if(!raw) throw new Error(`${provider} returned no output`);
-  try{return JSON.parse(raw);}catch{}
-  const m=raw.match(/\{[\s\S]*\}/); if(!m) throw new Error(`${provider} returned invalid structured output`);
-  try{return JSON.parse(m[0]);}catch{throw new Error(`${provider} returned invalid structured output`);}
-}
-
-
-function learningTier(mode,p={}){
-  if(mode==='translate_ui')return'light';
-  if(mode==='language_learning'||mode==='language_conversation')return'light';
-  if(mode==='general_ai'){
-    const q=clean(p.prompt||'');
-    // A brief prompt can still be a demanding revision, coding or reasoning task.
-    const substantive=/(?:\b(?:solve|prove|derive|debug|code|program|calculate|compare|analy[sz]e|evaluate|research|design|build|create|rewrite|revise|improve|explain|step by step|strategy|plan|essay|report|translate|continue|fix|integrate|summari[sz]e|develop|reason|bereken|bewijs|vergelijk|analyseer|verbeter|leg uit|maak|schrijf|vertaal|ga door|herzie)\b|[=∫√∑])/.test(q.toLowerCase());
-    const contextual=Boolean(p.history?.length)&&/^(?:yes|no|why|how|more|continue|again|what about|do the same|that|it|ja|nee|waarom|hoe|meer|verder|opnieuw|die|dat)\b/i.test(q);
-    return p.deep===true||p.webSearch===true||q.length>400||substantive||contextual||Boolean(p.attachments?.length)?'balanced':'light'
-  }
-  if(mode==='tutor'){
-    const q=clean(p.prompt||''),kind=clean(p.tutorMode);
-    // Use the stronger configured tier for substantive learning; retain a fast path for short definitions.
-    const shortDefinition=q.length<=100&&/^(?:what (?:is|does)|define|meaning of|wat (?:is|betekent)|definieer|betekenis van)\b/i.test(q);
-    const hasContext=Boolean(clean(p.context)||p.history?.length||p.attachments?.length||p.assignmentContext?.length);
-    return p.deep===true||hasContext||!shortDefinition||(kind&&kind!=='teach')?'balanced':'light';
-  }
-  if(mode==='flashcards')return Number(p.count)>16?'balanced':'light';
-  if(mode==='exam')return Number(p.count||10)<=20?'light':'balanced';
-  if(mode==='study_ahead'||mode==='curriculum')return'balanced';
-  return'light';
-}
-function learningModels(mode,p={}){
-  const tier=learningTier(mode,p);
-  return{
-    tier,
-    pollinations:tier==='light'
-      ? [process.env.POLLINATIONS_FAST_MODEL||'openai-fast',process.env.POLLINATIONS_BALANCED_MODEL||'gpt-5.6-terra']
-      : [process.env.POLLINATIONS_BALANCED_MODEL||'gpt-5.6-terra',process.env.POLLINATIONS_PREMIUM_MODEL||process.env.POLLINATIONS_MODEL||'gpt-5.6-sol'],
-    openai:tier==='light'?(process.env.OPENAI_FAST_MODEL||'gpt-5.6-luna'):(process.env.OPENAI_BALANCED_MODEL||'gpt-5.6-terra'),
-    gemini:(tier==='balanced'&&process.env.GEMINI_BALANCED_MODEL)||process.env.GEMINI_FAST_MODEL||process.env.GEMINI_PRIMARY_MODEL||'gemini-3.8-flash'
-  };
-}
-async function pollinations(mode,p){
-  const key=String(process.env.POLLINATIONS_API_KEY||'').trim();
-  if(!isSecret(key)){const e=new Error('POLLINATIONS_API_KEY is not configured');e.code='POLLINATIONS_NOT_CONFIGURED';throw e}
-  const route=learningModels(mode,p),models=[...new Set(route.pollinations.map(String).filter(Boolean))].slice(0,mode==='general_ai'?1:2),failures=[];
-  for(const model of models){
-    const payloadText=JSON.stringify(userPayload(mode,p)),images=attachmentImages(p),userContent=images.length?[{type:'text',text:payloadText},...images.map(x=>({type:'image_url',image_url:{url:`data:${x.type};base64,${x.data}`}}))]:payloadText;
-    const body={model,stream:false,messages:[{role:'system',content:instructions(mode,p)},{role:'user',content:userContent}],response_format:{type:'json_schema',json_schema:{name:`scholark_${mode}`,strict:true,schema:schemaFor(mode)}}};
-    const timeoutMs=providerTimeBudget(p,mode==='general_ai'?(p.deep===true?40000:30000):mode==='tutor'?45000:90000),ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeoutMs);let response,data;
-    try{
-      response=await fetch('https://gen.pollinations.ai/v1/chat/completions',{method:'POST',headers:{authorization:`Bearer ${key}`,'content-type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});
-      data=await response.json().catch(()=>({}));
-    }finally{clearTimeout(timer)}
-    if(!response.ok){const e=new Error(data?.error?.message||data?.message||`Pollinations HTTP ${response.status}`);e.code=response.status===402?'POLLINATIONS_BALANCE':response.status===429?'POLLINATIONS_RATE_LIMIT':'POLLINATIONS_ERROR';failures.push({model,code:e.code,message:e.message});if(e.code==='POLLINATIONS_BALANCE')break;continue}
-    try{requireCompleteProviderOutput('Pollinations',data?.choices?.[0]?.finish_reason);return{ok:true,provider:'pollinations',model,tier:route.tier,result:parseText(data?.choices?.[0]?.message?.content,`Pollinations ${model}`)}}catch(e){failures.push({model,code:'POLLINATIONS_PARSE',message:e.message})}
-  }
-  const last=failures.at(-1)||{},e=new Error(last.message||'Pollinations learning models failed');e.code=last.code||'POLLINATIONS_ERROR';e.models=failures;throw e;
-}
-function extractOpenAI(data){
-  if(typeof data?.output_text==='string')return data.output_text;
-  for(const item of data?.output||[])for(const part of item?.content||[])if(part?.type==='output_text'&&typeof part.text==='string')return part.text;
-  return'';
-}
-async function openai(mode,p){
-  const key=String(process.env.OPENAI_API_KEY||'').trim();
-  if(!/^sk-/.test(key)){const e=new Error('OPENAI_API_KEY is not configured');e.code='OPENAI_NOT_CONFIGURED';throw e}
-  const route=learningModels(mode,p),model=process.env.SCHOLAVERUM_ASTRA==='off'?route.openai:'gpt-6.3-astra',effort=model==='gpt-6.3-astra'&&['low','medium','high','xhigh','max'].includes(p.astraEffort)?p.astraEffort:route.tier==='light'?'low':'medium';
-  const images=attachmentImages(p),userContent=[{type:'input_text',text:JSON.stringify(userPayload(mode,p))},...images.map(x=>({type:'input_image',image_url:`data:${x.type};base64,${x.data}`}))];
-  const body={model,store:false,reasoning:{effort},text:{verbosity:mode==='tutor'?'high':'medium',format:{type:'json_schema',name:`scholark_${mode}`,strict:true,schema:schemaFor(mode)}},input:[{role:'developer',content:[{type:'input_text',text:instructions(mode,p)}]},{role:'user',content:userContent}]};
-  const timeoutMs=providerTimeBudget(p,mode==='general_ai'?(p.deep===true?50000:40000):mode==='tutor'?55000:90000),ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeoutMs);let response,data;
-  try{
-    response=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{authorization:`Bearer ${key}`,'content-type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});
-    data=await response.json().catch(()=>({}));
-  }finally{clearTimeout(timer)}
-  if(!response.ok){const e=new Error(data?.error?.message||`OpenAI HTTP ${response.status}`);e.code=data?.error?.code||'OPENAI_ERROR';throw e}
-  requireCompleteProviderOutput('OpenAI',data?.incomplete_details?.reason||data?.status);
-  return{ok:true,provider:'openai',model,tier:route.tier,result:parseText(extractOpenAI(data),'OpenAI')};
-}
-async function gemini(mode,p){
-  const key=String(process.env.GEMINI_API_KEY||'').trim();
-  if(!key){const e=new Error('GEMINI_API_KEY is not configured');e.code='GEMINI_NOT_CONFIGURED';throw e}
-  const route=learningModels(mode,p),model=route.gemini,timeoutMs=providerTimeBudget(p,mode==='general_ai'?(p.deep===true?108000:103000):mode==='tutor'?108000:90000),ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeoutMs);let response,data;
-  const images=attachmentImages(p),parts=[{text:JSON.stringify(userPayload(mode,p))},...images.map(x=>({inlineData:{mimeType:x.type,data:x.data}}))];
-  try{
-    response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'x-goog-api-key':key,'content-type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:instructions(mode,p)}]},contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseJsonSchema:schemaFor(mode)}}),signal:ctrl.signal});
-    data=await response.json().catch(()=>({}));
-  }finally{clearTimeout(timer)}
-  if(!response.ok){const e=new Error(data?.error?.message||`Gemini HTTP ${response.status}`);e.code='GEMINI_ERROR';throw e}
-  requireCompleteProviderOutput('Gemini',data?.candidates?.[0]?.finishReason);
-  const text=data?.candidates?.[0]?.content?.parts?.filter(x=>!x.thought).map(x=>x.text||'').join('')||'';
-  return{ok:true,provider:'gemini',model,tier:route.tier,result:parseText(text,'Gemini')};
+async function generateLearning(mode,p,signal){
+  const images=attachmentImages(p);
+  const content=[{type:'input_text',text:JSON.stringify(userPayload(mode,p))},
+    ...images.map(x=>({type:'input_image',image_url:'data:'+x.type+';base64,'+x.data}))];
+  const timeoutMs=mode==='general_ai'?160000:mode==='tutor'?170000:mode==='translate_ui'?42000:80000;
+  const data=await runAstra({
+    instructions:instructions(mode,p),
+    input:[{role:'user',content}],
+    text:structured('scholark_'+mode,schemaFor(mode),mode==='tutor'?'high':'medium'),
+    max_output_tokens:mode==='language_conversation'?6144:mode==='translate_ui'?8192:16384
+  },{signal,timeoutMs});
+  const result=JSON.parse(data.output_text);
+  if(!result||typeof result!=='object'||Array.isArray(result))throw unavailable();
+  return {ok:true,provider:'openai',model:ASTRA_MODEL,reasoningEffort:ASTRA_EFFORT,result};
 }
 
 const STUDY_CACHE=new Map();
@@ -1197,12 +1051,6 @@ function scholarkTestFallback(mode,p){
   }};
 }
 
-function providerTimeBudget(p,desiredMs){
-  const deadline=Number(p?._providerDeadlineAt);
-  if(!Number.isFinite(deadline)||deadline<=0)return desiredMs;
-  return Math.max(1200,Math.min(desiredMs,deadline-Date.now()-1000));
-}
-
 function validConversationResult(result){
   return result&&typeof result==='object'&&!Array.isArray(result)&&
     ['reply','translation','feedback','corrected','suggestion'].every(k=>typeof result[k]==='string'&&result[k].length<=2000)&&
@@ -1218,6 +1066,9 @@ function validateGeneratedAnswer(mode,p,result){
     return true;
   }
 
+  if(mode==='exam'&&!result?.questions?.some(q=>clean(q.prompt)&&clean(q.answer)))throw unavailable();
+  if(mode==='curriculum'&&!result?.subjects?.some(s=>clean(s.name)))throw unavailable();
+  if(mode==='flashcards'&&!p.sourceOnly&&!result?.cards?.some(c=>clean(c.front)&&clean(c.back)))throw unavailable();
   if(mode!=='general_ai'&&mode!=='tutor')return true;
   const answer=typeof result?.answer==='string'?result.answer.trim():'';
   if(!answer||typeof result!=='object'||Array.isArray(result)){
@@ -1280,7 +1131,7 @@ function usableSourceFlashcards(result,count){
   return cards;
 }
 
-async function generate(mode,p){
+async function generate(mode,p,signal){
   // Never accept client-supplied research results as verified sources.
   p={...p,_webSources:[]};
   p._approvedFounderAge=founderAgeAt(process.env.SCHOLAVERUM_FOUNDER_BIRTH_DATE||'',founderPublicToday());
@@ -1310,37 +1161,14 @@ async function generate(mode,p){
     const founderMention=/\b(?:shakur|wielson)\b/i.test(String(p.prompt||''))||(/\b(?:founder|owner|oprichter|eigenaar)\b/i.test(String(p.prompt||''))&&/\b(?:scholaverum|scholark)\b/i.test(String(p.prompt||'')));
     if(!founderMention)p._webSources=await arkiWebSearch(p.prompt);
   }
-  const route=learningModels(mode,p),freeOnly=/^(1|true|yes|on)$/i.test(String(process.env.SCHOLARK_FREE_AI_ONLY||'')),hasGemini=Boolean(String(process.env.GEMINI_API_KEY||'').trim()),hasPollinations=isSecret(process.env.POLLINATIONS_API_KEY),hasOpenAI=!freeOnly&&/^sk-/.test(String(process.env.OPENAI_API_KEY||'')),errors=[];
-  const hasImages=attachmentImages(p).length>0;
-  const deadline=Date.now()+(mode==='general_ai'?160000:mode==='tutor'?170000:180000);
-  const order=hasImages?[[hasGemini,gemini],[hasOpenAI,openai],[hasPollinations,pollinations]]:((mode==='general_ai'||mode==='tutor'||route.tier==='light')?[[hasGemini,gemini],[hasPollinations,pollinations],[hasOpenAI,openai]]:[[hasPollinations,pollinations],[hasGemini,gemini],[hasOpenAI,openai]]);
-  if(hasOpenAI&&process.env.SCHOLAVERUM_ASTRA!=="off")order.sort((a,b)=>Number(b[1]===openai)-Number(a[1]===openai));
-  for(const [ok,fn] of order){
-    if(!ok)continue;
-    if(Date.now()>deadline-2000)break;
-    try{
-      const result=await fn(mode,{...p,_providerDeadlineAt:deadline});
-      validateGeneratedAnswer(mode,p,result.result);
-      return finalize(result);
-    }catch(e){if(e?.name==='AbortError'&&String(e?.message||'').includes('cancelled'))throw e;errors.push({provider:fn.name,code:e.code||'ERROR',message:e.message})}
+  try{
+    const out=await generateLearning(mode,p,signal);
+    validateGeneratedAnswer(mode,p,out.result);
+    return finalize(out);
+  }catch{
+    // Return before the credit and daily quota debit, even for malformed provider output.
+    throw unavailable();
   }
-  // A fake successful answer would consume credits without completing the task.
-  // Real ARKI and Tutor failures return a service error so the user can retry.
-  if(['general_ai','tutor','language_learning','language_conversation'].includes(mode)){
-    const failure=new Error('Our AI systems could not complete this request right now. Your message remains available; please try again.');
-    failure.code='AI_PROVIDER_UNAVAILABLE';failure.details=errors.slice(-3);
-    throw failure;
-  }
-  if(mode!=='translate_ui'){
-    const fallback=scholarkTestFallback(mode,p);
-    fallback.provider='scholark-local-fallback';
-    fallback.model=mode==='study_ahead'?'local-study-resilience-v2':'local-resilience-v1';
-    if(mode==='study_ahead')fallback.result=buildLocalStudyAhead(p,{resilient:true});
-    if(mode==='general_ai'&&!/2\s*\+\s*2/.test(clean(p.prompt||'')))fallback.result={title:'ARKI temporarily offline',answer:'ARKI could not reach the configured free AI providers for this request. Your message was not lost; please try again shortly.',suggestedFollowUps:['Try again','Ask a shorter question']};
-    fallback.errors=errors.slice(-3);
-    return finalize(fallback,STUDY_CACHE_LOCAL_TTL);
-  }
-  const e=new Error(errors.length?errors.map(x=>`${x.provider}: ${x.message}`).join(' | '):'No learning AI provider configured');e.code='AI_ENGINE_UNAVAILABLE';e.details=errors;throw e;
 }
 
 http.Server.prototype.emit = function(event,...args){
@@ -1355,7 +1183,9 @@ http.Server.prototype.emit = function(event,...args){
     return true;
   }
   if(url.pathname==='/api/learning/health'){
-    json(res,200,{ok:true,testMode:TEST_MODE,authRequiredForAI:!TEST_MODE,serverCredits:true,creditPreflight:true,creditIdempotency:true,freeDailyQuota:{chatMessages:20,attachments:15,windowHours:24,maxAttachmentsPerMessage:CHAT_ATTACHMENT_LIMIT},pollinations:isSecret(process.env.POLLINATIONS_API_KEY),openai:/^sk-/.test(String(process.env.OPENAI_API_KEY||'')),gemini:Boolean(String(process.env.GEMINI_API_KEY||'').trim()),routing:{fast:{pollinations:String(process.env.POLLINATIONS_FAST_MODEL||'openai-fast'),openai:String(process.env.OPENAI_FAST_MODEL||'gpt-5.6-luna'),gemini:String(process.env.GEMINI_FAST_MODEL||process.env.GEMINI_PRIMARY_MODEL||'gemini-3.8-flash')},balanced:{pollinations:String(process.env.POLLINATIONS_BALANCED_MODEL||'gpt-5.6-terra'),openai:String(process.env.OPENAI_BALANCED_MODEL||'gpt-5.6-terra')}},generalAi:{providerTimeoutMs:{light:103000,deep:108000},singlePollinationsModelPerAttempt:true,sessionRefreshAwareClient:true,geminiRouterBudgetMs:52000,tutorFallbackBudgeted:true},translationCache:translationMemory.size,studyAhead:{fallbackVersion:'local-study-v2',cacheEntries:STUDY_CACHE.size,normalized:true,branchDetails:true}});
+    json(res,200,{ok:true,testMode:TEST_MODE,authRequiredForAI:!TEST_MODE,serverCredits:true,creditPreflight:true,creditIdempotency:true,freeDailyQuota:{chatMessages:20,attachments:15,windowHours:24,maxAttachmentsPerMessage:CHAT_ATTACHMENT_LIMIT},...engineHealth(),
+      openai:engineHealth().configured,translationCache:translationMemory.size,
+      studyAhead:{cacheEntries:STUDY_CACHE.size,normalized:true,branchDetails:true}});
     return true;
   }
   if(url.pathname==='/api/learning/quota-status'){
@@ -1404,31 +1234,28 @@ http.Server.prototype.emit = function(event,...args){
         const language=clean(p.language)||'English',languageCode=clean(p.languageCode).toLowerCase(),purpose=clean(p.purpose||'ui').toLowerCase();
         if(languageCode&&!UI_LANGUAGE_CODES.has(languageCode)) return json(res,400,{ok:false,code:'UNSUPPORTED_UI_LANGUAGE',error:'Unsupported SCHOLAVERUM interface language.'});
         const strings=[...new Set((p.strings||[]).map(x=>String(x??'').slice(0,600)).filter(Boolean))].slice(0,900);
-        const cached={},missing=[];
+        const testMode=TEST_MODE;
+        const user=testMode?null:await req.aiSession?.();
+        if(!testMode&&!user){
+          if(purpose!=='ui'&&purpose!=='topbar_ui')return json(res,401,{ok:false,code:'AUTH_REQUIRED',error:'Sign in to translate study content.'});
+          // Public pages retain bundled translations. An anonymous request never invokes a paid model.
+          return json(res,200,{ok:true,provider:'local',model:'original',result:{translations:strings.map(source=>({source,translated:source}))},cacheHits:0,translated:0,untranslated:strings.length});
+        }
+        if(strings.length>60||strings.join('').length>33000)return json(res,413,{ok:false,code:'REQUEST_TOO_LARGE',error:'Please use smaller translation batches.'});
+        const scopedKey=source=>translationKey((user?.uid||'test')+'|'+(languageCode||language),source);
+        const cached=Object.create(null),missing=[];
         for(const source of strings){
-          const hit=translationMemory.get(translationKey(languageCode||language,source));
-          if(hit)cached[source]=hit; else missing.push(source);
+          const hit=translationMemory.get(scopedKey(source));
+          if(hit)cached[source]=hit;else missing.push(source);
         }
         let provider='memory',model='translation-memory',remaining=[...missing];
-        const testMode=/^(1|true|yes|on)$/i.test(String(process.env.SCHOLARK_TEST_MODE||''));
         if(remaining.length&&!testMode){
-          try{
-            const out=await generate(mode,{...p,language,strings:remaining});
-            provider=out.provider||provider;model=out.model||model;
-            for(const row of out.result?.translations||[]){
-              const source=String(row?.source||''),translated=clean(row?.translated);
-              if(source&&translated){rememberTranslation(translationKey(languageCode||language,source),translated);cached[source]=translated}
-            }
-            remaining=remaining.filter(s=>!cached[s]);
-          }catch(e){
-            if(purpose!=='ui'&&!Object.keys(cached).length)throw e;
+          const out=await generate(mode,{language:language.slice(0,80),strings:remaining},responseSignal(res));
+          provider=out.provider;model=out.model;
+          for(const row of out.result?.translations||[]){
+            const source=String(row?.source||''),translated=clean(row?.translated);
+            if(remaining.includes(source)&&translated){rememberTranslation(scopedKey(source),translated);cached[source]=translated}
           }
-        }
-        if(remaining.length&&purpose==='ui'&&languageCode&&!testMode){
-          const free=await freeUiTranslate(remaining,languageCode);
-          for(const [source,translated] of Object.entries(free)){if(clean(translated)){cached[source]=translated;rememberTranslation(translationKey(languageCode||language,source),translated)}}
-          remaining=remaining.filter(s=>!cached[s]);
-          if(Object.keys(free).length){provider=provider==='memory'?'public-fallback':provider;model=provider==='public-fallback'?'mymemory-ui-fallback':model}
         }
         if(testMode&&remaining.length&&!Object.keys(cached).length){
           provider='zero-credit-ui';model='deterministic-ui-pass-through';
@@ -1440,7 +1267,7 @@ http.Server.prototype.emit = function(event,...args){
       }
       const authorized=await authorizeLearningCredits(req,mode,p);
       if(!authorized.ok)return json(res,authorized.http||500,{ok:false,code:authorized.code,error:authorized.error,balance:authorized.balance,needed:authorized.needed,quota:authorized.quota||null});
-      let out=await generate(mode,p);
+      let out=await generate(mode,p,responseSignal(res));
       if(mode==='flashcards'&&p.sourceOnly===true){
         const usable=usableSourceFlashcards(out?.result,p.count);
         if(!usable.length)return json(res,422,{ok:false,code:'NO_USABLE_FLASHCARDS',error:'No readable study material could be turned into flashcards. Try a brighter, sharper photo or a different part of the lesson. No credits were deducted.',usage:{billingMode:'server',serverCharged:false,spent:0},quota:authorized.quota||null});

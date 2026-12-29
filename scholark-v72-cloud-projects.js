@@ -350,5 +350,13 @@
   loadSession();
   addEventListener('storage',e=>{if(e.key!==SESSION)return;const before=state.session?.access_token||'';loadSession();state.cloud=[];if((state.session?.access_token||'')!==before)window.dispatchEvent(new CustomEvent('scholark:auth-changed',{detail:{signedIn:!!state.session?.access_token,user:state.session?.user||null,source:'storage'}}));setTimeout(()=>enhance(true),30)});
   consumeAuthCallback().catch(()=>{}).finally(()=>setTimeout(async()=>{if(await session())try{await loadCloud()}catch{}enhance(true);if(state.authNotice){status(state.authNotice);state.authNotice=''}},350));
-  window.__SCHOLARK_V72_CLOUD__={session,refreshSession:refresh,saveSession,loadCloud,syncAllLocal,openAuth,signOut,resetPassword,updatePassword,captchaToken,rememberedAccounts,switchAccount:switchRememberedAccount,forgetRememberedAccount,updateRememberedAccount,uploadProfilePhoto,profilePhotoUrl,removeProfilePhoto,items:()=>state.cloud,saveProject:saveCloud,request:apiFetch,publicRequest:publicFetch,currentSession:()=>state.session,sessionRefreshState:()=>refreshIssue,release:'r268-session-resilience'};
+  async function aiHeaders(){
+    const headers={'content-type':'application/json'};
+    if(window.__SCHOLARK_TEST_MODE__)return headers;
+    const owner=loadSession()?.user?.id;
+    const current=owner?await session():null;
+    if(owner&&current?.user?.id===owner&&loadSession()?.user?.id===owner&&current.access_token)headers.authorization='Bearer '+current.access_token;
+    return headers;
+  }
+  window.__SCHOLARK_V72_CLOUD__={aiHeaders,session,refreshSession:refresh,saveSession,loadCloud,syncAllLocal,openAuth,signOut,resetPassword,updatePassword,captchaToken,rememberedAccounts,switchAccount:switchRememberedAccount,forgetRememberedAccount,updateRememberedAccount,uploadProfilePhoto,profilePhotoUrl,removeProfilePhoto,items:()=>state.cloud,saveProject:saveCloud,request:apiFetch,publicRequest:publicFetch,currentSession:()=>state.session,sessionRefreshState:()=>refreshIssue,release:'r268-session-resilience'};
 })();

@@ -151,6 +151,18 @@ http.Server.prototype.emit=function(type,...args){
     }
   }
 
+  if(!TEST_MODE&&method==='POST'){
+    if(url.pathname==='/api/learning/generate')req.aiSession=()=>currentContext(req).catch(()=>null);
+    if(['/api/studio/generate','/api/studio/image','/api/studio/research'].includes(url.pathname)){
+      // Limit by account as before, then verify the actual bearer token before invoking the paid engine.
+      const server=this;
+      currentContext(req).then(ctx=>{
+        if(!ctx)return json(res,401,{ok:false,code:'AUTH_REQUIRED',error:'Sign in to use Studio AI.'});
+        if(!res.destroyed)previousEmit.call(server,type,...args);
+      }).catch(()=>json(res,503,{ok:false,code:'AUTH_UNAVAILABLE',error:'Could not check your session. Please try again.'}));
+      return true;
+    }
+  }
   return previousEmit.call(this,type,...args);
 };
 

@@ -379,8 +379,6 @@ html.v51-workspace-root[data-scholaverum-keyboard="open"] body.v51-workspace #v5
   }
 }
 
-#v51-main .r320-effort{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font:600 15px/1.5 system-ui;color:inherit}
-#r320-effort{min-height:46px;border-radius:12px;background:#232941;color:#fff;padding:8px 14px;border:1px solid #8588ac;font-size:16px}
 html.v51-workspace-root body.v51-workspace #v51-main [data-workspace-layout="r285"] .v285-personalize>.v284-level-picker[open]{border-radius:22px!important;background:#151c30!important;border:1px solid #8074da!important;box-shadow:0 14px 34px #09062726!important}
 #v51-main .v284-level-picker summary{cursor:pointer;gap:12px;flex-wrap:wrap}
 #v51-main .v284-level-picker summary:after{content:'⌄';font-size:20px}

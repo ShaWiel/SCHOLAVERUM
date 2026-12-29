@@ -71,7 +71,7 @@
     return ({webpage:'webpage',social:'social',graphic:'graphic'}[m]||'document');
   }
   async function askEngine(m){
-    const r=await fetch('/api/studio/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload(m))});
+    const r=await fetch('/api/studio/generate',{method:'POST',headers:(await window.__SCHOLARK_V72_CLOUD__?.aiHeaders?.())||{'content-type':'application/json'},body:JSON.stringify(payload(m))});
     const data=await r.json().catch(()=>({}));
     if(!r.ok||!data?.ok||!data?.artifact){const e=new Error(data?.error||'Studio AI engine unavailable');e.code=data?.code;e.status=r.status;throw e}
     return data;

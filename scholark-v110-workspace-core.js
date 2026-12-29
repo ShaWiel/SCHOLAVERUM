@@ -228,7 +228,6 @@
     const code=localStorage.getItem('scholark_ui_language')||document.documentElement.lang||'en';
     const body={
       mode:m,
-      astraEffort:localStorage.getItem("scholaverum_effort")||"auto",
       educationTrack:localStorage.getItem("scholark_education_track")||"",
       level:localStorage.getItem('scholark_learning_level')||'student',
       language:window.__SCHOLARK_I18N__?.languageName?.(code)||code||'English',

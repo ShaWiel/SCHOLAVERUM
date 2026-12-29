@@ -9,7 +9,7 @@ assert.ok(migration.includes('grant execute on function scholark_private.consume
 assert.ok(migration.includes('from public, anon'),'Must not allow anonymous credits');
 assert.ok(!route.includes("Your SCHOLAVERUM session has expired. Sign in again."),'Permission denied must never masquerade as expired session');
 
-const first=route.indexOf('async function fetchFreeQuotaStatus('),last=route.indexOf('const isSecret',first);
+const first=route.indexOf('async function fetchFreeQuotaStatus('),last=route.indexOf('const UI_LANGUAGE_CODES',first);
 assert.ok(first>0&&last>first,'Credit route extraction failed');
 let cost=200,wallet=200,quota=200,charge=200;
 const response=(status,json)=>({ok:status>=200&&status<300,status,json:async()=>json});
@@ -35,7 +35,7 @@ const req={headers:{authorization:'Bearer valid-test-jwt','x-scholark-request-id
 const payload={prompt:'Explain Pythagoras',attachments:[]};
 let preflight=await api.authorizeLearningCredits(req,'tutor',payload);
 assert.equal(preflight.ok,true,'Authenticated credits must pass healthy preflight');
-let debit=await api.chargeLearningCredits(req,'tutor',payload,{provider:'gemini',model:'test'});
+let debit=await api.chargeLearningCredits(req,'tutor',payload,{provider:'openai',model:'gpt-6.3-astra'});
 assert.equal(debit.ok,true,'Credit charge must succeed with an authorized private RPC');
 
 wallet=403;
@@ -49,11 +49,11 @@ quota=200;cost=401;
 preflight=await api.authorizeLearningCredits(req,'tutor',payload);
 assert.equal(preflight.http,401,'True credit auth 401 should permit refresh retry');
 cost=200;charge=403;
-debit=await api.chargeLearningCredits(req,'tutor',payload,{provider:'gemini',model:'test'});
+debit=await api.chargeLearningCredits(req,'tutor',payload,{provider:'openai',model:'gpt-6.3-astra'});
 assert.equal(debit.code,'CREDIT_SERVICE_FORBIDDEN','RPC grants must not be disguised as invalid login');
 assert.equal(debit.http,503);
 charge=401;
-debit=await api.chargeLearningCredits(req,'tutor',payload,{provider:'gemini',model:'test'});
+debit=await api.chargeLearningCredits(req,'tutor',payload,{provider:'openai',model:'gpt-6.3-astra'});
 assert.equal(debit.http,401);
 charge=200;
 

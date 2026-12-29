@@ -22,62 +22,105 @@ function localMinutes(tz:string){return localParts(tz).minutes}
 function quiet(p:any){const now=localMinutes(p?.timezone||"UTC"),a=hhmm(p?.quiet_hours_start||"22:00"),b=hhmm(p?.quiet_hours_end||"07:00");return a===b?false:(a<b?now>=a&&now<b:now>=a||now<b)}
 function safeUrl(v:any){const s=String(v||"/#dashboard").trim();return s.startsWith("/")&&!s.startsWith("//")?s:"/#dashboard"}
 async function config(){const {data,error}=await sb.rpc("get_notification_dispatch_config");if(error||!data)throw new Error("notification_config_unavailable");return data}
-async function prefs(uid:string){const {data}=await sb.from("notification_preferences").select("*").eq("user_id",uid).maybeSingle();return data||{enabled:true,task_reminders:true,payment_reminders:true,timezone:"UTC",task_lead_minutes:60,quiet_hours_start:"22:00",quiet_hours_end:"07:00"}}
-async function alreadySent(uid:string,key:string){const {data}=await sb.from("notification_delivery_log").select("id").eq("user_id",uid).eq("dedupe_key",key).eq("status","sent").limit(1);return !!data?.length}
+async function prefs(uid:string){const {data,error}=await sb.from("notification_preferences").select("*").eq("user_id",uid).maybeSingle();if(error)throw new Error("notification_preferences_unavailable");return data||{enabled:true,task_reminders:true,payment_reminders:true,timezone:"UTC",task_lead_minutes:60,quiet_hours_start:"22:00",quiet_hours_end:"07:00"}}
+// The delivery log already has a unique (user_id, subscription_id, dedupe_key).
+// A short lease uses the existing failed state until the provider accepts the push.
+// Conditional updates prevent concurrent claims during the lease; a crash after provider acceptance can still require a retry.
+const CLAIM_MS=120000;
+async function claimDelivery(uid:string,subscriptionId:string,key:string,previous:any){
+  const stamp=new Date().toISOString();
+  const row={user_id:uid,subscription_id:subscriptionId,dedupe_key:key,status:"failed",error:"dispatch-in-progress",delivered_at:stamp};
+  if(!previous){
+    const {data,error}=await sb.from("notification_delivery_log").insert(row).select("id").maybeSingle();
+    if(error?.code==="23505")return null;
+    if(error)throw new Error("notification_delivery_claim_failed");
+    return data?{id:data.id,stamp}:null;
+  }
+  if(previous.status==="sent"||Date.now()-Date.parse(previous.delivered_at)<CLAIM_MS)return null;
+  const {data,error}=await sb.from("notification_delivery_log").update(row).eq("id",previous.id).eq("status","failed").eq("delivered_at",previous.delivered_at).select("id").maybeSingle();
+  if(error)throw new Error("notification_delivery_retry_claim_failed");
+  return data?{id:data.id,stamp}:null;
+}
+async function finishDelivery(claim:any,status:string,errorText:string|null){
+  const {error}=await sb.from("notification_delivery_log").update({status,error:errorText,delivered_at:new Date().toISOString()}).eq("id",claim.id).eq("delivered_at",claim.stamp);
+  if(error)throw new Error("notification_delivery_finish_failed");
+}
 async function pushUser(uid:string,key:string,payload:any,cfg:any,targetEndpoint=""){
-  if(await alreadySent(uid,key))return {sent:0,skipped:true};
   let q=sb.from("push_subscriptions").select("id,endpoint,p256dh,auth").eq("user_id",uid).eq("enabled",true);
   if(targetEndpoint)q=q.eq("endpoint",targetEndpoint);
-  const {data:subs}=await q.limit(25);
-  if(!subs?.length)return {sent:0,noDevices:true};
-  webpush.setVapidDetails(SITE,cfg.vapid_public,cfg.vapid_private);
-  let sent=0,failed=0;
+  const {data:subs,error:subError}=await q.order("id").limit(100);
+  if(subError)throw new Error("notification_devices_unavailable");
+  const {data:history,error:logError}=await sb.from("notification_delivery_log").select("id,subscription_id,status,delivered_at").eq("user_id",uid).eq("dedupe_key",key);
+  if(logError)throw new Error("notification_delivery_history_unavailable");
+  const logs=new Map<string,any>((history||[]).map((r:any)=>[r.subscription_id,r]));
+  let sent=0,failed=0,pending=0,accepted=(history||[]).filter((r:any)=>r.status==="sent").length;
+  if(!subs?.length)return {sent,failed,pending,accepted,noDevices:true};
   const isImmediate=String(payload?.kind||"")==="custom";
-  for(const sub of subs){
+  const isTest=key.startsWith("test:")||key.startsWith("admin-test:");
+  // Short-lived tests should never appear hours later. Scheduled push can wait
+  // for a temporarily offline device instead of being discarded after one hour.
+  const ttl=isTest?300:Math.max(60,Math.min(86400,Number(payload?.ttl)||3600));
+  async function deliver(sub:any){
+    const old=logs.get(sub.id);
+    if(old?.status==="sent")return;
+    const claim=await claimDelivery(uid,sub.id,key,old);
+    if(!claim){pending++;return}
+    let deliveryError:any=null;
     try{
-      await webpush.sendNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth}},JSON.stringify(payload),{TTL:isImmediate?300:3600,urgency:isImmediate?"high":"normal"});
-      sent++;
-      await sb.from("notification_delivery_log").insert({user_id:uid,subscription_id:sub.id,dedupe_key:key,status:"sent"});
-    }catch(e:any){
-      const code=Number(e?.statusCode||e?.status||0);
-      if(code===404||code===410)await sb.from("push_subscriptions").update({enabled:false,updated_at:new Date().toISOString()}).eq("id",sub.id);
+      await webpush.sendNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth}},JSON.stringify(payload),{TTL:ttl,urgency:isImmediate||isTest?"high":"normal",timeout:10000,vapidDetails:{subject:SITE,publicKey:cfg.vapid_public,privateKey:cfg.vapid_private}});
+    }catch(e:any){deliveryError=e}
+    if(!deliveryError){
+      await finishDelivery(claim,"sent",null);
+      sent++;accepted++;
+    }else{
+      const code=Number(deliveryError?.statusCode||deliveryError?.status||0);
+      // Do not store provider responses: they may include a subscription endpoint.
+      await finishDelivery(claim,"failed",code?"push_http_"+code:"push_transport_error");
       failed++;
-      await sb.from("notification_delivery_log").insert({user_id:uid,subscription_id:sub.id,dedupe_key:key,status:"failed",error:String(e?.message||e).slice(0,500)});
+      if(code===404||code===410){
+        const {error}=await sb.from("push_subscriptions").update({enabled:false,updated_at:new Date().toISOString()}).eq("id",sub.id);
+        if(error)pending++;
+      }else pending++;
     }
   }
-  return {sent,failed};
+  for(let i=0;i<subs.length;i+=5)await Promise.all(subs.slice(i,i+5).map(deliver));
+  return {sent,failed,pending,accepted};
 }
 async function dispatchCustom(cfg:any){
   const now=new Date();
-  const {data:rows}=await sb.from("notification_reminders").select("id,user_id,kind,title,body,url,due_at,dedupe_key").eq("status","pending").lte("due_at",now.toISOString()).order("due_at").limit(300);
+  const {data:rows,error:readError}=await sb.from("notification_reminders").select("id,user_id,kind,title,body,url,due_at,dedupe_key").eq("status","pending").lte("due_at",now.toISOString()).order("due_at").limit(300);
+  if(readError)throw new Error("notification_dispatch_read_failed");
   let sent=0;
   for(const r of rows||[]){
     const p=await prefs(r.user_id),explicit=!String(r.dedupe_key||'').startsWith('local-assignment:');if(p.enabled===false||(!explicit&&quiet(p)))continue;
     if(r.kind==="payment"&&p.payment_reminders===false)continue;
     if(["task","assignment","homework"].includes(r.kind)&&p.task_reminders===false)continue;
     const key=r.dedupe_key||("reminder:"+r.id);
-    const out=await pushUser(r.user_id,key,{title:r.title||"SCHOLAVERUM reminder",body:r.body||"",url:safeUrl(r.url),tag:key,kind:r.kind},cfg);
-    if(out.sent>0){sent+=out.sent;await sb.from("notification_reminders").update({status:"sent",sent_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",r.id)}
+    const out=await pushUser(r.user_id,key,{title:r.title||"SCHOLAVERUM reminder",body:r.body||"",url:safeUrl(r.url),tag:key,kind:r.kind,ttl:explicit?86400:3600},cfg);
+    sent+=out.sent||0;
+    if(out.accepted>0&&(out.pending===0||now.getTime()-Date.parse(r.due_at)>86400000)){const {error}=await sb.from("notification_reminders").update({status:"sent",sent_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",r.id).eq("status","pending");if(error)throw new Error("notification_reminder_completion_failed")}
   }
   return sent;
 }
 function plannerType(notes:any){const s=String(notes||"");const m=s.match(/"type"\s*:\s*"([^"]+)"/i);return String(m?.[1]||"task").toLowerCase()}
 async function dispatchPlanner(cfg:any){
   const now=Date.now(),until=new Date(now+24*60*60*1000).toISOString(),from=new Date(now-60*60*1000).toISOString();
-  const {data:rows}=await sb.from("planner_tasks").select("id,user_id,title,subject,notes,due_at,status").in("status",["todo","doing"]).not("due_at","is",null).gte("due_at",from).lte("due_at",until).limit(500);
+  const {data:rows,error:readError}=await sb.from("planner_tasks").select("id,user_id,title,subject,notes,due_at,status").in("status",["todo","doing"]).not("due_at","is",null).gte("due_at",from).lte("due_at",until).limit(500);
+  if(readError)throw new Error("notification_dispatch_read_failed");
   let sent=0;
   for(const r of rows||[]){
     const p=await prefs(r.user_id);if(p.enabled===false||p.task_reminders===false||quiet(p))continue;
     const due=new Date(r.due_at).getTime(),lead=Math.max(5,Math.min(1440,Number(p.task_lead_minutes)||60))*60000;
     if(now<due-lead||now>due+15*60000)continue;
     const type=plannerType(r.notes),kind=type==="homework"?"homework":"task",key="planner:"+r.id+":"+r.due_at+":"+Math.round(lead/60000);
-    const out=await pushUser(r.user_id,key,{title:kind==="homework"?"Homework reminder":"Task reminder",body:(r.title||"Study task")+(r.subject?" · "+r.subject:""),url:"/#planner",tag:key,kind},cfg);sent+=out.sent||0;
+    const out=await pushUser(r.user_id,key,{title:kind==="homework"?"Homework reminder":"Task reminder",body:(r.title||"Study task")+(r.subject?" · "+r.subject:""),url:"/#planner",tag:key,kind,ttl:Math.max(60,Math.floor((due+15*60000-now)/1000))},cfg);sent+=out.sent||0;
   }
   return sent;
 }
 async function dispatchPayments(cfg:any){
   const now=Date.now(),until=new Date(now+4*24*60*60*1000).toISOString();
-  const {data:rows}=await sb.from("billing_subscriptions").select("user_id,plan,status,current_period_end,paddle_subscription_id").in("status",["active","past_due"]).not("current_period_end","is",null).lte("current_period_end",until).limit(500);
+  const {data:rows,error:readError}=await sb.from("billing_subscriptions").select("user_id,plan,status,current_period_end,paddle_subscription_id").in("status",["active","past_due"]).not("current_period_end","is",null).lte("current_period_end",until).limit(500);
+  if(readError)throw new Error("notification_dispatch_read_failed");
   let sent=0;
   for(const r of rows||[]){
     const p=await prefs(r.user_id);if(p.enabled===false||p.payment_reminders===false||quiet(p))continue;
@@ -92,14 +135,16 @@ async function dispatchPayments(cfg:any){
   return sent;
 }
 async function dispatchStudy(cfg:any){
-  const {data:rows}=await sb.from("notification_preferences").select("user_id,enabled,study_reminders,study_time,timezone,quiet_hours_start,quiet_hours_end").eq("enabled",true).eq("study_reminders",true).limit(500);
+  const {data:rows,error:readError}=await sb.from("notification_preferences").select("user_id,enabled,study_reminders,study_time,timezone,quiet_hours_start,quiet_hours_end").eq("enabled",true).eq("study_reminders",true).limit(500);
+  if(readError)throw new Error("notification_dispatch_read_failed");
   let sent=0;
   for(const p of rows||[]){
     if(quiet(p))continue;
     const local=localParts(p.timezone||"UTC"),target=hhmm(p.study_time||"19:00");
-    if(Math.abs(local.minutes-target)>1)continue;
+    // Catch up after a delayed cron run, but never send before the scheduled minute.
+    if(local.minutes<target||local.minutes-target>30)continue;
     const key="study:daily:"+p.user_id+":"+local.date;
-    const out=await pushUser(p.user_id,key,{title:"Time to study with SCHOLAVERUM",body:"Your study reminder is here. Open your workspace and continue where you left off.",url:"/#dashboard",tag:key,kind:"study"},cfg);sent+=out.sent||0;
+    const out=await pushUser(p.user_id,key,{title:"Time to study with SCHOLAVERUM",body:"Your study reminder is here. Open your workspace and continue where you left off.",url:"/#dashboard",tag:key,kind:"study",ttl:Math.max(60,(31-(local.minutes-target))*60)},cfg);sent+=out.sent||0;
   }
   return sent;
 }
@@ -140,3 +185,4 @@ Deno.serve(async(req)=>{
     return j({ok:true,custom,planner,payments,study,at:new Date().toISOString()});
   }catch(e:any){return j({ok:false,code:"DISPATCH_FAILED",error:String(e?.message||e).slice(0,300)},500)}
 });
+

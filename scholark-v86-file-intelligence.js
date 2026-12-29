@@ -43,7 +43,7 @@
   async function ai(mode,payload){
     const request=window.__SCHOLARK_WORKSPACE_CORE__?.ai?.request;
     if(!request)throw new Error('SCHOLARK AI foundation is not ready yet.');
-    return request(mode,payload,{timeoutMs:90000});
+    return request(mode,payload);
   }
   function tutorText(r){return [r.answer,r.summary,(r.steps||[]).length?'\nStep by step:\n'+r.steps.map((x,i)=>(i+1)+'. '+x).join('\n'):'',(r.examples||[]).length?'\nWorked examples:\n'+r.examples.map((x,i)=>(i+1)+'. '+x.title+'\n'+x.setup+'\n'+x.walkthrough+'\nAnswer: '+x.answer).join('\n\n'):'',(r.keyPoints||[]).length?'\nKey points:\n- '+r.keyPoints.join('\n- '):'',(r.commonMistakes||[]).length?'\nCommon mistakes:\n- '+r.commonMistakes.join('\n- '):'',(r.checks||[]).length?'\nCheck yourself:\n- '+r.checks.join('\n- '):'',r.followUp?'\nNext: '+r.followUp:''].filter(Boolean).join('\n\n')}
   async function action(kind,btn){

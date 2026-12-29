@@ -53,10 +53,26 @@ try{
  assert.equal(full.allVisible,true,'every level card must fit in the expanded picker');
  await page.locator('[data-level="vwo"]').click();
  assert.equal(await page.evaluate(()=>localStorage.getItem('scholark_education_track')),'vwo');
+ const picker=page.locator('.v284-level-picker'),summary=picker.locator('summary');
+ assert.equal(await picker.evaluate(node=>node.open),false,'selection closes the level grid');
+ assert.equal(await summary.evaluate(node=>node===document.activeElement),true,'focus returns to the current level');
+ assert.equal(await page.evaluate(()=>document.documentElement.dataset.education),'student');
  await page.setViewportSize({width:390,height:844});
- await page.waitForTimeout(150);
+ await summary.click();
+ const selected=picker.locator('[data-level="vwo"]');
+ await selected.waitFor({state:'visible'});
+ assert.equal(await selected.getAttribute('aria-pressed'),'true','school level persists on a narrow screen');
+ await selected.press('Home');
+ await picker.locator('[data-level]').first().press('ArrowRight');
+ assert.equal(await picker.locator('[data-level]').nth(1).evaluate(el=>el===document.activeElement),true,'arrow navigation moves focus');
+ assert.equal(await selected.getAttribute('aria-pressed'),'true','browsing levels never changes the selection');
+
  const mobile=await page.evaluate(()=>{const picker=document.querySelector('.v284-level-picker'),levels=picker.querySelector('.v51-levels');return {width:levels.getBoundingClientRect().width,client:levels.clientWidth,scroll:levels.scrollWidth,page:document.querySelector('#v51-main').scrollWidth,main:document.querySelector('#v51-main').clientWidth,count:levels.querySelectorAll('[data-level]').length}});
  assert.equal(mobile.count,9);assert.ok(mobile.width>250&&mobile.scroll<=mobile.client+2&&mobile.page<=mobile.main+2,'mobile shows the levels without horizontal clipping');
+ await page.keyboard.press('Escape');
+ assert.equal(await picker.evaluate(node=>node.open),false,'Escape closes the mobile grid');
+ assert.equal(await summary.evaluate(node=>node===document.activeElement),true,'Escape returns focus to summary');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('scholark_education_track')),'vwo');
  await page.setViewportSize({width:1440,height:970});
  await page.evaluate(()=>{
   const stale=document.createElement('div');stale.id='v48-dashboard';stale.textContent='RETIRED WORKSPACE';document.body.append(stale);

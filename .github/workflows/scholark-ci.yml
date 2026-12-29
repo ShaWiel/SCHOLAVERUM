@@ -101,10 +101,14 @@ jobs:
           node scripts/scholaverum-r284-data-contract.mjs
           node scripts/scholark-static-audit.mjs
           node scripts/scholark-notification-icon-smoke.mjs
+          node scripts/scholark-reminder-device-smoke.mjs
+          node scripts/scholark-cross-device-foundation-smoke.mjs
+          node scripts/scholark-school-media-smoke.mjs
           node scripts/scholark-connect-smoke.mjs
           node scripts/scholark-security-contracts.mjs
 
-  docker-build-and-smoke:
+  # Separate runners prevent the capacity test from starving browser timers.
+  api-smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -113,24 +117,8 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
-      - name: Build production image
-        run: |
-          for attempt in 1 2 3; do
-            if docker build --pull -t scholark-ci .; then exit 0; fi
-            echo "Docker build attempt $attempt failed; retrying after transient registry/network error..."
-            sleep $((attempt * 12))
-          done
-          exit 1
-      - name: Start production container in zero-credit test mode
-        run: docker run -d --name scholark-ci-run -e PORT=10000 -e SCHOLARK_AI_LIVE=0 -e SCHOLARK_TEST_MODE=1 -p 10000:10000 scholark-ci
-      - name: Wait for SCHOLARK
-        run: |
-          for i in {1..60}; do
-            if curl --fail --silent http://127.0.0.1:10000/api/health >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          docker logs scholark-ci-run
-          exit 1
+      - name: Build and start isolated production image in test mode
+        run: bash scripts/scholark-ci-server.sh
       - name: Run security foundation smoke
         run: node scripts/scholark-security-smoke.mjs http://127.0.0.1:10000
       - name: Run full local API smoke suite
@@ -151,64 +139,6 @@ jobs:
         run: node scripts/scholark-credit-resilience-smoke.mjs
       - name: Validate payment refund, duplicate and cancellation edge cases
         run: node scripts/scholark-billing-edge-smoke.mjs
-      - name: Install browser smoke dependency
-        run: |
-          npm install --no-save --no-audit --no-fund playwright@1.55.0
-          # GitHub's Ubuntu runners occasionally expose transiently broken
-          # Microsoft and Azure APT mirrors. Playwright/WebKit does not need the
-          # Microsoft source, and the official Ubuntu archive is equivalent for
-          # the runner packages we install here. Keep this test infrastructure
-          # failure from blocking SCHOLARK release validation.
-          mapfile -t SCHOLARK_MS_SOURCES < <(grep -rl "packages.microsoft.com" /etc/apt/sources.list.d 2>/dev/null || true)
-          restore_ms_sources() {
-            for src in "${SCHOLARK_MS_SOURCES[@]}"; do
-              [ -f "${src}.scholark-disabled" ] && sudo mv "${src}.scholark-disabled" "${src}" || true
-            done
-          }
-          trap restore_ms_sources EXIT
-          for src in "${SCHOLARK_MS_SOURCES[@]}"; do sudo mv "${src}" "${src}.scholark-disabled"; done
-          if [ -f /etc/apt/apt-mirrors.txt ]; then
-            sudo sed -i 's#http://azure.archive.ubuntu.com/ubuntu#https://archive.ubuntu.com/ubuntu#g' /etc/apt/apt-mirrors.txt
-          fi
-          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\nAcquire::https::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/99scholark-network >/dev/null
-          timeout 600s npx playwright install-deps chromium firefox webkit
-          restore_ms_sources
-          trap - EXIT
-          timeout 480s npx playwright install chromium firefox webkit
-      - name: Exercise account lifecycle in Chromium
-        run: |
-          node scripts/scholark-account-lifecycle-smoke.mjs http://127.0.0.1:10000
-      - name: Exercise every workspace option in Chromium
-        run: node scripts/scholark-workspace-ui-smoke.mjs http://127.0.0.1:10000
-      - name: Verify student homepage animations, routes, pricing and legacy isolation
-        run: node scripts/scholaverum-r310-student-home-smoke.mjs http://127.0.0.1:10000
-      - name: Run mobile device launch QA
-        run: node scripts/scholark-mobile-device-smoke.mjs http://127.0.0.1:10000
-      - name: Validate r218 foundation, runtime tuning and visual isolation
-        run: node scripts/scholark-r218-foundation-smoke.mjs http://127.0.0.1:10000
-      - name: Validate r219 sidebar and dashboard cleanup
-        run: node scripts/scholark-r219-sidebar-dashboard-smoke.mjs http://127.0.0.1:10000
-      - name: Validate multi-account switching and private profile photos
-        run: node scripts/scholark-account-switcher-smoke.mjs http://127.0.0.1:10000
-      - name: Validate 15-language layout, RTL and mobile overflow
-        run: |
-          node scripts/scholark-i18n-visual-smoke.mjs http://127.0.0.1:10000
-          node scripts/scholark-language-nonblocking-smoke.mjs http://127.0.0.1:10000
-          node scripts/scholark-r278-live-i18n-smoke.mjs http://127.0.0.1:10000
-      - name: Validate r280 rebuilt landing desktop and mobile
-        run: node scripts/scholaverum-r280-home-smoke.mjs http://127.0.0.1:10000
-      - name: Verify r293 editorial plans, monthly prices and billing hooks
-        run: node scripts/scholaverum-r293-editorial-pricing-smoke.mjs http://127.0.0.1:10000
-      - name: Verify r282 tour, dashboard singleton and saved-item controls
-        run: node scripts/scholaverum-r282-integrated-smoke.mjs http://127.0.0.1:10000
-      - name: Validate r284 rebuilt Workspace, legacy first-paint lock and cinematic lifecycle
-        run: node scripts/scholaverum-r284-rebuild-smoke.mjs http://127.0.0.1:10000
-      - name: Verify SCHOLAVERUM r285 brand, tool search and first-question handoff
-        run: node scripts/scholaverum-r285-identity-smoke.mjs http://127.0.0.1:10000
-      - name: Validate r283 premium Workspace and mobile layout
-        run: node scripts/scholaverum-r283-workspace-visual-smoke.mjs http://127.0.0.1:10000
-      - name: Exercise critical flows in Firefox and WebKit
-        run: node scripts/scholark-cross-browser-smoke.mjs http://127.0.0.1:10000
       - name: Verify homepage boot, loading guard and runtime scripts
         run: |
           curl --fail --silent http://127.0.0.1:10000/ >/tmp/scholark-home.html
@@ -236,6 +166,103 @@ jobs:
       - name: Stop container
         if: always()
         run: docker rm -f scholark-ci-run || true
+
+  workspace-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Build and start isolated production image in test mode
+        run: bash scripts/scholark-ci-server.sh
+      - name: Prepare browser engines
+        run: bash scripts/scholark-ci-browsers.sh chromium
+      - name: Verify level selection, keyboard navigation and saved-study management
+        run: node scripts/scholaverum-r286-levels-study-delete-smoke.mjs http://127.0.0.1:10000
+      - name: Verify official branding and student homepage
+        run: node scripts/scholaverum-r290-brand-unification-smoke.mjs http://127.0.0.1:10000
+      - name: Validate 15-language layout, RTL and mobile overflow
+        run: |
+          node scripts/scholark-i18n-visual-smoke.mjs http://127.0.0.1:10000
+          node scripts/scholark-language-nonblocking-smoke.mjs http://127.0.0.1:10000
+          node scripts/scholark-r278-live-i18n-smoke.mjs http://127.0.0.1:10000
+      - name: Exercise every workspace option in Chromium
+        run: node scripts/scholark-workspace-ui-smoke.mjs http://127.0.0.1:10000
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs scholark-ci-run || true
+      - name: Stop container
+        if: always()
+        run: docker rm -f scholark-ci-run || true
+
+  browser-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Build and start isolated production image in test mode
+        run: bash scripts/scholark-ci-server.sh
+      - name: Prepare browser engines
+        run: bash scripts/scholark-ci-browsers.sh chromium firefox webkit
+      - name: Validate AI language conversation on desktop and mobile
+        run: node scripts/scholark-language-conversation-smoke.mjs
+      - name: Exercise account lifecycle in Chromium
+        run: |
+          node scripts/scholark-account-lifecycle-smoke.mjs http://127.0.0.1:10000
+      - name: Verify student homepage animations, routes, pricing and legacy isolation
+        run: node scripts/scholaverum-r310-student-home-smoke.mjs http://127.0.0.1:10000
+      - name: Run mobile device launch QA
+        run: node scripts/scholark-mobile-device-smoke.mjs http://127.0.0.1:10000
+      - name: Validate r218 foundation, runtime tuning and visual isolation
+        run: node scripts/scholark-r218-foundation-smoke.mjs http://127.0.0.1:10000
+      - name: Validate r219 sidebar and dashboard cleanup
+        run: node scripts/scholark-r219-sidebar-dashboard-smoke.mjs http://127.0.0.1:10000
+      - name: Validate multi-account switching and private profile photos
+        run: node scripts/scholark-account-switcher-smoke.mjs http://127.0.0.1:10000
+      - name: Validate r280 rebuilt landing desktop and mobile
+        run: node scripts/scholaverum-r280-home-smoke.mjs http://127.0.0.1:10000
+      - name: Verify r293 editorial plans, monthly prices and billing hooks
+        run: node scripts/scholaverum-r293-editorial-pricing-smoke.mjs http://127.0.0.1:10000
+      - name: Verify r282 tour, dashboard singleton and saved-item controls
+        run: node scripts/scholaverum-r282-integrated-smoke.mjs http://127.0.0.1:10000
+      - name: Validate r284 rebuilt Workspace, legacy first-paint lock and cinematic lifecycle
+        run: node scripts/scholaverum-r284-rebuild-smoke.mjs http://127.0.0.1:10000
+      - name: Verify SCHOLAVERUM r285 brand, tool search and first-question handoff
+        run: node scripts/scholaverum-r285-identity-smoke.mjs http://127.0.0.1:10000
+      - name: Validate r283 premium Workspace and mobile layout
+        run: node scripts/scholaverum-r283-workspace-visual-smoke.mjs http://127.0.0.1:10000
+      - name: Exercise critical flows in Firefox and WebKit
+        run: node scripts/scholark-cross-browser-smoke.mjs http://127.0.0.1:10000
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs scholark-ci-run || true
+      - name: Stop container
+        if: always()
+        run: docker rm -f scholark-ci-run || true
+
+  # Preserve the existing required check. A skipped or failed lane never counts as a pass.
+  docker-build-and-smoke:
+    if: always()
+    needs: [api-smoke, workspace-smoke, browser-smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Require success in all three jobs
+        env:
+          API: ${{ needs.api-smoke.result }}
+          WORKSPACE: ${{ needs.workspace-smoke.result }}
+          BROWSERS: ${{ needs.browser-smoke.result }}
+        run: |
+          test "$API" = success
+          test "$WORKSPACE" = success
+          test "$BROWSERS" = success
 
   live-resilience-smoke:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[live-smoke]'))
@@ -318,3 +345,4 @@ jobs:
         run: node scripts/scholaverum-r284-rebuild-smoke.mjs https://scholark-app-shawiel.onrender.com
       - name: Verify live SCHOLAVERUM r285 identity and Workspace interactions
         run: node scripts/scholaverum-r285-identity-smoke.mjs https://scholark-app-shawiel.onrender.com
+

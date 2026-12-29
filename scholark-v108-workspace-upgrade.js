@@ -10,7 +10,9 @@
   const uid=p=>p+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
   const PLAN='scholark_v51_planner',GOALS='scholark_v51_goals',MASTER='scholark_v52_mastery',ASSIGN='scholark_v106_assignments',FOCUS='scholark_v106_focus',FOCUS_H='scholark_v106_focus_history',CARDS='scholark_v106_flashcards';
   const state={curriculum:null,exam:null,diagnostic:null,busy:false};
-  window.__SCHOLARK_FEATURE_FLAGS__=Object.assign({},window.__SCHOLARK_FEATURE_FLAGS__||{},{studio:false,book:false,release:'r176'});
+  // The runtime loader owns release identity. Lazy-loaded legacy modules may
+  // preserve launch restrictions, but must not overwrite the current release.
+  window.__SCHOLARK_FEATURE_FLAGS__=Object.assign({},window.__SCHOLARK_FEATURE_FLAGS__||{},{studio:false,book:false});
   window.__SCHOLARK_ACTION_OWNERS__=Object.assign({},window.__SCHOLARK_ACTION_OWNERS__||{},{diagnostic:'v108',review:'v108'});
 
   const css=document.createElement('style');css.id='scholark-v108-style';css.textContent=`
@@ -18,13 +20,10 @@
     .v108-smart{margin:10px 0;padding:13px;border-radius:16px;background:#f7f6f3;border:1px solid rgba(23,25,31,.07)}.v108-smart b{font:900 9px Inter}.v108-smart p{font:650 8px/1.45 Inter;color:#716c78;margin:5px 0 0}.v108-question{padding:12px;border-radius:13px;background:#fff;border:1px solid rgba(23,25,31,.08);margin:7px 0}.v108-question h4{font:900 10px/1.4 Inter;margin:0 0 7px}.v108-answer{display:none;margin-top:8px;padding:9px;border-radius:10px;background:#eeecff;font:650 8px/1.45 Inter}.v108-answer.open{display:block}.v108-context{margin:10px 0;padding:10px 12px;border-radius:14px;background:#17191f;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}.v108-context span{font:700 8px/1.4 Inter;color:#d7d3df}.v108-context button{border:0;border-radius:9px;background:#c9ff6a;color:#17191f;padding:8px 10px;font:900 7px Inter;cursor:pointer}
   `;document.head.appendChild(css);
 
-  function outputLanguage(){const code=localStorage.getItem('scholark_ui_language')||'en';return window.__SCHOLARK_I18N__?.languageName?.(code)||code}
   async function ai(mode,payload={}){
-    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),45000);
-    try{
-      const r=await fetch('/api/learning/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode,level:localStorage.getItem('scholark_learning_level')||'student',language:outputLanguage(),...payload}),signal:ctrl.signal});
-      const d=await r.json().catch(()=>({}));if(!r.ok||!d?.ok)throw new Error(d?.error||'AI request failed');return d;
-    }finally{clearTimeout(timer)}
+    const request=window.__SCHOLARK_WORKSPACE_CORE__?.ai?.request;
+    if(!request)throw new Error('The study tools are still loading. Please try again shortly.');
+    return request(mode,payload);
   }
   function openTool(id){window.__SCHOLARK_WORKSPACE__?.openTool?.(id)}
   function openArki(prompt){

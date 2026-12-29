@@ -399,14 +399,16 @@
     $$('[class*="meta"],[class*="provider"],[class*="model"],small',root).forEach(el=>{if(el.closest('.v107-msg>div:first-child,.v120-menu,.v120-actions'))return;const t=clean(el.textContent);if(t&&t.length<120&&providerMark.test(t)&&!/question\s+\d+/i.test(t))el.classList.add('v120-provider-hidden')});
   }
 
+  function shouldSendChatKey(e){
+    if(e.key!=='Enter'||e.shiftKey||e.isComposing||e.keyCode===229||e.repeat||e.target?.dataset.editing==='1')return false;
+    return !window.matchMedia?.('(pointer: coarse)').matches||e.ctrlKey||e.metaKey;
+  }
   document.addEventListener('keydown',e=>{
-    if(e.key!=='Enter')return;
+    if(!shouldSendChatKey(e))return;
     if(e.target?.id==='v107-q'){
-      if(e.shiftKey||e.target.dataset.editing==='1')return;
       e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();window.__SCHOLARK_V107_GENERAL_AI__?.send?.();return
     }
     if(e.target?.id==='v52-tutor-q'){
-      if(e.shiftKey||e.target.dataset.editing==='1')return;
       e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();$('#v52-tutor-send')?.click()
     }
   },true);

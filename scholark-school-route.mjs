@@ -122,8 +122,53 @@ async function officialSurinameSchools(){
 }
 
 async function discover(body){const country=clean(body.country||'Suriname')||'Suriname',city=clean(body.city),level=clean(body.level||'all').toLowerCase(),radius=Math.max(25,Math.min(250,Number(body.radius)||25));let lat=Number(body.lat),lon=Number(body.lon),countryCode=clean(body.countryCode).toUpperCase(),geo=null;if(!Number.isFinite(lat)||!Number.isFinite(lon)){geo=await geocode(country,city);lat=geo.lat;lon=geo.lon;countryCode=geo.countryCode}const suriname=/^suriname$/i.test(country)||countryCode==='SR',national=suriname&&level==='all',cacheKey=[country.toLowerCase(),city.toLowerCase(),level,radius,Math.round(lat*1000),Math.round(lon*1000),national].join('|'),hit=cache.get(cacheKey);if(hit&&Date.now()-hit.at<15*60*1000)return{...hit.value,cached:true};const around=Math.round(radius*1000),amenity='"kindergarten|school|college|university|language_school"',iso=countryCode.replace(/[^A-Z]/g,'').slice(0,2),scope=iso?`area["ISO3166-1"="${iso}"]["admin_level"="2"]->.country;`:'',area=scope?'(area.country)':'';const query=national?`[out:json][timeout:30];(nwr["amenity"~${amenity}](1.75,-58.25,6.25,-53.75);nwr["building"="school"](1.75,-58.25,6.25,-53.75);nwr["office"="educational_institution"](1.75,-58.25,6.25,-53.75););out center tags;`:`[out:json][timeout:25];${scope}(nwr["amenity"~${amenity}]${area}(around:${around},${lat},${lon});nwr["building"="school"]${area}(around:${around},${lat},${lon}););out center tags;`;let rows=[],provider='OpenStreetMap Overpass',sourceStatus=[];const official=national?await officialSurinameSchools():[];if(national)sourceStatus.push({source:'MinOWC official school list',ok:official.length>0,count:official.length});try{const o=await overpass(query);sourceStatus.push({source:o.endpoint,ok:true,count:o.elements.length});rows=o.elements.map(e=>normalized(e,{lat,lon})).filter(Boolean)}catch(e){sourceStatus=(e.failures||[]).map(x=>({source:x,ok:false}))}if(!rows.length){const fallback=await nominatimFallback(country);rows=fallback.map(x=>({...x,distance:Number.isFinite(x.lat)&&Number.isFinite(x.lon)?distance(lat,lon,x.lat,x.lon):null}));provider='OpenStreetMap search fallback';sourceStatus.push({source:'Nominatim fallback',ok:rows.length>0,count:rows.length})}if(official.length){rows=dedupe([...official,...rows]);provider='MinOWC official school list + '+provider}else rows=dedupe(rows);if(level!=='all')rows=rows.filter(x=>x.level===level||x.level==='school'||(level==='higher'&&x.level==='vocational')||(level==='vocational'&&x.level==='higher'));if(!national)rows=rows.filter(x=>x.distance==null||x.distance<=radius+5);rows.sort((a,b)=>(a.distance??9999)-(b.distance??9999)||a.name.localeCompare(b.name));const value={ok:true,country,city,level,radius,national,center:{lat,lon,countryCode,display:geo?.display||''},provider,sourceStatus,count:rows.length,schools:rows.slice(0,1500)};cache.set(cacheKey,{at:Date.now(),value});return value}
-async function reviewSearch(body){const name=clean(body.name).slice(0,220),country=clean(body.country||'Suriname').slice(0,100),city=clean(body.city).slice(0,100);if(!name)throw new Error('School name required');const q=[`"${name}"`,city,country,'reviews OR ervaringen OR rating'].filter(Boolean).join(' '),u='https://html.duckduckgo.com/html/?q='+encodeURIComponent(q),results=[];try{const r=await timedFetch(u,{headers:{accept:'text/html','user-agent':'Mozilla/5.0 SCHOLARK/1.0'}},12000),html=await r.text(),blocks=html.split(/result results_links|result results_links_deep/i).slice(1,12);for(const block of blocks){const href=(block.match(/class="result__a"[^>]*href="([^"]+)"/i)||[])[1]||'',title=decodeHtml((block.match(/class="result__a"[^>]*>([\s\S]*?)<\/a>/i)||[])[1]||''),snippet=decodeHtml((block.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/a?>/i)||[])[1]||'');let url=href;try{const parsed=new URL(href,'https://duckduckgo.com');url=parsed.searchParams.get('uddg')||parsed.href}catch{}if(title&&/^https?:/i.test(url))results.push({title,url,snippet})}}catch{}const direct=[{title:'Google review search',url:'https://www.google.com/search?q='+encodeURIComponent(name+' '+country+' reviews'),snippet:'Open current Google web and Maps-related review results.'},{title:'Facebook review search',url:'https://www.google.com/search?q='+encodeURIComponent('site:facebook.com '+name+' '+country+' reviews'),snippet:'Look for public Facebook pages, recommendations and community feedback.'}];return{ok:true,name,country,results:dedupe([...results,...direct],x=>clean(x.url).toLowerCase()).slice(0,10)}}
-// Global/strict school engine owns production discovery self-tests; avoid duplicate provider traffic at boot.
-
+// Only return inline excerpts tied to the requested school. A search link is not a review.
+const reviewCache=new Map(),pendingReviews=new Map();
+const normalizeReview=v=>clean(v).normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+function parseSchoolReviews(html,name){
+  const results=[],seen=new Set(),needle=normalizeReview(name);
+  if(needle.length<3)return results;
+  for(const block of html.split(/result results_links(?:_deep)?/i).slice(1,16)){
+    const match=block.match(/<a\b([^>]*\bclass=["']result__a["'][^>]*)>([\s\S]*?)<\/a>/i);
+    const href=match?.[1]?.match(/\bhref=["']([^"']+)["']/i)?.[1];
+    const title=decodeHtml(match?.[2]).slice(0,250);
+    const snippet=decodeHtml(block.match(/class=["']result__snippet["'][^>]*>([\s\S]*?)<\/(?:a|div|span)>/i)?.[1]).slice(0,600);
+    if(!href||!title||!snippet)continue;
+    const text=normalizeReview(title+' '+snippet);
+    if(!(' '+text+' ').includes(' '+needle+' '))continue;
+    if(!/\b(reviews?|ratings?|experiences?|ervaring(?:en)?|beoordeling(?:en)?|recensies?|waardering|recommandations?|avis|resenas?|opiniones|avaliacoes)\b/i.test(text))continue;
+    try{
+      const link=new URL(href.replace(/&amp;/g,'&'),'https://duckduckgo.com');
+      const dest=new URL(link.searchParams.get('uddg')||link.href);
+      if(!/^https?:$/.test(dest.protocol)||dest.username||dest.password||/(^|\.)(duckduckgo\.com|google\.[a-z.]+)$/i.test(dest.hostname))continue;
+      dest.hash='';
+      if(seen.has(dest.href))continue;
+      seen.add(dest.href);
+      results.push({title,snippet,url:dest.href});
+      if(results.length===4)break;
+    }catch{}
+  }
+  return results;
+}
+async function reviewSearch(body){
+  const name=clean(body.name).slice(0,220),country=clean(body.country).slice(0,100),city=clean(body.city).slice(0,100);
+  if(normalizeReview(name).length<3)return {ok:true,results:[]};
+  const key=JSON.stringify([name,country,city]).toLowerCase();
+  const hit=reviewCache.get(key);
+  if(hit&&hit.until>Date.now())return hit.value;
+  if(pendingReviews.has(key))return pendingReviews.get(key);
+  if(pendingReviews.size>=12)throw new Error('School review search is busy. Please try again.');
+  const task=(async()=>{
+    const q=['"'+name+'"',city,country,'reviews OR ervaringen OR rating'].filter(Boolean).join(' ');
+    const r=await fetch('https://html.duckduckgo.com/html/?q='+encodeURIComponent(q),{headers:{accept:'text/html','user-agent':'SCHOLAVERUM/1.0 school-discovery'},redirect:'error',signal:AbortSignal.timeout(8500)});
+    if(!r.ok||r.status===202)throw new Error('Reviews are temporarily unavailable.');
+    const results=parseSchoolReviews(await r.text(),name),value={ok:true,name,country,results};
+    if(reviewCache.size>=256)reviewCache.delete(reviewCache.keys().next().value);
+    reviewCache.set(key,{until:Date.now()+(results.length?900000:90000),value});
+    return value;
+  })();
+  pendingReviews.set(key,task);
+  try{return await task}finally{pendingReviews.delete(key)}
+}
 
 http.Server.prototype.emit=function(event,...args){if(event!=='request')return originalEmit.call(this,event,...args);const[req,res]=args;let url;try{url=new URL(req.url||'/','http://localhost')}catch{return originalEmit.call(this,event,...args)}if(req.method==='GET'&&url.pathname==='/api/schools/health'){json(res,200,{ok:true,providers:['OpenStreetMap Overpass','OpenStreetMap Nominatim','DuckDuckGo review discovery'],cacheEntries:cache.size});return true}if(req.method==='POST'&&url.pathname==='/api/schools/search'){readJson(req).then(discover).then(x=>json(res,200,x)).catch(e=>json(res,502,{ok:false,error:clean(e?.message||e)}));return true}if(req.method==='POST'&&url.pathname==='/api/schools/reviews'){readJson(req).then(reviewSearch).then(x=>json(res,200,x)).catch(e=>json(res,502,{ok:false,error:clean(e?.message||e)}));return true}return originalEmit.call(this,event,...args)};

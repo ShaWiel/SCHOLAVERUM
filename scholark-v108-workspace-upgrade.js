@@ -20,13 +20,10 @@
     .v108-smart{margin:10px 0;padding:13px;border-radius:16px;background:#f7f6f3;border:1px solid rgba(23,25,31,.07)}.v108-smart b{font:900 9px Inter}.v108-smart p{font:650 8px/1.45 Inter;color:#716c78;margin:5px 0 0}.v108-question{padding:12px;border-radius:13px;background:#fff;border:1px solid rgba(23,25,31,.08);margin:7px 0}.v108-question h4{font:900 10px/1.4 Inter;margin:0 0 7px}.v108-answer{display:none;margin-top:8px;padding:9px;border-radius:10px;background:#eeecff;font:650 8px/1.45 Inter}.v108-answer.open{display:block}.v108-context{margin:10px 0;padding:10px 12px;border-radius:14px;background:#17191f;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}.v108-context span{font:700 8px/1.4 Inter;color:#d7d3df}.v108-context button{border:0;border-radius:9px;background:#c9ff6a;color:#17191f;padding:8px 10px;font:900 7px Inter;cursor:pointer}
   `;document.head.appendChild(css);
 
-  function outputLanguage(){const code=localStorage.getItem('scholark_ui_language')||'en';return window.__SCHOLARK_I18N__?.languageName?.(code)||code}
   async function ai(mode,payload={}){
-    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),45000);
-    try{
-      const r=await fetch('/api/learning/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode,level:localStorage.getItem('scholark_learning_level')||'student',language:outputLanguage(),...payload}),signal:ctrl.signal});
-      const d=await r.json().catch(()=>({}));if(!r.ok||!d?.ok)throw new Error(d?.error||'AI request failed');return d;
-    }finally{clearTimeout(timer)}
+    const request=window.__SCHOLARK_WORKSPACE_CORE__?.ai?.request;
+    if(!request)throw new Error('The study tools are still loading. Please try again shortly.');
+    return request(mode,payload);
   }
   function openTool(id){window.__SCHOLARK_WORKSPACE__?.openTool?.(id)}
   function openArki(prompt){
@@ -76,7 +73,7 @@
     const all=read(ASSIGN,[]),ctx=assignmentId?all.filter(x=>x.id===assignmentId):[];
     try{
       const d=await ai('tutor',{prompt,tutorMode:ctx.length?'assignment_coach':'teach',assignmentContext:ctx,deep:true,context:JSON.stringify(window.__SCHOLARK_WORKSPACE_CORE__?.context?.()||{})});
-      thinking.remove();chat.insertAdjacentHTML('beforeend','<div class="v52-msg ai">'+esc(tutorText(d.result)).replace(/\n/g,'<br>')+'<div class="v52-meta">'+esc(d.provider||'ARKI')+(d.model?' · '+esc(d.model):'')+'</div></div>');
+      thinking.remove();chat.insertAdjacentHTML('beforeend','<div class="v52-msg ai">'+esc(tutorText(d.result)).replace(/\n/g,'<br>')+'</div>');
       try{sessionStorage.removeItem('scholark_v62_assignment_id')}catch{}
     }catch(err){thinking.textContent='Could not finish: '+String(err?.message||err)}
     finally{state.busy=false;btn.disabled=false;chat.scrollTop=chat.scrollHeight;q.focus()}

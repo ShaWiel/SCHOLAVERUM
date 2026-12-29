@@ -93,8 +93,7 @@
   async function generateCards(subject,topics=[],context=''){
     const x=window.__SCHOLARK_V111_EXPERIENCE__?.generateCards;if(typeof x==='function')return x(subject,topics,context);
     const body={mode:'flashcards',subject:subject||'SCHOLARK Review',topics:Array.isArray(topics)?topics:[topics],count:8,context:clean(context).slice(0,8000),level:localStorage.getItem('scholark_learning_level')||'student',language:window.__SCHOLARK_I18N__?.languageName?.(localStorage.getItem('scholark_ui_language')||'en')||'English'};
-    const r=await fetch('/api/learning/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),d=await r.json().catch(()=>({}));
-    if(!r.ok||!d?.ok)throw new Error(d?.error||'Could not generate flashcards');
+    const d=await core().ai.request('flashcards',body);
     return core()?.actions?.addFlashcards?.(d.result?.deck||subject,d.result?.cards||[])||0;
   }
   function addPlan(input,openAfter=true){
@@ -333,7 +332,14 @@
   addEventListener('scholark-experience-ready',e=>{if(e?.detail?.tool===route())requestAnimationFrame(()=>refresh(true,true))});
   addEventListener('scholark-runtime-ready',()=>setTimeout(()=>{refresh(true);scheduleConsume(60)},70));
   addEventListener('scholark-language-ready',()=>setTimeout(()=>refresh(true),40));
-  addEventListener('scholark:focus-complete',()=>setTimeout(()=>{refresh(true);open('progress')},220));
+  // A suspended timer may complete during pageshow while the learner is already editing another tool.
+  addEventListener('scholark:focus-complete',()=>{
+    const onTimer=route()==='focus';
+    setTimeout(()=>{
+      refresh(true);
+      if(onTimer&&route()==='focus')open('progress');
+    },220);
+  });
   setTimeout(()=>refresh(true),40);setTimeout(()=>refresh(true),220);
 
   function verify(){

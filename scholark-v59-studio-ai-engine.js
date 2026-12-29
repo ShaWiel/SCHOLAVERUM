@@ -171,7 +171,7 @@
       const ai=await askEngine(m);
       await window.__SCHOLARK_CREDITS__?.consume?.(feature,{mode:m,tier:ai.tier||'',provider:ai.provider||'',model:ai.model||''});
       if(m==='presentation')openPresentation(ai);else openArtifact(m,ai);
-      if(status)status.textContent='Finished output generated · '+(ai.tier||'routed')+' tier · '+(ai.model||ai.provider||'AI')+'.';
+      if(status)status.textContent='Your project is ready.';
       loader.classList.remove('open','error');
     }catch(err){
       console.error('[SCHOLARK Studio AI]',err);

@@ -398,7 +398,7 @@
   async function call(payload){
     const request=window.__SCHOLARK_WORKSPACE_CORE__?.ai?.request;
     if(!request)throw new Error('SCHOLARK AI foundation is not ready yet.');
-    return request('language_learning',payload,{timeoutMs:70000});
+    return request('language_learning',payload);
   }
 
   async function buildLesson(options={}){
@@ -427,7 +427,7 @@
       '<section class="v93-section"><h3>Grammar made clear</h3><div class="v93-grammar">'+(r.grammar||[]).map(g=>'<article class="v93-grammar-card"><b>'+ai(g.point||'')+'</b><p>'+ai(g.explanation||'')+'</p><ul class="v93-examples">'+(g.examples||[]).map(x=>'<li>'+ai(x)+'</li>').join('')+'</ul></article>').join('')+'</div></section>'+
       '<section class="v93-section"><h3>Practice dialogue</h3><div class="v93-dialogue">'+(r.dialogue||[]).map((d,i)=>'<div class="v93-line"><b>'+ai(d.speaker||('Speaker '+(i+1)))+'</b><div><strong class="v93-ai v93-target">'+esc(d.target||'')+'</strong><span class="v93-ai v93-native">'+esc(d.native||'')+'</span></div><button class="v93-mini" data-v93-dialogue="'+i+'">Listen</button></div>').join('')+'</div></section>'+
       '<section class="v93-section"><h3>Exercises</h3><div>'+(r.exercises||[]).map((e,i)=>'<div class="v93-exercise"><b>'+String(i+1)+'. '+ai(e.prompt||'')+'</b>'+(e.choices?.length?'<div class="v93-choices">'+e.choices.map(x=>'<span class="v93-choice">'+ai(x)+'</span>').join('')+'</div>':'<div class="v93-short-answer"><label for="v93-short-'+i+'">Try your own answer first</label><textarea id="v93-short-'+i+'" dir="auto" rows="2" maxlength="1000" placeholder="Type your answer…">'+esc(row.shortAnswers?.[i]||'')+'</textarea></div>')+'<div class="v93-actions"><button class="v93-mini alt" data-v93-answer="'+i+'">Show answer</button></div><div class="v93-answer" data-v93-answer-box="'+i+'"><b>Answer:</b> '+ai(e.answer||'')+'<br><b>Why:</b> '+ai(e.explanation||'')+'</div></div>').join('')+'</div></section>'+
-      '<section class="v93-section"><div class="v93-row"><div><h3>Culture tip</h3><p>'+ai(r.cultureTip||'')+'</p></div><div><h3>Next lesson</h3><p>'+ai(r.nextStep||'')+'</p></div></div><div class="v93-footer"><span class="v93-kicker">'+esc(row.provider||'AI')+' · '+esc(row.model||'')+'</span><div class="v93-footer-actions"><button class="v93-btn lime" id="v93-complete">Lesson complete</button><button class="v93-btn ghost" type="button" id="v93-conv-from-lesson">Practise this topic with AI</button><button class="v93-btn ghost" id="v93-next">Next lesson</button></div></div></section>';
+      '<section class="v93-section"><div class="v93-row"><div><h3>Culture tip</h3><p>'+ai(r.cultureTip||'')+'</p></div><div><h3>Next lesson</h3><p>'+ai(r.nextStep||'')+'</p></div></div><div class="v93-footer"><div class="v93-footer-actions"><button class="v93-btn lime" id="v93-complete">Lesson complete</button><button class="v93-btn ghost" type="button" id="v93-conv-from-lesson">Practise this topic with AI</button><button class="v93-btn ghost" id="v93-next">Next lesson</button></div></div></section>';
     $$('[data-v93-listen]',out).forEach(b=>b.onclick=()=>speak((r.vocabulary||[])[+b.dataset.v93Listen]?.term||'',row.targetCode));
     $$('[data-v93-practice]',out).forEach(b=>b.onclick=()=>practice((r.vocabulary||[])[+b.dataset.v93Practice]?.term||'',row.targetCode,$('[data-v93-feedback="'+b.dataset.v93Practice+'"]',out)));
     $$('[data-v93-dialogue]',out).forEach(b=>b.onclick=()=>speak((r.dialogue||[])[+b.dataset.v93Dialogue]?.target||'',row.targetCode));

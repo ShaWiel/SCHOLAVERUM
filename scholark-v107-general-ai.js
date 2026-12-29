@@ -245,7 +245,7 @@
     if(attachmentApi?.busy?.('arki')){if(state)state.textContent='Wait for the attachment to finish preparing…';return}
     if(!typedPrompt&&!attachments.length)return input?.focus();
     const webSearch=!!$('#v107-web-search')?.checked;
-    if(webSearch&&(!typedPrompt||!window.confirm('Send only your current typed question to Brave Search? Do not include personal or confidential information. Chat history, memory and attachments are not sent to the search service.'))){if(state)state.textContent='Web search cancelled; your draft is unchanged.';return}
+    if(webSearch&&(!typedPrompt||!window.confirm('Use web search for your current typed question only? Do not include personal or confidential information. Chat history, memory and attachments are not sent to the search service.'))){if(state)state.textContent='Web search cancelled. Your draft is saved.';return}
     stopVoice();
     const prompt=typedPrompt||'Analyze the attached material. Explain what you can see or read and answer in a useful way.';
     if(busy){if(state)state.textContent='ARKI is already working on your previous message…';return}

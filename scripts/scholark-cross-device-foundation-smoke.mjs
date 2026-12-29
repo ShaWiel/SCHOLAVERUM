@@ -66,6 +66,20 @@ doc.visibilityState='visible';f.refreshFocusTicker();
 assert.equal(f.focusState().running,false);assert.equal(f.focusHistory().length,1);assert.equal(notices,1);assert.equal(live.size,0);
 f.refreshFocusTicker();f.syncFocusView();assert.equal(history.length,1);assert.equal(notices,1);
 
+// Finishing on a background tab must never navigate away from an active editor.
+const orchestrator=read('scholark-v114-workspace-orchestrator.js');
+const onComplete=cut(orchestrator,"  addEventListener('scholark:focus-complete'","  setTimeout(()=>refresh(true),40);");
+for(const [atFinish,afterDelay,expected] of [['focus','focus',1],['focus','flashcards',0],['flashcards','flashcards',0],['tutor','focus',0]]){
+  let current=atFinish,callback,delayed,opened=[];
+  vm.runInNewContext(onComplete,{addEventListener:(_,fn)=>{callback=fn},setTimeout:fn=>{delayed=fn},refresh(){},route:()=>current,open:x=>opened.push(x)});
+  callback();current=afterDelay;delayed();
+  assert.deepEqual(opened,expected?['progress']:[]);
+}
+for(const file of ['scholark-v108-workspace-upgrade.js','scholark-v111-workspace-experience.js','scholark-v114-workspace-orchestrator.js']){
+  const src=read(file);
+  assert.ok(!src.includes("fetch('/api/learning/generate'")&&/ai\??\.request/.test(src),file+' must use authenticated learning requests');
+}
+
 // Keyboard-only viewport changes must resize the visible area without scheduling
 // the more expensive full Workspace repair. Ignore pinch-zoom.
 const shell=read('scholark-v51-workspace-shell.js'),style=new Map(),dataset={};

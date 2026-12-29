@@ -1,4 +1,4 @@
-import {ASTRA_MODEL,ASTRA_EFFORT,TEST_MODE,engineHealth,structured,runAstra,responseSignal,unavailable} from './scholark-astra.mjs';
+import {ASTRA_MODEL,ASTRA_EFFORT,TEST_MODE,engineHealth,structured,runAstra,verifiedWebSources,responseSignal,unavailable} from './scholark-astra.mjs';
 import http from 'node:http';
 
 const originalEmit=http.Server.prototype.emit;
@@ -52,24 +52,14 @@ async function research(body,signal){
     tools:[{type:'web_search'}],tool_choice:'required',include:['web_search_call.action.sources'],
     text:structured('scholark_web_research',schema)
   },{signal,timeoutMs:120000});
-  const verified=new Set();
-  let searched=false;
-  for(const output of data.output||[]){
-    if(output.type==='web_search_call'&&output.status==='completed'){
-      searched=true;
-      for(const ref of output.action?.sources||[])if(ref.url)verified.add(ref.url);
-    }
-    if(output.type==='message')for(const part of output.content||[]){
-      for(const ref of part.annotations||[])if(ref.type==='url_citation'&&ref.url)verified.add(ref.url);
-    }
-  }
+  const verified=verifiedWebSources(data);
   let result;
   try{result=normalize(JSON.parse(data.output_text))}catch{throw unavailable()}
   result.sources=result.sources.filter(s=>verified.has(s.url));
   const listed=new Set(result.sources.map(s=>s.url));
   for(const finding of result.findings)finding.sourceUrls=finding.sourceUrls.filter(url=>listed.has(url));
   result.findings=result.findings.filter(f=>f.sourceUrls.length);
-  if(!searched||!result.sources.length||!result.findings.length)throw unavailable();
+  if(!result.sources.length||!result.findings.length)throw unavailable();
   return {ok:true,provider:'openai',model:ASTRA_MODEL,reasoningEffort:ASTRA_EFFORT,result,researchedAt:new Date().toISOString()};
 }
 

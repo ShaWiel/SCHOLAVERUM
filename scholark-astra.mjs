@@ -79,3 +79,26 @@ export async function runAstraImage(prompt,size,{signal,safety_identifier}={}){
   if(!result||result.length>20*1024*1024||!result.startsWith('iVBORw0KGgo'))throw unavailable();
   return {data,base64:result};
 }
+
+// Only surface URLs actually returned by a completed web search or its citations.
+export function verifiedWebSources(data){
+  const verified=new Set();
+  let searched=false;
+  function accept(url){
+    if(typeof url!=='string'||url.length>1800)return;
+    try{
+      const source=new URL(url);
+      if(['https:','http:'].includes(source.protocol)&&!source.username&&!source.password)verified.add(url);
+    }catch{}
+  }
+  for(const item of data.output||[]){
+    if(item.type==='web_search_call'&&item.status==='completed'){
+      searched=true;
+      for(const ref of item.action?.sources||[])accept(ref.url);
+    }
+    if(item.type==='message')for(const part of item.content||[]){
+      for(const ref of part.annotations||[])if(ref.type==='url_citation')accept(ref.url);
+    }
+  }
+  return searched?verified:new Set();
+}

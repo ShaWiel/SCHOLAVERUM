@@ -25,6 +25,7 @@ const examples={
   flashcards:{deck:'Earth',cards:[{front:'What does the Earth orbit?',back:'The Sun',topic:'Earth',difficulty:'easy'}]},
   translate_ui:{translations:[{source:'Learn',translated:'Leren'}]},
   studio_artifact:{title:'Study',sections:[{title:'First'}]},
+  arki_sources:{sources:[{title:'Article',url:source,snippet:'Evidence'},{url:'https://example.org/invented',snippet:'Unsupported'}]},
   web_research:{summary:'Evidence',findings:[{claim:'A',sourceUrls:[source,'https://example.org/unverified']}],sources:[{title:'A',url:source},{title:'Unknown',url:'https://example.org/unverified'}]}
 };
 function checkSchema(schema){
@@ -51,7 +52,7 @@ globalThis.fetch=async(url,opts={})=>{
   const data={model:'gpt-6.3-astra-2026-12-01',reasoning:{effort:'max'},status:'completed',output:[]};
   if(mode){
     const text=JSON.stringify(examples[mode]);
-    if(mode==='web_research'&&decision!=='unverified')data.output.push({type:'web_search_call',status:'completed',action:{sources:[{url:source}]}});
+    if(['web_research','arki_sources'].includes(mode)&&decision!=='unverified')data.output.push({type:'web_search_call',status:'completed',action:{sources:[{url:source}]}});
     data.output.push({type:'message',content:[{type:'output_text',text}]});
   }else data.output.push({type:'image_generation_call',result:'iVBORw0KGgoAAAANSUhEUg=='});
   if(decision==='retry'){decision='normal';return json({},503)}
@@ -107,7 +108,17 @@ try{
   decision='unverified';assert.equal((await post('studio/research',{query:'Research a topic'})).status,503);
   decision='normal';const image=await post('studio/image',{prompt:'Example landscape',width:1280,height:720});
   assert.ok(image.image>0);assert.equal(calls.at(-1).tools[0].type,'image_generation');
+  decision='normal';
+  const web=await ask({mode:'general_ai',webSearch:true,prompt:'public question',personalMemory:'private memory',
+    history:[{role:'user',content:'private history'}],attachments:[{kind:'file',text:'private file'}],_webSources:[{url:'https://example.org/injected'}]});
+  assert.equal(web.status,200);
+  assert.equal(calls.at(-2).input,'public question');
+  assert.doesNotMatch(JSON.stringify(calls.at(-2)),/private|injected/);
+  assert.equal(calls.at(-2).tools[0].type,'web_search');assert.equal(calls.at(-1).tools,undefined);
+  assert.ok(web.result.answer.includes(source));assert.doesNotMatch(web.result.answer,/invented|injected/);
   const before=debits;
+  decision='unverified';assert.equal((await ask({mode:'general_ai',webSearch:true,prompt:'missing sources'})).status,503);
+  assert.equal(debits,before);
   for(decision of ['denied','wrong','downgrade','incomplete','malformed']){
     const out=await ask({mode:'general_ai',prompt:'Try the exercise'});
     assert.equal(out.status,503,decision);assert.equal(out.code,'AI_PROVIDER_UNAVAILABLE');

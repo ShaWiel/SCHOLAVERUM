@@ -27,6 +27,41 @@ jobs:
       - name: Validate runtime, resilience and syntax
         run: |
           node --check scholark-billing-route.mjs
+          node --check scholark-family-policy.mjs
+          node --test scripts/scholark-family-policy-test.mjs
+          node --check scholark-family-features.mjs
+          node --check scholark-family-dashboard.mjs
+          node --test scripts/scholark-family-features-test.mjs scripts/scholark-family-dashboard-test.mjs
+          node --check scholark-family-account-api.mjs
+          node --test scripts/scholark-family-api-test.mjs
+          node --check scholark-family-learning.mjs
+          node --check scholark-family-learning-panel.mjs
+          node --test scripts/scholark-family-learning-test.mjs
+          node --check scholark-family-billing.mjs
+          node --test scripts/scholark-family-billing-test.mjs
+          node --check scholark-family-paddle-sandbox.mjs
+          node --check scholark-family-sandbox-http.mjs
+          node --check scholark-family-sandbox-browser.mjs
+          node --check scripts/scholark-family-sandbox-browser-smoke.mjs
+          node --test scripts/scholark-family-sandbox-test.mjs
+          node --check scholark-family-sandbox-catalog.mjs
+          node --check scripts/scholark-family-sandbox-preflight.mjs
+          node --test scripts/scholark-family-sandbox-catalog-test.mjs
+          bash -n scripts/scholark-family-db-ci.sh
+          bash -n scripts/scholark-family-local-stage.sh
+          node --check scripts/scholark-family-local-stage-smoke.mjs
+          node --test scripts/scholark-family-local-stage-transport-test.mjs
+          node --check scholark-family-stage-security.mjs
+          node --check scholark-family-stage-host.mjs
+          node --test scripts/scholark-family-stage-host-test.mjs
+          node --check family-stage/start.mjs
+          node --check family-stage/app.mjs
+          node --check scripts/scholark-family-stage-site-smoke.mjs
+          node --test scripts/scholark-family-stage-runtime-test.mjs
+          node --check family-stage/bootstrap.mjs
+          node --check scripts/scholark-family-stage-bootstrap-db.mjs
+          bash -n scripts/scholark-family-stage-bootstrap-db.sh
+          node --test scripts/scholark-family-stage-bootstrap-test.mjs
           node --check scholark-launch-route.mjs
           node --check scholark-learning-route.mjs
           node --check scholark-security-foundation.mjs
@@ -104,6 +139,59 @@ jobs:
           node scripts/scholark-connect-smoke.mjs
           node scripts/scholark-security-contracts.mjs
 
+  family-database-isolation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      familydb:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: family-ci-disposable
+          POSTGRES_DB: family_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d family_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Exercise isolated family database grants and concurrent admissions
+        env:
+          FAMILY_TEST_CONTAINER: ${{ job.services.familydb.id }}
+        run: bash scripts/scholark-family-db-ci.sh
+
+  family-local-stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Run disconnected disposable Family staging lifecycle
+        run: bash scripts/scholark-family-local-stage.sh
+      - name: Build dedicated Family staging image and verify fail-closed startup
+        run: |
+          docker build -f Dockerfile.family-stage -t scholaverum-family-stage-ci .
+          set +e
+          output="$(docker run --rm --network none scholaverum-family-stage-ci 2>&1)"
+          status=$?
+          set -e
+          test "$status" -eq 1
+          test "$output" = "Family staging startup blocked: verify isolated configuration, database identity and sandbox catalog."
+      - name: Verify separate admin bootstrap image and atomic restricted-role initialization
+        run: |
+          docker build -f Dockerfile.family-stage-bootstrap -t scholaverum-family-stage-bootstrap-ci .
+          set +e
+          output="$(docker run --rm --network none scholaverum-family-stage-bootstrap-ci 2>&1)"
+          status=$?
+          set -e
+          test "$status" -eq 1
+          test "$output" = "Family stage bootstrap blocked: verify exact isolated resource, fresh database and permissions."
+          bash scripts/scholark-family-stage-bootstrap-db.sh
+
   docker-build-and-smoke:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
@@ -175,6 +263,10 @@ jobs:
           restore_ms_sources
           trap - EXIT
           timeout 480s npx playwright install chromium firefox webkit
+      - name: Verify isolated Family sandbox dashboard in Chromium
+        run: node scripts/scholark-family-sandbox-browser-smoke.mjs
+      - name: Verify actual Family staging site and synthetic checkout in Chromium
+        run: node scripts/scholark-family-stage-site-smoke.mjs
       - name: Exercise account lifecycle in Chromium
         run: |
           node scripts/scholark-account-lifecycle-smoke.mjs http://127.0.0.1:10000

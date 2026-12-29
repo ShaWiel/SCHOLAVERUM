@@ -1,0 +1,67 @@
+# ONLY for the separate SCHOLAVERUM Family Sandbox workspace.
+# Never apply to production, adopt resources, or enable automatic Blueprint sync.
+# First sync is a disabled provisioning plan; both startup guards refuse missing
+# manual service/DB IDs, SHA, enabled flags, and (web only) Paddle test secrets.
+previews:
+  generation: "off"
+envVarGroups:
+  - name: scholaverum-family-sandbox-db-seed
+    envVars:
+      - key: FAMILY_STAGE_DB_SEED
+        generateValue: true
+databases:
+  - name: scholaverum-family-sandbox-postgres
+    databaseName: family_stage
+    user: family_stage_admin
+    postgresMajorVersion: "17"
+    region: oregon
+    plan: free
+    ipAllowList: []
+services:
+  - name: scholaverum-family-sandbox-bootstrap
+    type: web
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: feature/family-plan-foundation
+    dockerfilePath: ./Dockerfile.family-stage-bootstrap
+    dockerContext: .
+    autoDeployTrigger: "off"
+    envVars:
+      - fromGroup: scholaverum-family-sandbox-db-seed
+      - key: FAMILY_STAGE_WORKSPACE_ID
+        value: tea-dcj8vtrncjis73fqeu50
+      - key: FAMILY_STAGE_BOOTSTRAP_ENABLED
+        value: "false"
+      - key: FAMILY_STAGE_DB_HOST
+        fromDatabase:
+          name: scholaverum-family-sandbox-postgres
+          property: host
+      - key: FAMILY_STAGE_BOOTSTRAP_ADMIN_PASSWORD
+        fromDatabase:
+          name: scholaverum-family-sandbox-postgres
+          property: password
+  - name: scholaverum-family-sandbox
+    type: web
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: feature/family-plan-foundation
+    dockerfilePath: ./Dockerfile.family-stage
+    dockerContext: .
+    autoDeployTrigger: "off"
+    healthCheckPath: /healthz
+    envVars:
+      - fromGroup: scholaverum-family-sandbox-db-seed
+      - key: FAMILY_STAGE_WORKSPACE_ID
+        value: tea-dcj8vtrncjis73fqeu50
+      - key: FAMILY_STAGE_ENABLED
+        value: "false"
+      - key: FAMILY_STAGE_DB_HOST
+        fromDatabase:
+          name: scholaverum-family-sandbox-postgres
+          property: host
+      - key: FAMILY_STAGE_PRODUCTION_ORIGINS_JSON
+        value: '["https://scholark-app-shawiel.onrender.com"]'
+      - key: FAMILY_PADDLE_SANDBOX_LEGACY_PRICE_IDS_JSON
+        value: '["pri_01kztpnmng8crxtnxkw9ec61gt","pri_01kztpraax49g4prj6h1cm265b"]'

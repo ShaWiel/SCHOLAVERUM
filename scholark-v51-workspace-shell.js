@@ -486,12 +486,21 @@
   function card(id,ic,title,desc,primary=false){const inactive=INACTIVE.has(id);return `<button class="v51-card ${primary?'primary':''} ${inactive?'inactive':''}" data-v51-tool="${id}" ${inactive?'data-v51-inactive="1" aria-disabled="true"':''}><span class="icon">${workspaceIcon(id,ic)}</span><h3>${title}</h3>${inactive?'':'<p>'+desc+'</p>'}<b>${inactive?'COMING SOON':'OPEN '+title.toUpperCase()+' →'}</b></button>`}
   function wireLevelScroll(){
     const host=$('.v51-levels',main);if(!host)return;
-    const horizontal=host.classList.contains('v51-levels-suriname');
-    if(!horizontal){host.removeAttribute('tabindex');return}
-    host.tabIndex=0;
+    host.setAttribute('role','group');
+    host.removeAttribute('tabindex');
     if(host.dataset.v51ScrollWired==='1')return;
     host.dataset.v51ScrollWired='1';
-    host.addEventListener('keydown',e=>{if(!host.classList.contains('v51-levels-suriname')||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;e.preventDefault();host.scrollBy({left:(e.key==='ArrowRight'?1:-1)*300,behavior:'smooth'})});
+    host.addEventListener('keydown',e=>{
+      if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+      const levels=Array.from(host.querySelectorAll('[data-level]:not([disabled])'));
+      const current=levels.indexOf(e.target.closest('[data-level]'));
+      if(current<0)return;
+      const dir=getComputedStyle(host).direction==='rtl'?-1:1;
+      const next=e.key==='Home'?0:e.key==='End'?levels.length-1:current+(e.key==='ArrowRight'?dir:-dir);
+      e.preventDefault();
+      if(levels[next])levels[next].focus();
+      else if(host.scrollWidth>host.clientWidth+2)host.scrollBy({left:(next<0?-1:1)*dir*300,behavior:'auto'});
+    });
   }
   function syncLevelScrollControls(){
     const host=$('.v51-levels',main);if(!host)return;
@@ -516,7 +525,7 @@
     const label=({young:'Learn with a story',primary:'Learn with an example',secondary:'Practise a school topic',student:'Prepare for an exam',adult:'Explore a research question'})[stage];
     if(starter&&label&&starter.textContent!==label&&lang==='en')starter.textContent=label;
     host.classList.toggle('v51-levels-suriname',suriname);host.classList.toggle('v51-levels-global',!suriname);host.dataset.v51CountryPalette='1';
-    host.setAttribute('aria-label',suriname?'Suriname education levels. Scroll horizontally for more levels.':'Country-specific education levels for '+(window.__SCHOLARK_COUNTRY__?.displayName?.(window.__SCHOLARK_COUNTRY__?.current?.())||country)+'.');
+    host.setAttribute('aria-label',suriname?'Suriname education levels.':'Country-specific education levels for '+(window.__SCHOLARK_COUNTRY__?.displayName?.(window.__SCHOLARK_COUNTRY__?.current?.())||country)+'.');
     const groups=suriname?SURINAME_GROUPS:UNIVERSAL_GROUPS;
     const html=groups.map(group=>{
       const groupRows=suriname?rows.filter(x=>x[4]===group.id):rows.filter(x=>group.levels.includes(x[0]));
@@ -528,7 +537,7 @@
     if(levelRenderHost===host&&levelRenderKey===key&&host.children.length){wireLevelScroll();return}
     const left=host.scrollLeft;
     host.innerHTML=html;levelRenderHost=host;levelRenderKey=key;
-    qsa('[data-level]',host).forEach(b=>b.onclick=()=>{setLevel(b.dataset.level);if(picker){picker.open=false;picker.querySelector('summary').focus({preventScroll:true})}});
+    qsa('[data-level]',host).forEach(b=>b.onclick=()=>{setLevel(b.dataset.level);if(picker){picker.open=false;picker.querySelector('summary').focus()}});
     wireLevelScroll();
     requestAnimationFrame(()=>{if(host.isConnected)host.scrollLeft=Math.min(left,Math.max(0,host.scrollWidth-host.clientWidth))});
   }

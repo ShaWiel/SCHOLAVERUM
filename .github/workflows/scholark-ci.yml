@@ -180,6 +180,15 @@ jobs:
         run: bash scripts/scholark-ci-server.sh
       - name: Prepare browser engines
         run: bash scripts/scholark-ci-browsers.sh chromium
+      - name: Verify level selection, keyboard navigation and saved-study management
+        run: node scripts/scholaverum-r286-levels-study-delete-smoke.mjs http://127.0.0.1:10000
+      - name: Verify official branding and student homepage
+        run: node scripts/scholaverum-r290-brand-unification-smoke.mjs http://127.0.0.1:10000
+      - name: Validate 15-language layout, RTL and mobile overflow
+        run: |
+          node scripts/scholark-i18n-visual-smoke.mjs http://127.0.0.1:10000
+          node scripts/scholark-language-nonblocking-smoke.mjs http://127.0.0.1:10000
+          node scripts/scholark-r278-live-i18n-smoke.mjs http://127.0.0.1:10000
       - name: Exercise every workspace option in Chromium
         run: node scripts/scholark-workspace-ui-smoke.mjs http://127.0.0.1:10000
       - name: Show logs on failure
@@ -217,11 +226,6 @@ jobs:
         run: node scripts/scholark-r219-sidebar-dashboard-smoke.mjs http://127.0.0.1:10000
       - name: Validate multi-account switching and private profile photos
         run: node scripts/scholark-account-switcher-smoke.mjs http://127.0.0.1:10000
-      - name: Validate 15-language layout, RTL and mobile overflow
-        run: |
-          node scripts/scholark-i18n-visual-smoke.mjs http://127.0.0.1:10000
-          node scripts/scholark-language-nonblocking-smoke.mjs http://127.0.0.1:10000
-          node scripts/scholark-r278-live-i18n-smoke.mjs http://127.0.0.1:10000
       - name: Validate r280 rebuilt landing desktop and mobile
         run: node scripts/scholaverum-r280-home-smoke.mjs http://127.0.0.1:10000
       - name: Verify r293 editorial plans, monthly prices and billing hooks

@@ -4,6 +4,7 @@
   const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let root=null,currentPos=null,renderedItems=[],renderOpts=null,visibleLimit=0,compareOpen=false,searchEpoch=0,searchController=null,schoolI18nTimer=0;
+  let locationRequestEpoch=0,locationRequestPending=false;
   const PAGE_SIZE=80;
   const SAVED_KEY='scholark_saved_schools_v1';
   const savedIds=new Set((()=>{try{return JSON.parse(localStorage.getItem(SAVED_KEY)||'[]')}catch{return[]}})());
@@ -31,14 +32,23 @@
   }
 
   const css=document.createElement('style');css.id='scholark-v50-school-style';css.textContent=`
-    #v50-school{position:fixed;inset:0;z-index:2147483647;background:#f4f3ef;display:none;padding:28px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;font-family:Inter,system-ui,sans-serif;box-sizing:border-box}#v50-school.open{display:block}.v50-box{width:min(1450px,100%);min-height:calc(100vh - 56px);margin:0 auto;background:#fff;color:#17191f;border-radius:28px;box-shadow:0 22px 70px rgba(31,27,63,.07);padding:28px;box-sizing:border-box}.v50-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}.v50-head small{font:950 8px Inter;letter-spacing:.15em;color:#6d5dfc}.v50-head h2{font:950 clamp(34px,5vw,55px)/.96 Inter;margin:7px 0 9px;letter-spacing:-.05em}.v50-head p{font:600 11px/1.55 Inter;color:#706c77;max-width:850px;margin:0}.v50-x{display:none}.v50-controls{display:grid;grid-template-columns:1fr 1fr 1fr 210px 180px;gap:8px;margin:22px 0 8px}.v50-controls:not(.v50-has-study){grid-template-columns:1fr 1fr 1fr 210px}.v50-controls2{display:grid;grid-template-columns:1fr 180px 190px auto;gap:8px;margin-bottom:10px}.v50-controls input,.v50-controls select,.v50-controls2 input,.v50-controls2 select{border:1px solid rgba(23,25,31,.12);background:#fafafa;border-radius:13px;padding:12px 13px;font:700 10.5px Inter;outline:0;box-sizing:border-box;width:100%}.v50-controls2 button,.v50-search{border:0;border-radius:13px;background:#17191f;color:#fff;padding:12px 15px;font:900 9px Inter;cursor:pointer;white-space:nowrap}.v50-controls2 button.secondary{background:#eceaf4;color:#312b3c}.v50-search span{color:#c9ff6a}.v50-location{font:700 9px/1.45 Inter;color:#777;margin:6px 0 12px}.v50-info{padding:11px 12px;border-radius:13px;background:#ece9ff;color:#51486f;font:650 9px/1.45 Inter;margin-bottom:13px}.v50-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 8px;flex-wrap:wrap}.v50-toolbar strong{font:900 10px Inter}.v50-toolbar-actions{display:flex;gap:7px;flex-wrap:wrap}.v50-toolbar-actions button{border:1px solid rgba(23,25,31,.1);background:#fff;border-radius:10px;padding:8px 10px;font:850 8px Inter;cursor:pointer}.v50-toolbar-actions button.active{background:#17191f;color:#fff}.v50-compare-panel{display:none;margin:10px 0 12px;padding:14px;border-radius:16px;background:#f8f7fb;border:1px solid rgba(23,25,31,.08)}.v50-compare-panel.open{display:block}.v50-compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.v50-compare-card{background:#fff;border:1px solid rgba(23,25,31,.08);border-radius:13px;padding:11px}.v50-compare-card h4{margin:0 0 6px;font:900 11px Inter}.v50-compare-card p{margin:3px 0;font:650 8.5px/1.45 Inter;color:#666}.v50-metric{display:inline-flex;margin-top:7px;padding:6px 8px;border-radius:999px;background:#eaf7ee;color:#215b35;font:900 8px Inter}.v50-verified{background:#e8f0ff;color:#234f99}.v50-saved{background:#fff5cf;color:#6f5700}.v50-results{display:grid;gap:9px}.v50-row{background:#fff;border:1px solid rgba(23,25,31,.09);border-radius:17px;padding:14px;display:grid;grid-template-columns:1fr auto;gap:14px;box-shadow:0 8px 24px rgba(31,27,63,.025)}.v50-row h3{font:900 14px/1.2 Inter;margin:0 0 5px}.v50-row p{font:600 9.5px/1.45 Inter;color:#6e6974;margin:3px 0}.v50-rank{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:8px}.v50-score{font:950 9px Inter;padding:6px 8px;border-radius:999px;background:#17191f;color:#c9ff6a}.v50-grade{font:900 8px Inter;padding:6px 8px;border-radius:999px;background:#eef0f4;color:#4d4855}.v50-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.v50-tag{padding:5px 7px;border-radius:999px;background:#f0edff;color:#5748d6;font:850 7.5px Inter}.v50-tag.near{background:#efffcf;color:#405e0e}.v50-links{display:grid;gap:6px;min-width:135px;align-content:start}.v50-links a,.v50-links button{padding:8px 9px;border:0;border-radius:10px;text-decoration:none;text-align:center;background:#17191f;color:#fff;font:850 8px Inter;cursor:pointer}.v50-links a.alt,.v50-links button.alt{background:#eeecf4;color:#332e3a}.v50-review{grid-column:1/-1;margin-top:2px;padding:12px;border-radius:13px;background:#f8f7fb;border:1px solid rgba(23,25,31,.08);font:650 9px/1.5 Inter;color:#55505d}.v50-review b{font-weight:900;color:#2e2934}.v50-review ul{margin:7px 0 0;padding-left:18px}.v50-review-sources{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.v50-review-sources a{padding:5px 7px;border-radius:8px;background:#eeecff;color:#5144c7;text-decoration:none;font:850 7.5px Inter}.v50-more{width:100%;border:1px solid rgba(23,25,31,.1);background:#fff;border-radius:14px;padding:12px;font:900 9px Inter;cursor:pointer}.v50-state{padding:18px;border-radius:15px;background:#fafafa;color:#666;font:750 10px/1.5 Inter}.v50-state.err{background:#fff0ed;color:#7a332b}@media(max-width:950px){.v50-controls,.v50-controls2{grid-template-columns:1fr 1fr}.v50-row{grid-template-columns:1fr}}@media(max-width:620px){#v50-school{padding:12px}.v50-box{padding:17px;border-radius:20px}.v50-controls,.v50-controls2{grid-template-columns:1fr}.v50-links{grid-template-columns:1fr 1fr}}
+    #v50-school{position:fixed;inset:0;z-index:2147483647;background:#f4f3ef;display:none;padding:28px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;font-family:Inter,system-ui,sans-serif;box-sizing:border-box}#v50-school.open{display:block}.v50-box{width:min(1450px,100%);min-height:calc(100vh - 56px);margin:0 auto;background:#fff;color:#17191f;border-radius:28px;box-shadow:0 22px 70px rgba(31,27,63,.07);padding:28px;box-sizing:border-box}.v50-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}.v50-head small{font:950 8px Inter;letter-spacing:.15em;color:#6d5dfc}.v50-head h2{font:950 clamp(34px,5vw,55px)/.96 Inter;margin:7px 0 9px;letter-spacing:-.05em}.v50-head p{font:600 11px/1.55 Inter;color:#706c77;max-width:850px;margin:0}.v50-x{display:none}.v50-controls{display:grid;grid-template-columns:1fr 1fr 1fr 210px 180px;gap:8px;margin:22px 0 8px}.v50-controls:not(.v50-has-study){grid-template-columns:1fr 1fr 1fr 210px}.v50-controls2{display:grid;grid-template-columns:1fr 180px 190px auto;gap:8px;margin-bottom:10px}.v50-controls input,.v50-controls select,.v50-controls2 input,.v50-controls2 select{border:1px solid rgba(23,25,31,.12);background:#fafafa;border-radius:13px;padding:12px 13px;font:700 10.5px Inter;outline:0;box-sizing:border-box;width:100%}.v50-controls2 button,.v50-search{border:0;border-radius:13px;background:#17191f;color:#fff;padding:12px 15px;font:900 9px Inter;cursor:pointer;white-space:nowrap}.v50-controls2 button.secondary{background:#eceaf4;color:#312b3c}.v50-search span{color:#c9ff6a}.v50-location{font:700 9px/1.45 Inter;color:#777;margin:6px 0 12px}.v50-info{padding:11px 12px;border-radius:13px;background:#ece9ff;color:#51486f;font:650 9px/1.45 Inter;margin-bottom:13px}.v50-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 8px;flex-wrap:wrap}.v50-toolbar strong{font:900 10px Inter}.v50-toolbar-actions{display:flex;gap:7px;flex-wrap:wrap}.v50-toolbar-actions button{border:1px solid rgba(23,25,31,.1);background:#fff;border-radius:10px;padding:8px 10px;font:850 8px Inter;cursor:pointer}.v50-toolbar-actions button.active{background:#17191f;color:#fff}.v50-compare-panel{display:none;margin:10px 0 12px;padding:14px;border-radius:16px;background:#f8f7fb;border:1px solid rgba(23,25,31,.08)}.v50-compare-panel.open{display:block}.v50-compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.v50-compare-card{background:#fff;border:1px solid rgba(23,25,31,.08);border-radius:13px;padding:11px}.v50-compare-card h4{margin:0 0 6px;font:900 11px Inter}.v50-compare-card p{margin:3px 0;font:650 8.5px/1.45 Inter;color:#666}.v50-metric{display:inline-flex;margin-top:7px;padding:6px 8px;border-radius:999px;background:#eaf7ee;color:#215b35;font:900 8px Inter}.v50-verified{background:#e8f0ff;color:#234f99}.v50-saved{background:#fff5cf;color:#6f5700}.v50-results{display:grid;gap:9px}.v50-row{background:#fff;border:1px solid rgba(23,25,31,.09);border-radius:17px;padding:14px;display:grid;grid-template-columns:1fr auto;gap:14px;box-shadow:0 8px 24px rgba(31,27,63,.025)}.v50-row h3{font:900 14px/1.2 Inter;margin:0 0 5px}.v50-row p{font:600 9.5px/1.45 Inter;color:#6e6974;margin:3px 0}.v50-rank{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:8px}.v50-score{font:950 9px Inter;padding:6px 8px;border-radius:999px;background:#17191f;color:#c9ff6a}.v50-grade{font:900 8px Inter;padding:6px 8px;border-radius:999px;background:#eef0f4;color:#4d4855}.v50-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.v50-tag{padding:5px 7px;border-radius:999px;background:#f0edff;color:#5748d6;font:850 7.5px Inter}.v50-tag.near{background:#efffcf;color:#405e0e}.v50-links{display:grid;gap:6px;min-width:135px;align-content:start}.v50-links a,.v50-links button{padding:8px 9px;border:0;border-radius:10px;text-decoration:none;text-align:center;background:#17191f;color:#fff;font:850 8px Inter;cursor:pointer}.v50-links a.alt,.v50-links button.alt{background:#eeecf4;color:#332e3a}.v50-review{grid-column:1/-1;margin-top:2px;padding:12px;border-radius:13px;background:#f8f7fb;border:1px solid rgba(23,25,31,.08);font:650 9px/1.5 Inter;color:#55505d}.v50-review b{font-weight:900;color:#2e2934}.v50-review ul{margin:7px 0 0;padding-left:18px}.v50-review-sources{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.v50-review-sources a{padding:5px 7px;border-radius:8px;background:#eeecff;color:#5144c7;text-decoration:none;font:850 7.5px Inter}.v50-more{width:100%;border:1px solid rgba(23,25,31,.1);background:#fff;border-radius:14px;padding:12px;font:900 9px Inter;cursor:pointer}.v50-state{padding:18px;border-radius:15px;background:#fafafa;color:#666;font:750 10px/1.5 Inter}.v50-state.err{background:#fff0ed;color:#7a332b}@media(max-width:950px){.v50-controls,.v50-controls:not(.v50-has-study),.v50-controls2{grid-template-columns:repeat(2,minmax(0,1fr))}.v50-row{grid-template-columns:1fr}}@media(max-width:620px){#v50-school{padding:12px}.v50-box{padding:17px;border-radius:20px}.v50-controls,.v50-controls:not(.v50-has-study),.v50-controls2{grid-template-columns:minmax(0,1fr)}.v50-links{grid-template-columns:1fr 1fr}}
   `;document.head.appendChild(css);
   const savedStyle=document.createElement('style');savedStyle.id='v50-saved-management-style';savedStyle.textContent=".v50-saved-panel{margin:14px 0;padding:15px;border:1px solid rgba(30,38,48,.12);background:#fff;border-radius:17px;display:grid;gap:10px}.v50-saved-panel[hidden]{display:none!important}.v50-saved-header,.v50-saved-item{display:flex;align-items:center;justify-content:space-between;gap:12px}.v50-saved-item{padding:9px 0;border-top:1px solid rgba(30,38,48,.08)}.v50-saved-item span{overflow-wrap:anywhere}.v50-saved-panel button,.v50-clear-saved{border:1px solid #ddd;border-radius:9px;background:#f4f4f1;color:#24252a;font-weight:800;padding:9px 12px;cursor:pointer}.v50-saved-panel button:hover,.v50-clear-saved:hover{background:#e7f4cf}.v50-clear-saved:disabled{opacity:.45;cursor:not-allowed}";document.head.appendChild(savedStyle);
 
   const rad=x=>x*Math.PI/180;function dist(a,b,c,d){const R=6371,p=rad(c-a),q=rad(d-b),z=Math.sin(p/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(q/2)**2;return 2*R*Math.asin(Math.sqrt(z));}
   async function json(url,ms=12000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal,headers:{Accept:'application/json'}});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
   async function postJson(url,body,ms=12000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{method:'POST',signal:c.signal,headers:{Accept:'application/json','content-type':'application/json'},body:JSON.stringify(body||{})});const d=await r.json().catch(()=>null);if(!r.ok)throw new Error(d?.error||('HTTP '+r.status));return d}finally{clearTimeout(t)}}
-  function geo(){return new Promise((res,rej)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy}),rej,{enableHighAccuracy:true,timeout:12000,maximumAge:180000}):rej(new Error('No geolocation')))}
+  function geo(){
+    return new Promise((res,rej)=>{
+      let timer;
+      const fail=e=>{clearTimeout(timer);rej(e)},success=p=>{clearTimeout(timer);res({lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy})};
+      // Some mobile permission prompts can outlive the browser's own GPS timeout.
+      // Manual search is never blocked indefinitely by a stalled prompt.
+      timer=setTimeout(()=>fail(new Error('Location request timed out')),13000);
+      try{if(navigator.geolocation)navigator.geolocation.getCurrentPosition(success,fail,{enableHighAccuracy:true,timeout:12000,maximumAge:180000});else fail(new Error('No geolocation'))}catch(e){fail(e)}
+    })
+  }
   async function reverse(pos){
     try{
       const d=await postJson('/api/schools/location',{lat:pos.lat,lon:pos.lon},9000);
@@ -163,8 +173,18 @@
   function markLocationBinding(country,city){
     if(!root)return;root.dataset.locationCountry=String(country||'').trim();root.dataset.locationCity=String(city||'').trim();
   }
+  const MANUAL_LOCATION='Your location could not be read. Enter country + city/area manually.';
+  function cancelLocationRequest(message=MANUAL_LOCATION){
+    if(!locationRequestPending)return;
+    locationRequestEpoch++;locationRequestPending=false;
+    const btn=$('#v50-location-btn'),loc=$('#v50-location');
+    if(btn)btn.disabled=false;
+    if(loc)loc.textContent=message;
+  }
   function invalidateLocationIfEdited(){
-    if(!currentPos||!root)return;
+    if(!root)return;
+    if(locationRequestPending)cancelLocationRequest('Using your manually entered country and city/area.');
+    if(!currentPos)return;
     const country=$('#v50-country')?.value?.trim()||'',city=$('#v50-city')?.value?.trim()||'';
     if(country!==String(root.dataset.locationCountry||'')||city!==String(root.dataset.locationCity||'')){currentPos=null;delete root.dataset.locationCountry;delete root.dataset.locationCity}
   }
@@ -189,12 +209,30 @@
     if(!compareOpen)return;
     panel.innerHTML='<strong>'+esc(t.compareTitle)+'</strong>'+(selected.length<2?'<div class="v50-state">'+esc(t.noCompare)+'</div>':'<div class="v50-compare-grid">'+selected.map(x=>'<div class="v50-compare-card"><h4 data-sch-school-name="1">'+esc(x.name)+'</h4><p><b>'+esc(levelLabel[x.level]||'Education')+'</b></p><p>'+esc(x.description||'')+'</p><p>'+esc(x.source||'')+'</p>'+(isVerified(x)?'<span class="v50-tag v50-verified">'+esc(t.verified)+'</span>':'')+metricMarkup(x)+(x.phone?'<p>'+esc(x.phone)+'</p>':'')+'</div>').join('')+'</div>');
   }
+  async function schoolPhoto(x,slot){
+    const page=/^https:\/\/en\.wikipedia\.org\/\?curid=(\d+)$/.exec(x.wiki||'')?.[1];
+    const geo=Number.isFinite(x.lat)&&Number.isFinite(x.lon);
+    if(!page&&!geo)return;
+    try{
+      const query=new URLSearchParams({action:'query',format:'json',origin:'*',prop:'pageimages',piprop:'thumbnail|name',pilicense:'free',pithumbsize:'560',...(page?{pageids:page}:{generator:'geosearch',ggscoord:x.lat+'|'+x.lon,ggsradius:'450',ggslimit:'20'})});
+      const data=await json('https://en.wikipedia.org/w/api.php?'+query,6500);
+      const key=v=>String(v).normalize('NFC').trim().toLowerCase();
+      const matches=Object.values(data.query?.pages||{}).filter(r=>page?String(r.pageid)===page:key(r.title)===key(x.name));
+      const row=matches.length===1?matches[0]:null,url=row?.thumbnail?.source;
+      if(!row?.pageimage||!url||new URL(url).origin!=='https://upload.wikimedia.org'||/logo|crest|seal|coat.of.arms|flag|map\.|\.svg$/i.test(row.pageimage))return;
+      x._photo={url,title:row.pageimage};
+    }catch{}finally{if(slot.isConnected)slot.innerHTML=photoMarkup(x)}
+  }
+  function photoMarkup(x){
+    const p=x._photo;
+    return p?'<img loading="lazy" referrerpolicy="no-referrer" style="display:block;width:100%;max-width:560px;height:auto;max-height:260px;object-fit:contain;border-radius:14px" src="'+esc(p.url)+'" alt="'+esc(x.name)+'"><a href="https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(p.title)+'" target="_blank" rel="noopener">Wikimedia Commons · photo credits and licence</a>':'<small>No verified photo available</small>';
+  }
   function reviewMarkup(x){
     const r=x?._review;if(!r)return '<div class="v50-review">Public reviews have not been loaded yet. Use <b>View reviews</b> to check current web sources for this school.</div>';
     if(r.loading)return '<div class="v50-review">Checking current public reviews and reputation…</div>';
     if(r.error)return '<div class="v50-review"><b>Review check unavailable.</b> '+esc(r.error)+'</div>';
     const findings=(r.findings||[]).slice(0,4),sources=(r.sources||[]).filter(s=>/^https?:/i.test(String(s.url||''))).slice(0,6);
-    return '<div class="v50-review"><b>Public review summary</b><div>'+esc(r.summary||'No reliable review summary was returned.')+'</div>'+(findings.length?'<ul>'+findings.map(f=>'<li><b>'+esc(f.claim||'Finding')+':</b> '+esc(f.detail||'')+'</li>').join('')+'</ul>':'')+(sources.length?'<div class="v50-review-sources">'+sources.map(s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.publisher||'Review source')+' ↗</a>').join('')+'</div>':'')+'<div style="margin-top:7px;color:#817b89">This is a web-sourced reputation check, not a SCHOLARK rating. Review quality and availability vary by school.</div></div>';
+    return '<div class="v50-review"><b>Public review excerpts</b><div>'+esc(r.summary||'No reliable review summary was returned.')+'</div>'+(findings.length?'<ul>'+findings.map(f=>'<li><b>'+esc(f.claim||'Finding')+':</b> '+esc(f.detail||'')+'</li>').join('')+'</ul>':'')+(sources.length?'<div class="v50-review-sources">'+sources.map(s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.publisher||'Review source')+' ↗</a>').join('')+'</div>':'')+'<div style="margin-top:7px;color:#817b89">This is a web-sourced reputation check, not a SCHOLARK rating. Review quality and availability vary by school.</div></div>';
   }
   function paintSavedPanel(){
     const panel=$('#v50-saved-panel');if(!panel)return;
@@ -211,7 +249,17 @@
   function paintResults(){
     const h=$('#v50-results'),items=renderedItems,opts=renderOpts;if(!h||!opts)return;
     const shown=items.slice(0,visibleLimit);
-    h.innerHTML=shown.map((x,i)=>{const d=x.distance!=null?`${x.distance.toFixed(x.distance<10?1:0)} km away`:'',id=schoolId(x),t=ui(),saved=savedIds.has(id),compared=compareIds.has(id);return`<article class="v50-row"><div><h3 data-sch-school-name="1"><span data-sch-rank="1">${i+1}. </span><span data-sch-school-name-text="1">${esc(x.name)}</span></h3><p>${esc(x.description||'Education institution')}</p><div class="v50-rank"><span class="v50-score">Match ${x.score}%</span><span class="v50-grade">${grade(x.score)}</span><span class="v50-grade">${esc(levelLabel[x.level]||'Education')}</span>${isVerified(x)?`<span class="v50-tag v50-verified">${esc(t.verified)}</span>`:''}${saved?`<span class="v50-tag v50-saved">${esc(t.saved)}</span>`:''}</div>${metricMarkup(x)}<div class="v50-tags">${d?`<span class="v50-tag near">${esc(d)}</span>`:''}<span class="v50-tag">${esc(x.source)}</span>${opts.countryWide?'<span class="v50-tag">'+esc(opts.country||'Country')+' · country-wide</span>':''}${opts.study?`<span class="v50-tag">study interest optional</span>`:''}</div></div><div class="v50-links">${x.website&&/^https?:/i.test(x.website)?`<a href="${esc(x.website)}" target="_blank" rel="noopener">Official site ↗</a>`:''}${sourceLink(x)}<button class="alt" data-v50-save="${i}">${esc(saved?t.saved:t.save)}</button><button class="alt" data-v50-compare="${i}">${esc(compared?t.remove:t.compare)}</button><button class="alt" data-v50-review="${i}">View reviews</button><a class="alt" href="${esc(verify(x,opts.study))}" target="_blank" rel="noopener">Research school ↗</a>${map(x)?`<a class="alt" href="${esc(map(x))}" target="_blank" rel="noopener">Map ↗</a>`:''}${x.wiki?`<a class="alt" href="${esc(x.wiki)}" target="_blank" rel="noopener">About ↗</a>`:''}</div>${reviewMarkup(x)}</article>`}).join('');
+    h.querySelectorAll('[data-school-photo]').forEach(el=>el._schoolObserver?.disconnect());
+    h.innerHTML=shown.map((x,i)=>{const d=x.distance!=null?`${x.distance.toFixed(x.distance<10?1:0)} km away`:'',id=schoolId(x),t=ui(),saved=savedIds.has(id),compared=compareIds.has(id);return`<article class="v50-row"><div><h3 data-sch-school-name="1"><span data-sch-rank="1">${i+1}. </span><span data-sch-school-name-text="1">${esc(x.name)}</span></h3><div data-school-photo="${i}">${photoMarkup(x)}</div><p>${esc(x.description||'Education institution')}</p><div class="v50-rank"><span class="v50-score">Match ${x.score}%</span><span class="v50-grade">${grade(x.score)}</span><span class="v50-grade">${esc(levelLabel[x.level]||'Education')}</span>${isVerified(x)?`<span class="v50-tag v50-verified">${esc(t.verified)}</span>`:''}${saved?`<span class="v50-tag v50-saved">${esc(t.saved)}</span>`:''}</div>${metricMarkup(x)}<div class="v50-tags">${d?`<span class="v50-tag near">${esc(d)}</span>`:''}<span class="v50-tag">${esc(x.source)}</span>${opts.countryWide?'<span class="v50-tag">'+esc(opts.country||'Country')+' · country-wide</span>':''}${opts.study?`<span class="v50-tag">study interest optional</span>`:''}</div></div><div class="v50-links">${x.website&&/^https?:/i.test(x.website)?`<a href="${esc(x.website)}" target="_blank" rel="noopener">Official site ↗</a>`:''}${sourceLink(x)}<button class="alt" data-v50-save="${i}">${esc(saved?t.saved:t.save)}</button><button class="alt" data-v50-compare="${i}">${esc(compared?t.remove:t.compare)}</button><button class="alt" data-v50-review="${i}">View reviews</button>${map(x)?`<a class="alt" href="${esc(map(x))}" target="_blank" rel="noopener">Map ↗</a>`:''}${x.wiki?`<a class="alt" href="${esc(x.wiki)}" target="_blank" rel="noopener">About ↗</a>`:''}</div>${reviewMarkup(x)}</article>`}).join('');
+    h.querySelectorAll('[data-school-photo]').forEach(slot=>{
+      const i=Number(slot.dataset.schoolPhoto),x=shown[i];
+      const show=()=>{if(!slot.isConnected||renderedItems[i]!==x)return;
+        if(!x._photoChecked){x._photoChecked=true;void schoolPhoto(x,slot).then(()=>{if(renderedItems[i]===x){const live=h.querySelector('[data-school-photo="'+i+'"]');if(live)live.innerHTML=photoMarkup(x)}})}
+        if(!x._review)void loadReviews(i);
+      };
+      if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();show()}},{rootMargin:'80px'});observer.observe(slot);slot._schoolObserver=observer}
+      else if(i<3)setTimeout(show,0);
+    });
     if(visibleLimit<items.length)h.insertAdjacentHTML('beforeend',`<button class="v50-more" id="v50-more">Show ${Math.min(PAGE_SIZE,items.length-visibleLimit)} more schools · ${items.length-visibleLimit} remaining</button>`);
     const cb=$('#v50-compare-btn');if(cb){cb.textContent=(ui().compare+' ('+compareIds.size+')');cb.classList.toggle('active',compareOpen)}
     comparePanel();if($('#v50-saved-panel')&&!$('#v50-saved-panel').hidden)paintSavedPanel();scheduleSchoolLocalization(true);
@@ -232,26 +280,27 @@
   async function loadReviews(index){
     const x=renderedItems[index];if(!x||x._review?.loading)return;
     if(x._review&&!x._review.error){paintResults();return}
-    x._review={loading:true};paintResults();
+    const update=()=>{if(renderedItems[index]!==x)return;const el=$('#v50-results')?.querySelector('[data-school-photo="'+index+'"]')?.closest('article')?.querySelector('.v50-review');if(el)el.outerHTML=reviewMarkup(x)};
+    x._review={loading:true};update();
     try{
       const res=await fetch('/api/schools/reviews',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:x.name,country:renderOpts?.country||'',city:renderOpts?.city||''})});
       const data=await res.json().catch(()=>({}));if(!res.ok||!data?.ok)throw new Error(data?.error||'Public review search failed');
-      const results=Array.isArray(data.results)?data.results:[];
+      const results=(Array.isArray(data.results)?data.results:[]).filter(r=>r?.snippet&&String(r.title+' '+r.snippet).toLowerCase().includes(String(x.name).trim().toLowerCase()));
       x._review={
         loading:false,
-        summary:results.length?'SCHOLARK found '+results.length+' public review/reputation sources to inspect. Review snippets are shown below; open the sources for the full context.':'No reliable public review sources were returned for this school.',
+        summary:results.length?'SCHOLAVERUM found '+results.length+' public review/reputation sources to inspect. These excerpts may include general school information.':'No reliable public review sources were returned for this school.',
         findings:results.filter(r=>r.snippet).slice(0,4).map(r=>({claim:r.title||'Public review source',detail:r.snippet})),
         sources:results.filter(r=>/^https?:/i.test(String(r.url||''))).map(r=>({title:r.title||'Review source',url:r.url,publisher:'Public web'}))
       };
     }catch(e){x._review={loading:false,error:String(e?.message||e||'Review search failed')}}
-    paintResults();
+    update();
   }
 
   function build(){
     if(root)return;root=document.createElement('div');root.id='v50-school';root.innerHTML=`<div class="v50-box"><div class="v50-head"><div><small>SCHOLARK · SCHOOLS NEAR ME</small><h2>Find the right schools around you.</h2><p>Find education worldwide, from early childhood and primary school through secondary, vocational, college and university. Country is required; city/area or your location gives the strongest nearby results.</p></div><button class="v50-x">×</button></div>
     <div class="v50-controls"><input id="v50-country" placeholder="Country you are in or going to"><input id="v50-city" placeholder="City / area (recommended)"><input id="v50-name" placeholder="School name (optional)"><select id="v50-level"><option value="all">Alle niveaus</option><optgroup label="Basisonderwijs"><option value="kindergarten">Kleuterschool / Kleuteronderwijs · Leerjaar 1–2 · 4–6 jaar</option><option value="primary">Lagere school / Basisschool · Leerjaar 3–8 · 6–12 jaar</option></optgroup><optgroup label="Voortgezet Onderwijs Junioren (VOJ)"><option value="mulo">MULO · 12–16 jaar</option><option value="lbo">LBO · 12–16 jaar</option></optgroup><optgroup label="Voortgezet Onderwijs Senioren (VOS)"><option value="havo">HAVO · 16–18 jaar</option><option value="vwo">VWO · 16–19 jaar</option><option value="mbo">MBO · NATIN, IMEAO, Kweekschool · 16–20+ jaar</option></optgroup><optgroup label="Hoger Onderwijs"><option value="hbo">HBO · 18/19+ jaar</option><option value="wo">WO / Universiteit · AdeKUS · 19+ jaar</option></optgroup></select><input id="v50-study" placeholder="Study / field (optional)"></div>
     <div class="v50-controls2"><select id="v50-radius"><option value="auto" selected>Auto nearby · 25 → 50 → 100 → 150 → 250 km</option><option value="25">Within 25 km</option><option value="50">Within 50 km</option><option value="100">Within 100 km</option><option value="150">Within 150 km</option><option value="250">Within 250 km</option></select><select id="v50-type"><option value="all">All school types</option><option value="public">Public</option><option value="private">Private</option><option value="special">Special / religious</option><option value="international">International</option></select><select id="v50-sort"><option value="best" selected>Best match first</option><option value="distance">Nearest first</option><option value="name">Name A–Z</option></select><label class="secondary" style="display:flex;align-items:center;justify-content:center;gap:7px"><input type="checkbox" id="v50-verified"> Verified only</label><label class="secondary" style="display:flex;align-items:center;justify-content:center;gap:7px"><input type="checkbox" id="v50-crossborder"> Include nearby countries</label><button class="secondary" id="v50-location-btn">Use my current location</button><button class="v50-search" id="v50-go">Search with <span>SCHOLARK</span></button></div>
-    <div class="v50-location" id="v50-location">Enter the country you are in or travelling to. Add a city/area for much better nearby results, or use your real location.</div>
+    <div class="v50-location" id="v50-location" role="status" aria-live="polite">Enter the country you are in or travelling to. Add a city/area for much better nearby results, or use your real location.</div>
     <div class="v50-info">The SCHOLARK <b>match score measures fit with your search criteria — it is not a school-quality grade or academic ranking</b>. Exact level, location, verified source coverage and optional study relevance influence the score. Country-only searches use a country-wide discovery pass; city/area or current-location searches start at 25 km and expand only when needed, up to 250 km. Nearby searches stay inside the selected country unless you explicitly enable “Include nearby countries”. Where reliable performance data exists, SCHOLARK shows that separately as a factual metric.</div><div class="v50-toolbar"><strong id="v50-count">Ready to search</strong><div class="v50-toolbar-actions"><button id="v50-compare-btn">Compare (0)</button><button id="v50-saved-btn">Saved schools</button><button type="button" id="v50-clear-saved-btn" class="v50-clear-saved">Remove all saved</button></div></div><div class="v50-saved-panel" id="v50-saved-panel" hidden></div><div class="v50-compare-panel" id="v50-compare-panel"></div><div class="v50-results" id="v50-results"></div></div>`;
     document.body.appendChild(root);$('#v50-go').onclick=search;$('#v50-location-btn').onclick=useLocation;$('.v50-x',root).onclick=close;$('#v50-level').addEventListener('change',syncStudyField);
     $('#v50-country').addEventListener('change',e=>{invalidateLocationIfEdited();syncCountryContext(e.target.value,'schools-country')});
@@ -275,12 +324,34 @@
   }
 
   async function useLocation(){
-    const loc=$('#v50-location'),btn=$('#v50-location-btn');btn.disabled=true;loc.textContent='Requesting your current location…';
-    try{currentPos=await geo();const r=await reverse(currentPos);const a=r.address||{},country=a.country||'',city=a.city||a.town||a.village||a.suburb||'';currentPos.countryCode=String(a.country_code||'').toUpperCase();currentPos.country=country;$('#v50-country').value=country;$('#v50-city').value=city;markLocationBinding(country,city);syncCountryContext(country,'schools-location',currentPos.countryCode);loc.textContent=`Current location ready · accuracy about ${Math.round(currentPos.accuracy||0)} m · ${r.display_name||''}`;scheduleSchoolLocalization(false)}
-    catch{currentPos=null;loc.textContent='Your location could not be read. Enter country + city/area manually.'}finally{btn.disabled=false}
+    const loc=$('#v50-location'),btn=$('#v50-location-btn');
+    if(!loc||!btn||locationRequestPending)return;
+    const epoch=++locationRequestEpoch;
+    locationRequestPending=true;btn.disabled=true;loc.textContent='Requesting your current location…';
+    const isCurrent=()=>epoch===locationRequestEpoch&&root?.classList.contains('open')&&String(location.hash||'').toLowerCase()==='#schools';
+    try{
+      const pos=await geo();if(!isCurrent())return;
+      const r=await reverse(pos);if(!isCurrent())return;
+      const a=r.address||{},country=a.country||'',city=a.city||a.town||a.village||a.suburb||'';
+      if(!country)throw new Error('Could not resolve country from location');
+      currentPos={...pos,countryCode:String(a.country_code||'').toUpperCase(),country};
+      $('#v50-country').value=country;$('#v50-city').value=city;markLocationBinding(country,city);
+      syncCountryContext(country,'schools-location',currentPos.countryCode);
+      loc.textContent=`Current location ready · accuracy about ${Math.round(currentPos.accuracy||0)} m · ${r.display_name||''}`;
+      scheduleSchoolLocalization(false)
+    }catch{
+      if(isCurrent()){
+        currentPos=null;delete root.dataset.locationCountry;delete root.dataset.locationCity;
+        loc.textContent=MANUAL_LOCATION;scheduleSchoolLocalization(false)
+      }
+    }finally{
+      if(epoch===locationRequestEpoch){locationRequestPending=false;btn.disabled=false}
+    }
   }
 
   async function search(){
+    // Explicit manual search takes precedence over a pending GPS lookup.
+    if(locationRequestPending)cancelLocationRequest('Using your manually entered country and city/area.');
     const country=$('#v50-country').value.trim(),city=$('#v50-city').value.trim(),nameQuery=$('#v50-name')?.value.trim()||'',level=$('#v50-level').value,study=STUDY_FIELD_LEVELS.has($('#v50-level').value)?$('#v50-study').value.trim():'',radiusChoice=$('#v50-radius').value,autoRadius=radiusChoice==='auto',radius=autoRadius?25:Math.min(250,Math.max(25,+radiusChoice||25)),includeNearbyCountries=!!$('#v50-crossborder')?.checked,type=$('#v50-type')?.value||'all',verifiedOnly=!!$('#v50-verified')?.checked,sort=$('#v50-sort').value||'best',h=$('#v50-results'),loc=$('#v50-location');
     if(!country){h.innerHTML='<div class="v50-state err">Tell SCHOLARK which country you are in or going to first.</div>';return $('#v50-country').focus()}
     const epoch=++searchEpoch;try{searchController?.abort()}catch{}searchController=new AbortController();
@@ -323,8 +394,8 @@
     }
   }
 
-  function open(){build();paintSavedPanel();root.classList.add('open');root.scrollTop=0;window.__SCHOLARK_COUNTRY__?.apply?.();syncStudyField();scheduleSchoolLocalization(true);history.replaceState(null,'',location.pathname+location.search+'#schools');requestAnimationFrame(()=>$('#v50-country')?.focus())}
-  function close(){root?.classList.remove('open')}
+  function open(){build();paintSavedPanel();root.classList.add('open');root.scrollTop=0;window.__SCHOLARK_COUNTRY__?.apply?.();syncStudyField();scheduleSchoolLocalization(true);history.replaceState(null,'',location.pathname+location.search+'#schools');if(!window.matchMedia?.('(pointer: coarse)').matches)requestAnimationFrame(()=>{if(root?.classList.contains('open')&&String(location.hash||'').toLowerCase()==='#schools')$('#v50-country')?.focus({preventScroll:true})})}
+  function close(){cancelLocationRequest();root?.classList.remove('open')}
   function selection(){return {country:$('#v50-country')?.value?.trim()||'',city:$('#v50-city')?.value?.trim()||'',name:$('#v50-name')?.value?.trim()||'',level:$('#v50-level')?.value||'all',study:$('#v50-study')?.value?.trim()||'',results:renderedItems.slice(0,25).map(x=>({name:x.name,description:x.description||'',level:x.level||'',score:x.score||0,website:x.website||''})),compared:renderedItems.filter(x=>compareIds.has(schoolId(x))).slice(0,4).map(x=>({name:x.name,description:x.description||'',level:x.level||'',score:x.score||0,website:x.website||''}))}}
   window.__SCHOLARK_V50_SCHOOLS__={open,close,build,search,useLocation,syncStudyField,selection,studyFieldLevels:[...STUDY_FIELD_LEVELS],version:'20261001-r203',global:true};
   build();

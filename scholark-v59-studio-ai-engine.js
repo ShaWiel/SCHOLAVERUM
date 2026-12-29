@@ -71,7 +71,7 @@
     return ({webpage:'webpage',social:'social',graphic:'graphic'}[m]||'document');
   }
   async function askEngine(m){
-    const r=await fetch('/api/studio/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload(m))});
+    const r=await fetch('/api/studio/generate',{method:'POST',headers:(await window.__SCHOLARK_V72_CLOUD__?.aiHeaders?.())||{'content-type':'application/json'},body:JSON.stringify(payload(m))});
     const data=await r.json().catch(()=>({}));
     if(!r.ok||!data?.ok||!data?.artifact){const e=new Error(data?.error||'Studio AI engine unavailable');e.code=data?.code;e.status=r.status;throw e}
     return data;
@@ -171,7 +171,7 @@
       const ai=await askEngine(m);
       await window.__SCHOLARK_CREDITS__?.consume?.(feature,{mode:m,tier:ai.tier||'',provider:ai.provider||'',model:ai.model||''});
       if(m==='presentation')openPresentation(ai);else openArtifact(m,ai);
-      if(status)status.textContent='Finished output generated · '+(ai.tier||'routed')+' tier · '+(ai.model||ai.provider||'AI')+'.';
+      if(status)status.textContent='Your project is ready.';
       loader.classList.remove('open','error');
     }catch(err){
       console.error('[SCHOLARK Studio AI]',err);

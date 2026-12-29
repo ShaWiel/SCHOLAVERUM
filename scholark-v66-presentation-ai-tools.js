@@ -50,7 +50,7 @@
     try{
       const neighbors=d.slides.slice(Math.max(0,index()-2),Math.min(d.slides.length,index()+3)).map((x,i)=>clean(x.title)).join(' → ');
       const prompt='EDIT REQUEST: '+instruction+'\nCURRENT SLIDE JSON: '+JSON.stringify({title:s.title,subtitle:s.subtitle,layout:s.layout,items:s.items,speakerNotes:s.speakerNotes,visualType:s.visualType,visualBrief:s.visualBrief,sourceRefs:s.sourceRefs})+'\nDECK CONTEXT: '+d.name+' | Nearby slide flow: '+neighbors+'\nReturn the finished replacement slide only.';
-      const r=await fetch('/api/studio/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode:'presentation_slide_edit',prompt,count:1,settings:{strict:true,visuals:true,autopolish:true}})});
+      const r=await fetch('/api/studio/generate',{method:'POST',headers:(await window.__SCHOLARK_V72_CLOUD__?.aiHeaders?.())||{'content-type':'application/json'},body:JSON.stringify({mode:'presentation_slide_edit',prompt,count:1,settings:{strict:true,visuals:true,autopolish:true}})});
       const data=await r.json().catch(()=>({}));if(!r.ok||!data?.ok||!data?.artifact?.sections?.[0])throw new Error(data?.error||'Slide AI edit failed');
       const next=sectionToSlide(data.artifact.sections[0],s);
       if(/visual|image|photo|illustration|picture|background/i.test(instruction)&&s.mediaKey){next.mediaKey='';next.mediaPrompt='';next.mediaModel=''}
@@ -67,7 +67,7 @@
     if(!quiet){busy(true);setState('Generating a real visual for this slide…')}
     try{
       const prompt=imagePrompt(d,s);
-      const r=await fetch('/api/studio/image',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,width:1280,height:720})});
+      const r=await fetch('/api/studio/image',{method:'POST',headers:(await window.__SCHOLARK_V72_CLOUD__?.aiHeaders?.())||{'content-type':'application/json'},body:JSON.stringify({prompt,width:1280,height:720})});
       if(!r.ok){let e={};try{e=await r.json()}catch{}throw new Error(e?.error||('Image generation failed ('+r.status+')'))}
       const blob=await r.blob(),model=r.headers.get('x-scholark-image-model')||'image-ai',seed=r.headers.get('x-scholark-image-seed')||'';
       const key='deck:'+d.id+':slide:'+s.id+':'+Date.now();await putAsset(key,blob,{model,seed,prompt,type:blob.type});

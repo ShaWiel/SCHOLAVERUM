@@ -197,7 +197,7 @@
     };
   }
 
-  const AI_FEATURES=Object.freeze({tutor:'tutor_message',general_ai:'general_ai',flashcards:'quiz',exam:'quiz',curriculum:'curriculum',study_ahead:'study_ahead',language_learning:'language_lesson'});
+  const AI_FEATURES=Object.freeze({tutor:'tutor_message',general_ai:'general_ai',flashcards:'quiz',exam:'quiz',curriculum:'curriculum',study_ahead:'study_ahead',language_learning:'language_lesson',language_conversation:'tutor_message'});
   async function aiSession(force=false){
     if(window.__SCHOLARK_TEST_MODE__)return null;
     const cloud=window.__SCHOLARK_V72_CLOUD__;
@@ -228,6 +228,7 @@
     const code=localStorage.getItem('scholark_ui_language')||document.documentElement.lang||'en';
     const body={
       mode:m,
+      educationTrack:localStorage.getItem("scholark_education_track")||"",
       level:localStorage.getItem('scholark_learning_level')||'student',
       language:window.__SCHOLARK_I18N__?.languageName?.(code)||code||'English',
       ...payload

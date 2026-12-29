@@ -111,6 +111,7 @@
   document.head.appendChild(style);
 
   let side,main,home,toggle,sidebarActions,nativeHost=null,nativeTimer=null;
+  let schoolMountGeneration=0,schoolMountPending=false;
   const state={active:'dashboard'};
   let workspaceEntryEpoch=0,homeTransitionEpoch=0,workspaceEntryTimer=0,workspaceEntryFailsafe=0,workspaceEntryFinishing=0;
   const DASHBOARD_SOURCE={
@@ -185,7 +186,7 @@
     <section class="v284-overview" aria-label="Your learning at a glance"><article class="v284-continue"><div class="v284-section-label"><h2>Pick up where you left off</h2><button type="button" data-v284-open="project"><span>View projects</span> <span aria-hidden="true">↗</span></button></div><div id="v284-recent"></div></article><article class="v285-paths"><span class="v285-index">03</span><h2>Find your direction</h2><p>Get ready for your next chapter.</p><div><button type="button" data-v284-open="schools"><span>Schools Near Me</span><span aria-hidden="true">↗</span></button><button type="button" data-v284-open="study"><span>Study Ahead</span><span aria-hidden="true">↗</span></button></div></article></section>
     <section class="v285-personalize" aria-label="Make this space your own">
     <details class="v284-setup"><summary><span>✧ <span>Make this space your own</span></span><span>Quick setup ⌄</span></summary></details>
-    <details class="v284-level-picker"><summary><span>◎ <span>Your learning level</span></span><span class="v284-current-level"></span></summary><div class="v51-level-top"><div class="v51-level-label">CHOOSE HOW SCHOLAVERUM SHOULD WORK & TEACH</div></div><div class="v51-levels"></div></details>
+    <details class="v284-level-picker"><summary><span>◎ <span>Your learning level</span></span><span class="v284-current-level"></span></summary><div class="v51-level-top"><div class="v51-level-label">Choose your current education level</div></div><div class="v51-levels"></div></details>
     </section>
     <section class="v284-library" aria-labelledby="v284-tools-title"><div class="v284-section-label"><div><span class="v285-eyebrow">YOUR WORKSPACE</span><h2 id="v284-tools-title">A tool for every next step</h2></div><label class="v285-search"><span aria-hidden="true">⌕</span><span class="v284-sr">Find a tool</span><input type="search" id="v285-tool-search" placeholder="Find a tool" autocomplete="off" aria-controls="v285-tool-grid"></label></div><div class="v51-grid" id="v285-tool-grid">${DASHBOARD_TOOLS.map(([id,ic,title,desc])=>card(id,ic,id==='tutor'?tutorDisplayName():title,desc)).join('')}</div><p class="v285-no-tools" role="status" hidden>No matching tools</p></section>
     <footer class="v284-footer"><span>SCHOLAVERUM</span><span>Learn. Create. Grow.</span></footer>
@@ -220,7 +221,7 @@
     const form=$('#v284-compose',desk),prompt=$('#v284-prompt',desk);
     form?.addEventListener('submit',async e=>{e.preventDefault();const value=prompt.value.trim();if(!value){prompt.focus();return}if(form.getAttribute('aria-busy')==='true')return;const target=dashboardMode,epoch=++dashboardSubmitEpoch,submit=$('[type="submit"]',form),status=$('.v285-compose-status',form);form.setAttribute('aria-busy','true');if(submit)submit.disabled=true;if(status)status.hidden=true;try{await window.__SCHOLARK_RUNTIME__?.ensure?.('dashboard');if(epoch!==dashboardSubmitEpoch||!form.isConnected||route()!=='#dashboard')return;const api=window.__SCHOLARK_V114_ORCHESTRATOR__;if(!api?.handoff)throw new Error('Workspace handoff unavailable');await api.handoff(target,{prompt:value})}catch{if(form.isConnected&&epoch===dashboardSubmitEpoch&&status){status.textContent='Your question is saved here. Please try again.';status.hidden=false;window.__SCHOLARK_I18N__?.apply?.(status)}}finally{if(form.isConnected){form.removeAttribute('aria-busy');if(submit)submit.disabled=false}}});
     $('#v285-tool-search',desk)?.addEventListener('input',()=>filterDashboardTools(desk));
-    prompt?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}});
+    prompt?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229&&!e.repeat&&(!window.matchMedia?.('(pointer: coarse)').matches||e.ctrlKey||e.metaKey)){e.preventDefault();form.requestSubmit()}});
     desk.querySelectorAll('.v51-card[data-v51-tool]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();openTool(b.dataset.v51Tool)}));
     paintDashboardData();
   }
@@ -502,7 +503,18 @@
   let levelRenderHost=null,levelRenderKey='';
   function renderLevels(){
     if(!side)return;const host=$('.v51-levels',main);if(!host)return;
+    const picker=host.closest('details');
+    if(picker){
+      picker.onkeydown=e=>{if(e.key==='Escape'){picker.open=false;picker.querySelector('summary').focus()}};
+      picker.ontoggle=()=>{if(picker.open)host.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})};
+    }
     const rows=dashboardLevels(),selected=levelId(),country=workspaceCountry(),suriname=country==='suriname',lang=localStorage.getItem('scholark_ui_language')||'en';
+    const stage=SURINAME_AI_LEVEL[selected]||selected;
+    document.documentElement.dataset.education=stage;
+    const desk=host.closest('[data-workspace-layout]')||main;
+    const starter=$('.v284-starters [data-v284-open="tutor"] span',desk);
+    const label=({young:'Learn with a story',primary:'Learn with an example',secondary:'Practise a school topic',student:'Prepare for an exam',adult:'Explore a research question'})[stage];
+    if(starter&&label&&starter.textContent!==label&&lang==='en')starter.textContent=label;
     host.classList.toggle('v51-levels-suriname',suriname);host.classList.toggle('v51-levels-global',!suriname);host.dataset.v51CountryPalette='1';
     host.setAttribute('aria-label',suriname?'Suriname education levels. Scroll horizontally for more levels.':'Country-specific education levels for '+(window.__SCHOLARK_COUNTRY__?.displayName?.(window.__SCHOLARK_COUNTRY__?.current?.())||country)+'.');
     const groups=suriname?SURINAME_GROUPS:UNIVERSAL_GROUPS;
@@ -516,7 +528,7 @@
     if(levelRenderHost===host&&levelRenderKey===key&&host.children.length){wireLevelScroll();return}
     const left=host.scrollLeft;
     host.innerHTML=html;levelRenderHost=host;levelRenderKey=key;
-    qsa('[data-level]',host).forEach(b=>b.onclick=()=>setLevel(b.dataset.level));
+    qsa('[data-level]',host).forEach(b=>b.onclick=()=>{setLevel(b.dataset.level);if(picker){picker.open=false;picker.querySelector('summary').focus({preventScroll:true})}});
     wireLevelScroll();
     requestAnimationFrame(()=>{if(host.isConnected)host.scrollLeft=Math.min(left,Math.max(0,host.scrollWidth-host.clientWidth))});
   }
@@ -527,7 +539,7 @@
     history.replaceState(null,'',location.pathname+location.search+next);
     if(from!==next)window.dispatchEvent(new CustomEvent('scholark-workspace-change',{detail:{from:from.replace(/^#/,'')||'home',to:id,source:'v51'}}));
   }
-  function clearModes(){document.body.classList.remove('v51-native','v51-studio','v51-pro','v51-schools','v51-study','v51-book','v41-studio-open');if(nativeHost){nativeHost.classList.remove('v51-native-host');nativeHost=null}clearTimeout(nativeTimer);nativeTimer=null;$('#v41-studio-workspace')?.setAttribute('hidden','');$('#sv24-overlay')?.classList.remove('open');$('#v50-school')?.classList.remove('open');$('#v25-study')?.classList.remove('open');$('#v25-book')?.classList.remove('open');$('#v58-suite')?.classList.remove('open');$('#v57-deck')?.classList.remove('open');$('#v57-present')?.classList.remove('open');if(main){main.style.removeProperty('display');qsa('.v51-page',main).forEach(p=>p.style.removeProperty('display'))}}
+  function clearModes(){schoolMountGeneration++;schoolMountPending=false;document.body.classList.remove('v51-native','v51-studio','v51-pro','v51-schools','v51-study','v51-book','v41-studio-open');if(nativeHost){nativeHost.classList.remove('v51-native-host');nativeHost=null}clearTimeout(nativeTimer);nativeTimer=null;$('#v41-studio-workspace')?.setAttribute('hidden','');$('#sv24-overlay')?.classList.remove('open');window.__SCHOLARK_V50_SCHOOLS__?.close?.();$('#v50-school')?.classList.remove('open');$('#v25-study')?.classList.remove('open');$('#v25-book')?.classList.remove('open');$('#v58-suite')?.classList.remove('open');$('#v57-deck')?.classList.remove('open');$('#v57-present')?.classList.remove('open');if(main){main.style.removeProperty('display');qsa('.v51-page',main).forEach(p=>p.style.removeProperty('display'))}}
   function applyLanguageRoot(el){
     const i18n=window.__SCHOLARK_I18N__;if(!el||!i18n?.apply)return;
     // #v51-main and #v51-fallback are reused between tools. Caching by root
@@ -634,24 +646,27 @@
       // cleanup. A missing v51-schools class is NOT a reason to discard the
       // still-current route: recover it before mounting the one school surface.
       let settled=false;
+      const generation=schoolMountGeneration;
+      schoolMountPending=true;
+      const currentSchoolRoute=()=>route()==='#schools'&&generation===schoolMountGeneration;
       const mountSchools=()=>{
-        if(route()!=='#schools'||settled)return settled;
+        if(!currentSchoolRoute()||settled)return settled;
         const api=window.__SCHOLARK_V50_SCHOOLS__;
         if(!api?.open)return false;
         document.body.classList.add('v51-workspace','v51-pro','v51-schools');
         try{api.open()}catch(e){console.warn('[SCHOLAVERUM] School surface recovery:',e?.message||e);return false}
         const school=$('#v50-school');
         settled=!!school?.classList.contains('open');
-        if(settled){window.__SCHOLARK_I18N__?.apply?.(school);syncWorkspaceLanguage(school)}
+        if(settled){schoolMountPending=false;window.__SCHOLARK_I18N__?.apply?.(school);syncWorkspaceLanguage(school)}
         return settled;
       };
       if(mountSchools())return;
       window.__SCHOLARK_RUNTIME__?.ensure?.('schools')?.then(()=>mountSchools()).catch(e=>{
-        if(route()==='#schools')console.warn('[SCHOLAVERUM] School module still loading:',e?.message||e);
+        if(currentSchoolRoute())console.warn('[SCHOLAVERUM] School module still loading:',e?.message||e);
       });
       [100,300,750,1500,3000,6000,9000].forEach((ms,index)=>setTimeout(()=>{
-        if(settled||route()!=='#schools')return;
-        if(!mountSchools()&&index===6)showFallback('schools');
+        if(settled||!currentSchoolRoute())return;
+        if(!mountSchools()&&index===6){schoolMountPending=false;showFallback('schools')}
       },ms));
       return;
     }
@@ -790,6 +805,21 @@
     setTimeout(()=>{if(homeEpoch!==homeTransitionEpoch||workspaceRoute())return;window.__SCHOLARK_V55_TOPBAR__?.ensureLanguageSelector?.()},320)
   }
 
+  function repairSchoolHashRoute(id){
+    // Browser history/direct links bypass the sidebar's click handler. Bring
+    // the school surface into the current route once, without remounting it
+    // during subsequent route cleanup or losing input on keyboard resize.
+    if(id==='schools'){
+      if(!schoolMountPending&&!(document.body.classList.contains('v51-schools')&&$('#v50-school.open')))openPro('schools');
+      return true;
+    }
+    if(schoolMountPending||document.body.classList.contains('v51-schools')){
+      openTool(id);
+      return true;
+    }
+    return false;
+  }
+
   function cleanConflicts(){
     build();sanitizeWorkspace('route-cleanup');$('#v49-sidebar-toggle')?.setAttribute('hidden','');$('#v48-sidebar')?.setAttribute('hidden','');$('#v48-dashboard')?.setAttribute('hidden','');$('#v48-return-home')?.setAttribute('hidden','');qsa('#v41-studio-workspace .v41-mode[data-mode="book"],#v29-home-layer .v29-type[data-mode="book"],#v29-home-layer .v29-tab[data-mode="book"]').forEach(x=>x.remove());
     const active=workspaceRoute();const entryEpoch=active?beginWorkspaceEntry('route-cleanup'):0;document.body.classList.toggle('v51-workspace',active);document.documentElement.classList.toggle('v51-workspace-root',active);if(!active){
@@ -805,27 +835,67 @@
     }
     document.body.classList.remove('v55-public-home','v81-home');document.documentElement.classList.remove('v55-public-home');
     if(entryEpoch)scheduleWorkspaceEntryFinish(entryEpoch);
-    forceQuality();const h=route();let id='dashboard';if(h.includes('studio')||h.includes('presentation')||h.includes('webpage')||h.includes('document')||h.includes('report')||h.includes('graphic')||h.includes('social'))id='studio';else if(h.includes('schools'))id='schools';else if(h.includes('study'))id='study';else if(h.includes('book'))id='book';else if(h.startsWith('#connect'))id='connect';else if(h==='#ai'||h.startsWith('#ai?'))id='ai';else if(h.includes('tutor'))id='tutor';else if(h.includes('education'))id='education';else if(h.includes('language'))id='language';else if(h.includes('planner'))id='planner';else if(h.includes('focus'))id='focus';else if(h.includes('flashcards'))id='flashcards';else if(h.includes('assignments'))id='assignments';else if(h.includes('reminders'))id='reminders';else if(h.includes('progress'))id='progress';else if(h.includes('goal'))id='goal';else if(h.includes('project'))id='project';state.active=id;syncNav(id);if(INACTIVE.has(id)){showComingSoon(id);return}if(id==='project'){setCollapsed(false,true);showPage('fallback');setTimeout(()=>{if(route()==='#project'){window.__SCHOLARK_V64_PROJECTS__?.open?.();syncWorkspaceLanguage($('#v51-fallback'))}},0)}else if(id==='connect'){setCollapsed(false,true);showPage('fallback');window.__SCHOLARK_RUNTIME__?.ensure?.('connect')?.then(()=>{if(route().startsWith('#connect'))window.__SCHOLARK_CONNECT__?.open?.()}).catch(()=>{})}else if(id==='dashboard'&&!document.body.classList.contains('v51-native')&&!document.body.classList.contains('v51-studio')&&!document.body.classList.contains('v51-pro'))showPage('dashboard');refreshLogo()
+    forceQuality();const h=route();let id='dashboard';if(h.includes('studio')||h.includes('presentation')||h.includes('webpage')||h.includes('document')||h.includes('report')||h.includes('graphic')||h.includes('social'))id='studio';else if(h.includes('schools'))id='schools';else if(h.includes('study'))id='study';else if(h.includes('book'))id='book';else if(h.startsWith('#connect'))id='connect';else if(h==='#ai'||h.startsWith('#ai?'))id='ai';else if(h.includes('tutor'))id='tutor';else if(h.includes('education'))id='education';else if(h.includes('language'))id='language';else if(h.includes('planner'))id='planner';else if(h.includes('focus'))id='focus';else if(h.includes('flashcards'))id='flashcards';else if(h.includes('assignments'))id='assignments';else if(h.includes('reminders'))id='reminders';else if(h.includes('progress'))id='progress';else if(h.includes('goal'))id='goal';else if(h.includes('project'))id='project';else if(h.includes('files'))id='files';state.active=id;syncNav(id);if(repairSchoolHashRoute(id)){refreshLogo();return}if(INACTIVE.has(id)){showComingSoon(id);return}if(id==='project'){setCollapsed(false,true);showPage('fallback');setTimeout(()=>{if(route()==='#project'){window.__SCHOLARK_V64_PROJECTS__?.open?.();syncWorkspaceLanguage($('#v51-fallback'))}},0)}else if(id==='connect'){setCollapsed(false,true);showPage('fallback');window.__SCHOLARK_RUNTIME__?.ensure?.('connect')?.then(()=>{if(route().startsWith('#connect'))window.__SCHOLARK_CONNECT__?.open?.()}).catch(()=>{})}else if(id==='dashboard'&&!document.body.classList.contains('v51-native')&&!document.body.classList.contains('v51-studio')&&!document.body.classList.contains('v51-pro'))showPage('dashboard');refreshLogo()
   }
 
   addEventListener('hashchange',()=>{if(workspaceRoute())ensureSidebarActions('hashchange');setTimeout(cleanConflicts,40);setTimeout(()=>{refreshLogo();if(workspaceRoute())forceQuality()},220)});
   addEventListener('popstate',()=>{if(workspaceRoute())ensureSidebarActions('popstate');setTimeout(cleanConflicts,40)});
-  let viewportRepairTimer=0,viewportRepairRaf=0;
-  function scheduleViewportRepair(){
+  let viewportRepairTimer=0,viewportRepairRaf=0,viewportPaintRaf=0,viewportRevealTimer=0;
+  let lastLayoutWidth=window.innerWidth,lastLayoutHeight=window.innerHeight;
+  const editableInWorkspace=()=>{
+    const el=document.activeElement;
+    return el?.matches?.('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=file]):not([type=range]):not([type=submit]),[contenteditable=true]')&&el.closest('#v51-main,#v50-school')?el:null;
+  };
+  function paintKeyboardViewport(){
+    viewportPaintRaf=0;
+    const root=document.documentElement,v=window.visualViewport,editable=editableInWorkspace();
+    // Pin the visible surface to the keyboard viewport only when editing at
+    // normal zoom. Pinch zoom and browser chrome movement are not keyboard input.
+    const keyboard=workspaceRoute()&&!!editable&&!!v&&Math.abs((v.scale||1)-1)<.05&&
+      window.matchMedia?.('(pointer: coarse)').matches&&Math.max(window.innerHeight,root.clientHeight)-v.height>100;
+    if(!keyboard){
+      delete root.dataset.scholaverumKeyboard;root.style.removeProperty('--scholaverum-visible-height');root.style.removeProperty('--scholaverum-visible-top');
+      clearTimeout(viewportRevealTimer);return;
+    }
+    root.dataset.scholaverumKeyboard='open';
+    root.style.setProperty('--scholaverum-visible-height',Math.round(v.height)+'px');
+    root.style.setProperty('--scholaverum-visible-top',Math.max(0,Math.round(v.offsetTop||0))+'px');
+    clearTimeout(viewportRevealTimer);
+    viewportRevealTimer=setTimeout(()=>{
+      if(document.activeElement!==editable||!editable.isConnected||root.dataset.scholaverumKeyboard!=='open')return;
+      const rect=editable.getBoundingClientRect(),top=v.offsetTop||0,bottom=top+v.height;
+      if(rect.bottom>bottom-12||rect.top<top)editable.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+    },140);
+  }
+  function scheduleKeyboardViewport(){if(!viewportPaintRaf)viewportPaintRaf=requestAnimationFrame(paintKeyboardViewport)}
+  function scheduleViewportRepair(force=false){
+    scheduleKeyboardViewport();
+    const w=window.innerWidth,h=window.innerHeight,widthChanged=Math.abs(w-lastLayoutWidth)>2,heightChanged=Math.abs(h-lastLayoutHeight)>2;
+    lastLayoutWidth=w;lastLayoutHeight=h;
+    // Do not rebuild or run quality setters for every virtual-keyboard frame,
+    // or on a pinch-zoom-only VisualViewport resize.
+    if(force!==true&&(!widthChanged&&(!heightChanged||editableInWorkspace())))return;
     clearTimeout(viewportRepairTimer);
     viewportRepairTimer=setTimeout(()=>{
       cancelAnimationFrame(viewportRepairRaf);
       viewportRepairRaf=requestAnimationFrame(()=>{
+        if(!workspaceRoute())return;
         sanitizeWorkspace('viewport');
         syncLevelScrollControls();
-        if(workspaceRoute())forceQuality();
+        forceQuality();
         window.__SCHOLARK_FOUNDATION__?.repairDuplicates?.();
       });
     },180);
   }
-  addEventListener('resize',scheduleViewportRepair,{passive:true});
-  addEventListener('orientationchange',()=>{clearTimeout(viewportRepairTimer);viewportRepairTimer=setTimeout(scheduleViewportRepair,220)},{passive:true});
-  window.visualViewport?.addEventListener?.('resize',scheduleViewportRepair,{passive:true});
+  addEventListener('resize',()=>scheduleViewportRepair(),{passive:true});
+  addEventListener('orientationchange',()=>scheduleViewportRepair(true),{passive:true});
+  window.visualViewport?.addEventListener?.('resize',scheduleKeyboardViewport,{passive:true});
+  window.visualViewport?.addEventListener?.('scroll',scheduleKeyboardViewport,{passive:true});
+  document.addEventListener('focusin',scheduleKeyboardViewport);
+  document.addEventListener('focusout',scheduleKeyboardViewport);
+  addEventListener('scholark-workspace-change',scheduleKeyboardViewport);
+  addEventListener('hashchange',scheduleKeyboardViewport);
+  addEventListener('pageshow',()=>scheduleViewportRepair(true));
   let workspaceLanguageTimer=0;
   const scheduleWorkspaceLanguageRefresh=(delay=80)=>{clearTimeout(workspaceLanguageTimer);const run=()=>{if(!workspaceRoute())return;if(document.documentElement.classList.contains('scholark-language-switching')){workspaceLanguageTimer=setTimeout(run,120);return}ensureSidebarActions('language-refresh');renderLevels();syncWorkspaceLanguage(null,true);window.__SCHOLARK_COUNTRY__?.apply?.()};workspaceLanguageTimer=setTimeout(run,delay)};
   addEventListener('scholark-language-applied',()=>scheduleWorkspaceLanguageRefresh(90));
@@ -847,6 +917,6 @@
   if(document.body)sidebarActionsObserver.observe(document.body,{childList:true,subtree:true});
   else addEventListener('DOMContentLoaded',()=>sidebarActionsObserver.observe(document.body,{childList:true,subtree:true}),{once:true});
 
-  setTimeout(()=>{build();cleanConflicts();if(workspaceRoute())openTool((route().replace('#','').split('-')[0]||'dashboard'))},80);
+  setTimeout(()=>{build();cleanConflicts();if(workspaceRoute()&&!(route()==='#schools'&&(schoolMountPending||(document.body.classList.contains('v51-schools')&&$('#v50-school.open')))))openTool((route().replace('#','').split('-')[0]||'dashboard'))},80);
   window.__SCHOLARK_WORKSPACE__={openTool,clearModes,setCollapsed,syncLanguage:syncWorkspaceLanguage,goHome,ensureSidebarActions:reason=>ensureSidebarActions(reason||'external'),sanitize:reason=>sanitizeWorkspace(reason||'external'),prepareEntry:reason=>beginWorkspaceEntry(reason||'external'),finishEntry:finishWorkspaceEntry,entryState:()=>({epoch:workspaceEntryEpoch,homeEpoch:homeTransitionEpoch,busy:workspaceEntryBusy(),route:route(),bodyWorkspace:document.body.classList.contains('v51-workspace'),bodyPublic:document.body.classList.contains('v55-public-home'),htmlPublic:document.documentElement.classList.contains('v55-public-home')}),getActive:()=>state.active};
 })();

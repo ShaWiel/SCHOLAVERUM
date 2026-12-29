@@ -47,7 +47,7 @@ for(const c of cases){
   try{
     const r=await fetch(new URL('/api/learning/generate',base),{method:'POST',redirect:'error',signal:AbortSignal.timeout(200000),headers:{authorization:'Bearer '+token,'content-type':'application/json','x-scholark-request-id':'ai-benchmark-'+randomUUID()},body:JSON.stringify({mode:c.mode,prompt:c.prompt,history:c.history||[],language:'English',level:'secondary',deep:false})});
     const d=await r.json().catch(()=>({}));
-    const liveProvider=['gemini','openai','pollinations'].includes(d.provider);
+    const liveProvider=d.provider==='openai'&&d.model==='gpt-6.3-astra'&&d.reasoningEffort==='max';
     const deterministic=c.id.startsWith('arki-founder')&&d.provider==='scholark-public-facts';
     const scored=r.ok&&d.ok===true&&(liveProvider||deterministic)?evaluate(c,d.result):{pass:false,checks:[],manualReview:c.review||null};
     results.push({id:c.id,status:r.status,provider:d.provider||null,model:d.model||null,ms:Math.round(performance.now()-t),kind:deterministic?'deterministic':liveProvider?'live-model':'unverified',...scored});

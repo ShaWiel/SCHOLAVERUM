@@ -45,7 +45,7 @@ jobs:
           node --check scripts/scholark-account-switcher-smoke.mjs
           node --check scripts/scholark-billing-edge-smoke.mjs
           node --check scripts/scholark-arki-production-smoke.mjs
-          node --check scripts/scholark-gemini-router-smoke.mjs
+          node --check scripts/scholark-astra-router-smoke.mjs
           node --check scripts/scholark-i18n-visual-smoke.mjs
           node --check scripts/scholark-language-nonblocking-smoke.mjs
           node --check scholark-v124-editorial-home.js
@@ -101,6 +101,8 @@ jobs:
           node scripts/scholaverum-r284-data-contract.mjs
           node scripts/scholark-static-audit.mjs
           node scripts/scholark-notification-icon-smoke.mjs
+          node scripts/scholark-reminder-device-smoke.mjs
+          node scripts/scholark-cross-device-foundation-smoke.mjs
           node scripts/scholark-connect-smoke.mjs
           node scripts/scholark-security-contracts.mjs
 
@@ -145,8 +147,8 @@ jobs:
         run: node scripts/scholark-capacity-smoke.mjs http://127.0.0.1:10000
       - name: Validate ARKI product facts and privacy guard
         run: node scripts/scholark-arki-production-smoke.mjs http://127.0.0.1:10000
-      - name: Validate Gemini fallback and emergency provider routing
-        run: node scripts/scholark-gemini-router-smoke.mjs
+      - name: Validate exclusive Astra Max routing, session controls and failure handling
+        run: node scripts/scholark-astra-router-smoke.mjs
       - name: Simulate transient Supabase credit-network failures
         run: node scripts/scholark-credit-resilience-smoke.mjs
       - name: Validate payment refund, duplicate and cancellation edge cases
@@ -175,6 +177,8 @@ jobs:
           restore_ms_sources
           trap - EXIT
           timeout 480s npx playwright install chromium firefox webkit
+      - name: Validate AI language conversation on desktop and mobile
+        run: node scripts/scholark-language-conversation-smoke.mjs
       - name: Exercise account lifecycle in Chromium
         run: |
           node scripts/scholark-account-lifecycle-smoke.mjs http://127.0.0.1:10000
@@ -252,18 +256,18 @@ jobs:
         run: |
           # Use the router version from the tested repository, not a stale
           # hard-coded value. This also catches real code/deploy version drift.
-          EXPECTED_ROUTER_VERSION="$(sed -nE "s/.*const ROUTER_VERSION = '([^']+)'.*/\1/p" scholark-gemini-primary.mjs | head -n 1)"
+          EXPECTED_ROUTER_VERSION="$(sed -nE "s/.*const ROUTER_VERSION = '([^']+)'.*/\1/p" scholark-astra.mjs | head -n 1)"
           test -n "$EXPECTED_ROUTER_VERSION"
           for i in {1..90}; do
-            if curl --fail --silent --show-error https://scholark-app-shawiel.onrender.com/api/gemini/health >/tmp/gemini-health.json; then
-              if grep -q '"ok":true' /tmp/gemini-health.json && grep -q '"configured":true' /tmp/gemini-health.json && grep -Fq "\"routerVersion\":\"$EXPECTED_ROUTER_VERSION\"" /tmp/gemini-health.json; then
-                cat /tmp/gemini-health.json
+            if curl --fail --silent --show-error https://scholark-app-shawiel.onrender.com/api/ai/health >/tmp/ai-health.json; then
+              if grep -q '"ok":true' /tmp/ai-health.json && grep -q '"testMode":false' /tmp/ai-health.json && grep -q '"primaryModel":"gpt-6.3-astra"' /tmp/ai-health.json && grep -q '"reasoningEffort":"max"' /tmp/ai-health.json && grep -q '"configured":true' /tmp/ai-health.json && grep -Fq "\"routerVersion\":\"$EXPECTED_ROUTER_VERSION\"" /tmp/ai-health.json; then
+                cat /tmp/ai-health.json
                 exit 0
               fi
             fi
             sleep 4
           done
-          cat /tmp/gemini-health.json 2>/dev/null || true
+          cat /tmp/ai-health.json 2>/dev/null || true
           exit 1
       - name: Wait for deployed workspace and next lesson flow
         run: |
@@ -318,3 +322,4 @@ jobs:
         run: node scripts/scholaverum-r284-rebuild-smoke.mjs https://scholark-app-shawiel.onrender.com
       - name: Verify live SCHOLAVERUM r285 identity and Workspace interactions
         run: node scripts/scholaverum-r285-identity-smoke.mjs https://scholark-app-shawiel.onrender.com
+

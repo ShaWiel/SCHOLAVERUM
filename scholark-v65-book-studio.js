@@ -53,7 +53,7 @@
     await window.__SCHOLARK_CREDITS__?.authorize?.(feature);
     const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),120000);
     try{
-      const r=await fetch('/api/studio/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode,level:localStorage.getItem('scholark_learning_level')||'student',language:localStorage.getItem('scholark_ui_language')||document.documentElement.lang||'auto',...payload}),signal:ctrl.signal});
+      const r=await fetch('/api/studio/generate',{method:'POST',headers:(await window.__SCHOLARK_V72_CLOUD__?.aiHeaders?.())||{'content-type':'application/json'},body:JSON.stringify({mode,level:localStorage.getItem('scholark_learning_level')||'student',language:localStorage.getItem('scholark_ui_language')||document.documentElement.lang||'auto',...payload}),signal:ctrl.signal});
       const d=await r.json().catch(()=>({})); if(!r.ok||!d?.ok||!d?.artifact)throw new Error(d?.error||'Book Studio AI is unavailable');
       await window.__SCHOLARK_CREDITS__?.consume?.(feature,{mode,tier:d.tier||'',provider:d.provider||'',model:d.model||''});
       return d;
@@ -91,7 +91,7 @@
     if(!ch){ed.innerHTML='<div class="v65-empty">Generate a book plan first.</div>';coach.innerHTML='<h3>Writing coach</h3><div class="v65-note">Continuity notes will appear here.</div>';return}
     const beats=(ch.bullets?.length?ch.bullets:(ch.points||[]).map(p=>p.heading||p.detail)).filter(Boolean), draft=state.book.drafts?.[state.index];
     ed.innerHTML='<div class="v65-k">CHAPTER '+(state.index+1)+'</div><h2>'+esc(ch.title)+'</h2><p class="v65-syn">'+esc(ch.body||ch.subtitle)+'</p>'+(beats.length?'<div class="v65-beats">'+beats.map(x=>'<div class="v65-beat">'+esc(x)+'</div>').join('')+'</div>':'')+'<div class="v65-actions"><button class="v65-btn primary" id="v65-draft">'+(draft?'Rewrite chapter':'Write chapter')+'</button><button class="v65-btn" id="v65-export-docx">Export DOCX</button><button class="v65-btn" id="v65-export-pdf">Export PDF</button></div><div id="v65-draft-host" class="v65-draft">'+(draft?draftMarkup(draft):'<div class="v65-empty">This chapter has not been written yet. Write it now or use Write remaining book to generate the manuscript.</div>')+'</div>';
-    coach.innerHTML='<h3>Writing coach</h3><div class="v65-note"><b>Continuity & purpose</b>'+esc(ch.speakerNotes||'Keep this chapter consistent with the premise and surrounding chapters.')+'</div>'+(ch.visualBrief?'<div class="v65-note"><b>Mood / research direction</b>'+esc(ch.visualBrief)+'</div>':'')+'<div class="v65-meta">'+esc(state.book.provider||'AI')+' · '+esc(state.book.model||'')+'</div>';
+    coach.innerHTML='<h3>Writing coach</h3><div class="v65-note"><b>Continuity & purpose</b>'+esc(ch.speakerNotes||'Keep this chapter consistent with the premise and surrounding chapters.')+'</div>'+(ch.visualBrief?'<div class="v65-note"><b>Mood / research direction</b>'+esc(ch.visualBrief)+'</div>':'');
     $$('[data-v65-ch]',nav).forEach(b=>b.onclick=()=>{syncDraft();state.index=+b.dataset.v65Ch;renderWorkspace()});
     $('#v65-draft').onclick=generateChapter; $('#v65-export-docx').onclick=()=>exportBook('docx'); $('#v65-export-pdf').onclick=()=>exportBook('pdf'); $$('.v65-prose,[data-v65-title]').forEach(x=>x.addEventListener('input',()=>{clearTimeout(window.__v65save);window.__v65save=setTimeout(syncDraft,180)}));
   }

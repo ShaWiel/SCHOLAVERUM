@@ -228,7 +228,7 @@ const learningHealth=await get('/api/learning/health');
 const schoolHealth=await get('/api/schools/health');
 const schoolResilience=await get('/api/schools/resilience');
 const vwoHealth=live?await get('/api/schools/vwo-health'):null;
-const geminiHealth=await get('/api/gemini/health',{requireOk:live});
+const aiHealth=await get('/api/ai/health',{requireOk:live});
 if(schoolHealth){
   check(Array.isArray(schoolHealth.providers)&&schoolHealth.providers.length>=2,'School discovery providers missing');
   check(schoolHealth.strictCountry===true,'School search is not enforcing strict country boundaries');
@@ -263,12 +263,11 @@ if(schoolResilience){
   check(schoolResilience.version==='20260925-school-resilience-v2','School resilience version mismatch');
   check(Array.isArray(schoolResilience.providers)&&schoolResilience.providers.some(x=>/Photon/i.test(x)),'School Photon fallback missing');
 }
-if(geminiHealth){
-  check(geminiHealth.routerVersion==='20261016-gemini-cooldown-rescue-v5','Gemini router version mismatch');
-  check(geminiHealth.primaryModel==='gemini-3.8-flash','Gemini primary model mismatch');
-  check(Array.isArray(geminiHealth.fallbackModels)&&geminiHealth.fallbackModels.includes('gemini-3.5-flash-lite')&&!geminiHealth.fallbackModels.includes('gemini-3.7-flash'),'Gemini fallback chain incomplete');
-  check(geminiHealth.modelHealth&&typeof geminiHealth.modelHealth==='object','Gemini circuit-breaker health missing');
-  check(geminiHealth.emergencyProviders&&typeof geminiHealth.emergencyProviders==='object','Emergency provider health missing');
+for(const h of [aiHealth,learningHealth,studioHealth]){
+  check(h?.routerVersion==='r321-astra-max-1','AI router version mismatch');
+  check(h?.primaryModel==='gpt-6.3-astra'&&h?.reasoningEffort==='max','Astra Max policy mismatch');
+  check(h?.fallbackModels?.length===0,'Alternate model configured');
+
 }
 
 if(!live){
@@ -355,8 +354,8 @@ if(!live){
   }catch(e){failures.push('learning:max_10_attachments threw '+(e?.message||e))}
 
 }else{
-  check(geminiHealth?.liveEnabled===true,'Live Gemini router is not enabled');
-  check(geminiHealth?.configured===true,'Live Gemini key is not configured');
+  check(aiHealth?.testMode===false,'Live Astra router is not enabled');
+  check(aiHealth?.configured===true,'Live Astra key is not configured');
   await post('/api/schools/search',{country:'Suriname',city:'Paramaribo',level:'secondary',radius:100},'live:schools_suriname_lower_secondary',d=>{
     check(d.strictCountry===true,'live school search did not enforce country boundary');
     check(d.center?.countryCode==='SR','live school search resolved outside Suriname');
@@ -491,7 +490,7 @@ if(!live){
     check(power.includes('data-v106-user="1"'),'live power tools are not marking user content for localization isolation');
     results.push(`live:workspace_power_tools ${powerRes.r.status}/${shellRes.r.status}/${runtimeRes.r.status}/${prepaintRes.r.status}`);
   }catch(e){failures.push(`live:workspace_power_tools threw ${e?.message||e}`)}
-  const acceptedProvider=d=>check(['gemini','pollinations'].includes(d.provider),`unexpected live AI provider ${d.provider}`);
+  const acceptedProvider=d=>check(d.provider==='openai'&&d.model==='gpt-6.3-astra'&&d.reasoningEffort==='max',`unexpected live AI provider ${d.provider}`);
   if(liveAuthToken){
     async function liveLearning(body,label,validator){
       const requestId='smoke-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
@@ -511,9 +510,12 @@ if(!live){
       results.push(`live:learning-auth ${r.status}`);
     }catch(e){failures.push('live learning auth check threw '+(e?.message||e))}
   }
-  await post('/api/studio/generate',{mode:'presentation',prompt:'Create a two-slide mini presentation about effective study habits.',count:2,language:'English'},'live:studio_presentation',d=>{
-    acceptedProvider(d);check(Array.isArray(d.artifact?.sections)&&d.artifact.sections.length>=2,'live:studio_presentation returned too few slides');
-  },220000);
+  const {r:studioResponse,data:studio}=await request('/api/studio/generate',{method:'POST',headers:{'content-type':'application/json',...(liveAuthToken?{authorization:'Bearer '+liveAuthToken}:{})},body:JSON.stringify({mode:'presentation',prompt:'Create a two-slide mini presentation about effective study habits.',count:2,language:'English'})},220000);
+  if(liveAuthToken){
+    check(studioResponse.ok&&studio?.ok===true,'Live Studio generation failed');
+    acceptedProvider(studio);check(studio.artifact?.sections?.length>=2,'Live Studio presentation is incomplete');
+  }else check(studioResponse.status===401&&studio?.code==='AUTH_REQUIRED','Studio did not require a verified account');
+
 }
 
 console.log('\nSCHOLARK SMOKE RESULTS');

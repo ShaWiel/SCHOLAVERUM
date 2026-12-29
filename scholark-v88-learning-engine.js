@@ -21,7 +21,7 @@
     const r=data.result||{},host=$('#v52-edu-detail');if(!host)return;
     host.innerHTML='<div class="v88-form"><h3>'+esc(r.title||detail.name)+'</h3><p>'+esc(r.instructions||'Answer first, then reveal and grade yourself.')+'</p><div class="v88-exam">'+
       (r.questions||[]).map((q,i)=>'<div class="v62-question"><div class="v62-meta">Question '+(i+1)+' · '+esc(q.difficulty||'')+'</div><h4>'+esc(q.prompt)+'</h4>'+((q.choices||[]).map((x,j)=>'<span class="v62-choice">'+String.fromCharCode(65+j)+'. '+esc(x)+'</span>').join(''))+'<button class="v62-reveal" type="button">Show answer</button><div class="v62-solution"><b>Answer:</b> '+esc(q.answer)+'<br><b>Why:</b> '+esc(q.explanation||'')+'</div></div>').join('')+
-      '<div class="v62-meta">'+esc(data.provider||'AI')+' · '+esc(data.model||'')+'</div></div></div>';
+      '</div></div>';
     $$('.v62-reveal',host).forEach(b=>b.onclick=()=>{const sol=b.nextElementSibling;sol?.classList.toggle('open');b.textContent=sol?.classList.contains('open')?'Hide answer':'Show answer'});
     window.dispatchEvent(new CustomEvent('scholark:exam-generated',{detail:{...detail,result:r,provider:data.provider||'',model:data.model||'',startedAt:Date.now()}}));
   }

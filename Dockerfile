@@ -20,7 +20,9 @@ COPY scholark-school-route.mjs /app/scholark-school-route.mjs
 COPY scholark-school-strict.mjs /app/scholark-school-strict.mjs
 COPY scholark-api-guard.mjs /app/scholark-api-guard.mjs
 COPY scholark-security-foundation.mjs /app/scholark-security-foundation.mjs
-COPY scholark-gemini-primary.mjs /app/scholark-gemini-primary.mjs
+COPY scripts/scholark-pin-astra.mjs /tmp/scholark-pin-astra.mjs
+COPY scholark-astra.mjs /app/scholark-astra.mjs
+COPY scholark-astra-primary.mjs /app/scholark-astra-primary.mjs
 COPY scholark-billing-route.mjs /app/scholark-billing-route.mjs
 COPY scholark-launch-route.mjs /app/scholark-launch-route.mjs
 COPY scholark-prepaint-head.html /tmp/scholark-prepaint-head.html
@@ -143,6 +145,7 @@ RUN for f in /tmp/scholark-v*.js /tmp/scholark-runtime-loader.js; do node --chec
     && cp /tmp/scholaverum-orbital-emblem-r288.svg /app/scholaverum-orbital-emblem-r288.svg \
     && base64 -d /tmp/scholark_v23_patch.gz.b64 | gunzip > /tmp/scholark_v23.patch \
     && patch -p1 -d /app < /tmp/scholark_v23.patch \
+    && node /tmp/scholark-pin-astra.mjs /app/backend/server.mjs && rm /tmp/scholark-pin-astra.mjs \
     && base64 -d /tmp/scholark_v23_education.gz.b64 | gunzip > /app/education-expansion.js \
     && node -e 'const fs=require("fs"),p="/app/i18n.js";let s=fs.readFileSync(p,"utf8");const re=/function\s+translateNode\s*\(([^)]*)\)\s*\{/;if(!re.test(s))throw new Error("legacy translateNode not found");s=s.replace(re,(m,args)=>{const first=(args.split(",")[0]||"").trim()||"node";return `function translateNode(${args}){/* SCHOLARK_MODERN_WORKSPACE_I18N */if(document.body?.classList?.contains("v51-workspace"))return;const __schLegacyNode=${first};if(__schLegacyNode?.closest?.("#v55-topbar")||__schLegacyNode?.parentElement?.closest?.("#v55-topbar"))return;`});fs.writeFileSync(p,s)' \
     && grep -q 'SCHOLARK_MODERN_WORKSPACE_I18N' /app/i18n.js \
@@ -151,7 +154,7 @@ RUN for f in /tmp/scholark-v*.js /tmp/scholark-runtime-loader.js; do node --chec
     && find /app -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.json' \) -exec sed -i 's#14\.99#__SCHOLARK_PRO_PRICE__#g; s#9\.99#14.99#g; s#__SCHOLARK_PRO_PRICE__#19.99#g' {} + \
     && find /app -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.json' \) -exec sed -i 's#For learners and students who create more often\.#Billed Monthly. Cancel anytime#g; s#For intensive use and maximum AI quality\.#Billed Monthly. Cancel anytime#g; s#7 days free, then $14.99/month\. Cancel anytime\.#Billed Monthly. Cancel anytime#g; s#7 days free, then $19.99/month\. Cancel anytime\.#Billed Monthly. Cancel anytime#g; s#Start Plus free trial#Choose Plus#g; s#Start Pro free trial#Choose Pro#g; s#Start 7-day Plus trial#Choose Plus#g; s#Start 7-day Pro trial#Choose Pro#g' {} + \
     && find /app -type f -name '*.html' -exec sh -c 'snippet=$(sed "s/[&~\\\\]/\\\\&/g" /tmp/scholark-prepaint-head.html); sed -i "s~</head>~$snippet</head>~" "$1"' sh {} \; \
-    && find /app -type f -name '*.html' -exec sh -c 'dir=$(dirname "$1"); for f in /tmp/scholark-v*.js; do cp "$f" "$dir/$(basename "$f")"; done; cp /tmp/scholark-runtime-loader.js "$dir/scholark-runtime-loader.js"; cp /tmp/scholark-v124-editorial-home.css "$dir/scholark-v124-editorial-home.css"; cp /app/scholaverum-planet-crest-r300.webp "$dir/scholaverum-planet-crest-r300.webp"; cp /tmp/scholark-v126-workspace-integrity.css "$dir/scholark-v126-workspace-integrity.css"; sed -i "s#</body>#<script defer src=\"scholark-runtime-loader.js?v=20261221-r313-notification-icon-fit\"></script><script defer src=\"scholark-v101-core-foundation.js?v=20261221-r313-notification-icon-fit\"></script><script defer src=\"scholark-v104-school-filter-guard.js?v=20260918-school-filter-v4\"></script><script defer src=\"scholark-v105-school-vwo.js?v=20260918-school-vwo-v7\"></script></body>#" "$1"' sh {} \; \
+    && find /app -type f -name '*.html' -exec sh -c 'dir=$(dirname "$1"); for f in /tmp/scholark-v*.js; do cp "$f" "$dir/$(basename "$f")"; done; cp /tmp/scholark-runtime-loader.js "$dir/scholark-runtime-loader.js"; cp /tmp/scholark-v124-editorial-home.css "$dir/scholark-v124-editorial-home.css"; cp /app/scholaverum-planet-crest-r300.webp "$dir/scholaverum-planet-crest-r300.webp"; cp /tmp/scholark-v126-workspace-integrity.css "$dir/scholark-v126-workspace-integrity.css"; sed -i "s#</body>#<script defer src=\"scholark-runtime-loader.js?v=20261229-r321-astra-max\"></script><script defer src=\"scholark-v101-core-foundation.js?v=20261229-r321-astra-max\"></script><script defer src=\"scholark-v104-school-filter-guard.js?v=20260918-school-filter-v4\"></script><script defer src=\"scholark-v105-school-vwo.js?v=20260918-school-vwo-v7\"></script></body>#" "$1"' sh {} \; \
     && find /app -type f -name 'scholark-v*.js' ! -name 'scholark-v98-brand-migration.js' -exec sed -i 's#\<SCHOLARK\>#SCHOLAVERUM#g' {} + \
     && rm -f /tmp/scholark.zip /tmp/scholark_v23_patch.gz.b64 /tmp/scholark_v23_education.gz.b64 /tmp/scholark_v23.patch /tmp/scholark-prepaint-head.html /tmp/scholark-runtime-loader.js /tmp/scholark-v*.js /tmp/scholaverum-logo.webp /tmp/scholaverum-icon-512.webp /tmp/scholaverum-icon-512.png /tmp/scholaverum-logo-compat.png /tmp/scholaverum-logo-r246.png /tmp/scholark-v124-editorial-home.css
 
@@ -168,29 +171,12 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev --no-audit --no-fund; el
        sanitize-html@2.18.0
 
 ENV NODE_ENV=production
-ENV SCHOLARK_RELEASE=r313-notification-icon-fit
+ENV SCHOLARK_RELEASE=r321-astra-max
 ENV SCHOLARK_TEST_MODE=0
-ENV SCHOLARK_FREE_AI_ONLY=1
 ENV SCHOLARK_AI_LIVE=1
-ENV SCHOLARK_AI_PROVIDER=gemini
-ENV POLLINATIONS_MODEL=gpt-5.6-sol
-ENV POLLINATIONS_FAST_MODEL=openai-fast
-ENV POLLINATIONS_BALANCED_MODEL=gpt-5.6-terra
-ENV POLLINATIONS_PREMIUM_MODEL=gpt-5.6-sol
-ENV POLLINATIONS_FALLBACK_MODEL=gpt-5.6-terra
-ENV POLLINATIONS_LEARNING_MODEL=gpt-5.6-terra
-ENV POLLINATIONS_TRANSLATION_MODEL=openai-fast
-ENV POLLINATIONS_IMAGE_MODEL=flux
-ENV POLLINATIONS_RESEARCH_MODEL=perplexity-fast
+ENV SCHOLARK_AI_PROVIDER=openai
 ENV SUPABASE_URL=https://yhafbwdnnpvuedycdkll.supabase.co
 ENV SUPABASE_PUBLISHABLE_KEY=sb_publishable_1f1KQE-QMOM8rR3RqvQlsw__79lCn6A
-ENV OPENAI_STUDIO_MODEL=gpt-5.6-terra
-ENV OPENAI_LEARNING_MODEL=gpt-5.6-luna
-ENV OPENAI_FAST_MODEL=gpt-5.6-luna
-ENV OPENAI_BALANCED_MODEL=gpt-5.6-terra
-ENV OPENAI_PREMIUM_MODEL=gpt-5.6-sol
-ENV GEMINI_PRIMARY_MODEL=gemini-3.8-flash
-ENV GEMINI_FAST_MODEL=gemini-3.8-flash
 EXPOSE 10000
 
-CMD ["node", "--import", "./server-key-shim.mjs", "--import", "./studio-ai-route.mjs", "--import", "./studio-media-route.mjs", "--import", "./studio-export-route.mjs", "--import", "./studio-reference-route.mjs", "--import", "./studio-research-route.mjs", "--import", "./studio-public-page-route.mjs", "--import", "./studio-public-artifact-route.mjs", "--import", "./scholark-school-resilience.mjs", "--import", "./scholark-school-route.mjs", "--import", "./scholark-school-strict.mjs", "--import", "./scholark-learning-route.mjs", "--import", "./scholark-billing-route.mjs", "--import", "./scholark-launch-route.mjs", "--import", "./scholark-gemini-primary.mjs", "--import", "./scholark-security-foundation.mjs", "--import", "./scholark-api-guard.mjs", "backend/server.mjs"]
+CMD ["node", "--import", "./server-key-shim.mjs", "--import", "./studio-ai-route.mjs", "--import", "./studio-media-route.mjs", "--import", "./studio-export-route.mjs", "--import", "./studio-reference-route.mjs", "--import", "./studio-research-route.mjs", "--import", "./studio-public-page-route.mjs", "--import", "./studio-public-artifact-route.mjs", "--import", "./scholark-school-resilience.mjs", "--import", "./scholark-school-route.mjs", "--import", "./scholark-school-strict.mjs", "--import", "./scholark-learning-route.mjs", "--import", "./scholark-billing-route.mjs", "--import", "./scholark-launch-route.mjs", "--import", "./scholark-astra-primary.mjs", "--import", "./scholark-security-foundation.mjs", "--import", "./scholark-api-guard.mjs", "backend/server.mjs"]

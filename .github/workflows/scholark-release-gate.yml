@@ -38,7 +38,7 @@ jobs:
           node --check scripts/scholark-mobile-device-smoke.mjs
           node --check scripts/scholark-account-lifecycle-smoke.mjs
           node --check scripts/scholark-arki-production-smoke.mjs
-          node --check scripts/scholark-gemini-router-smoke.mjs
+          node --check scripts/scholark-astra-router-smoke.mjs
           node --check scripts/scholark-i18n-visual-smoke.mjs
           node --check scripts/scholark-language-nonblocking-smoke.mjs
           node --check scholark-v124-editorial-home.js
@@ -96,6 +96,8 @@ jobs:
           node scripts/scholaverum-r284-data-contract.mjs
           node scripts/scholark-static-audit.mjs
           node scripts/scholark-notification-icon-smoke.mjs
+          node scripts/scholark-reminder-device-smoke.mjs
+          node scripts/scholark-cross-device-foundation-smoke.mjs
           node scripts/scholark-connect-smoke.mjs
           node scripts/scholark-security-contracts.mjs
       - name: Build production image
@@ -124,7 +126,7 @@ jobs:
           node scripts/scholark-load-smoke.mjs http://127.0.0.1:10000
           node scripts/scholark-capacity-smoke.mjs http://127.0.0.1:10000
           node scripts/scholark-arki-production-smoke.mjs http://127.0.0.1:10000
-          node scripts/scholark-gemini-router-smoke.mjs
+          node scripts/scholark-astra-router-smoke.mjs
           node scripts/scholark-credit-resilience-smoke.mjs
           node scripts/scholark-security-smoke.mjs http://127.0.0.1:10000
       - name: Install browser engines with bounded setup
@@ -146,6 +148,8 @@ jobs:
           restore_ms_sources
           trap - EXIT
           timeout 360s npx playwright install chromium firefox webkit
+      - name: Validate AI language conversation on desktop and mobile
+        run: node scripts/scholark-language-conversation-smoke.mjs
       - name: Account lifecycle and language-layout QA
         run: |
           node scripts/scholark-account-lifecycle-smoke.mjs http://127.0.0.1:10000
@@ -194,3 +198,4 @@ jobs:
       - name: Stop container
         if: always()
         run: docker rm -f scholark-release-gate-run || true
+

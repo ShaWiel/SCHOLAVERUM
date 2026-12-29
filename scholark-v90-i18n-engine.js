@@ -789,7 +789,7 @@
         const ctrl=new AbortController(),timeoutMs=(purpose==='ui'||purpose==='topbar_ui')?12000:45000,timer=setTimeout(()=>ctrl.abort(),timeoutMs);
         const relay=()=>ctrl.abort();if(parentSignal)parentSignal.addEventListener('abort',relay,{once:true});
         try{
-          const r=await fetch('/api/learning/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode:'translate_ui',language:languageName(target),languageCode:target==='cmn'?'zh':target,purpose,strings:chunk}),signal:ctrl.signal});
+          const r=await fetch('/api/learning/generate',{method:'POST',headers:(await window.__SCHOLARK_V72_CLOUD__?.aiHeaders?.())||{'content-type':'application/json'},body:JSON.stringify({mode:'translate_ui',language:languageName(target),languageCode:target==='cmn'?'zh':target,purpose,strings:chunk}),signal:ctrl.signal});
           const d=await r.json().catch(()=>({}));
           if(r.ok&&d?.ok)return d;
           last='HTTP '+r.status;

@@ -41,8 +41,8 @@ const launchHealth=await json('/api/launch/health');
 check(launchHealth.r.ok&&launchHealth.data?.foundation?.featureFreeze===true&&launchHealth.data?.readiness?.featureFreeze===true,'live launch feature freeze is active');
 check(launchHealth.data?.foundation?.multiAccountSwitching===true&&launchHealth.data?.foundation?.privateProfilePhotos===true&&launchHealth.data?.foundation?.paymentRefundReversal===true,'live prelaunch account/payment capabilities are advertised');
 
-const geminiHealth=await json('/api/gemini/health');
-check(geminiHealth.r.ok&&geminiHealth.data?.ok===true&&geminiHealth.data?.configured===true,'live primary AI resilience router is configured');
+const aiHealth=await json('/api/ai/health');
+check(aiHealth.r.ok&&aiHealth.data?.ok===true&&aiHealth.data?.configured===true&&aiHealth.data?.testMode===false&&aiHealth.data?.primaryModel==='gpt-6.3-astra'&&aiHealth.data?.reasoningEffort==='max','live primary AI resilience router is configured');
 
 const accountExport=await json('/api/account/export');
 check(accountExport.r.status===401&&accountExport.data?.code==='AUTH_REQUIRED','live account export blocks unauthenticated access');

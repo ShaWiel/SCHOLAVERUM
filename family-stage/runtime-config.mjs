@@ -3,11 +3,10 @@ import {readStageDbSecrets} from './db-secrets.mjs';
 import {INDIVIDUAL_SANDBOX_PRICE_IDS} from '../scholark-family-sandbox-catalog.mjs';
 const WORKSPACE='tea-dcj8vtrncjis73fqeu50';
 const PROD_SERVICE='srv-d9u3r3ht0dsc73cgkch0';
-const PROD_ORIGIN='https://scholark-app-shawiel.onrender.com';
+import {separateFamilyOrigins} from '../scholark-family-stage-security.mjs';
 const bad=()=>{throw new Error('FAMILY_STAGE_CONFIG_INVALID');};
 const own=(v)=>typeof v==='string'&&v.length>0;
 const secret=(v)=>typeof v==='string'&&/^[!-~]{32,250}$/.test(v);
-const origin=v=>typeof v==='string'&&/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/.test(v);
 export function readFamilyStageConfig(env){
   if(!env||env.FAMILY_STAGE_ENABLED!=='true'||env.RENDER!=='true'||env.FAMILY_STAGE_WORKSPACE_ID!==WORKSPACE||
      !/^srv-[a-z0-9]{20}$/.test(env.RENDER_SERVICE_ID??'')||env.RENDER_SERVICE_ID===PROD_SERVICE||env.RENDER_SERVICE_ID!==env.FAMILY_STAGE_RENDER_SERVICE_ID||
@@ -24,7 +23,7 @@ export function readFamilyStageConfig(env){
   let actors,productionOrigins,legacyPriceIds;
   try{actors=JSON.parse(env.FAMILY_STAGE_ACTORS_JSON??'');productionOrigins=JSON.parse(env.FAMILY_STAGE_PRODUCTION_ORIGINS_JSON??'');legacyPriceIds=JSON.parse(env.FAMILY_PADDLE_SANDBOX_LEGACY_PRICE_IDS_JSON??'');}catch{bad();}
   if(!Array.isArray(actors)||actors.length<2||actors.length>30||!actors.every(a=>a&&Object.keys(a).length===3&&Object.hasOwn(a,'number')&&Object.hasOwn(a,'codeHash')&&Object.hasOwn(a,'purchaseEligible')))bad();
-  if(!Array.isArray(productionOrigins)||!productionOrigins.includes(PROD_ORIGIN)||!productionOrigins.every(origin)||new Set(productionOrigins).size!==productionOrigins.length||productionOrigins.includes(env.RENDER_EXTERNAL_URL))bad();
+  if(!separateFamilyOrigins(productionOrigins,env.RENDER_EXTERNAL_URL))bad();
   if(!Array.isArray(legacyPriceIds)||!Object.values(INDIVIDUAL_SANDBOX_PRICE_IDS).every(v=>legacyPriceIds.includes(v))||new Set(legacyPriceIds).size!==legacyPriceIds.length||!legacyPriceIds.every(v=>typeof v==='string'&&/^pri_[a-z0-9]{26}$/.test(v)))bad();
   return Object.freeze({port:Number(env.PORT),origin:env.RENDER_EXTERNAL_URL,productionOrigins,marker:dbSecrets.marker,actors,legacyPriceIds,apiKey:env.FAMILY_PADDLE_SANDBOX_API_KEY,clientToken:env.FAMILY_PADDLE_SANDBOX_CLIENT_TOKEN,webhookSecret:env.FAMILY_PADDLE_SANDBOX_WEBHOOK_SECRET,
     // Private Render hostname only. No external URL, no generic PG defaults.

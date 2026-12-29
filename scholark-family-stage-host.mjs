@@ -1,7 +1,7 @@
 // Independent Family staging host assembly. No import in the production server.
 // This module does not open a listener, migrate a database or read environment secrets.
 import {createServer} from 'node:http';
-import {createFamilyStageSecurity,stageError,stageJson,stageOrigin} from './scholark-family-stage-security.mjs';
+import {createFamilyStageSecurity,stageError,stageJson,stageOrigin,separateFamilyOrigins} from './scholark-family-stage-security.mjs';
 import {createConfiguredFamilySandboxHttp} from './scholark-family-sandbox-catalog.mjs';
 import {createFamilyPgAdapter} from './scholark-family-account-api.mjs';
 import {createFamilyBillingPgAdapter} from './scholark-family-billing.mjs';
@@ -9,7 +9,6 @@ import {FAMILY_SANDBOX_PATHS} from './scholark-family-sandbox-http.mjs';
 const SESSION_ROUTES=new Set(['/stage/session','/stage/logout','/stage/invitations']);
 export const FAMILY_STAGE_PAGE_ROUTES=Object.freeze(['/','/stage/assets/dashboard.css','/stage/assets/app.mjs','/stage/assets/scholark-family-dashboard.mjs','/stage/assets/scholark-family-learning-panel.mjs','/stage/assets/scholark-family-learning.mjs','/stage/assets/scholark-family-sandbox-browser.mjs']);
 const FAMILY_ROUTES=new Set(Object.values(FAMILY_SANDBOX_PATHS));
-const RESERVED_PROD='https://scholark-app-shawiel.onrender.com';
 export const FAMILY_STAGE_DB_GUARD_SQL=`SELECT current_database() AS db, current_user AS role, session_user AS session_role,
   (SELECT nonce FROM scholaverum_stage_meta.marker) AS marker,
   (SELECT rolcanlogin AND NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls) FROM pg_catalog.pg_roles WHERE rolname=current_user) AS restricted,
@@ -21,7 +20,7 @@ export const FAMILY_STAGE_DB_GUARD_SQL=`SELECT current_database() AS db, current
   AND NOT pg_catalog.has_table_privilege(current_user,'scholaverum_stage_meta.marker','INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') AS scoped,
   NOT EXISTS (SELECT 1 FROM pg_catalog.pg_namespace WHERE nspname NOT IN ('public','auth','scholaverum_family','scholaverum_stage_meta','information_schema') AND nspname NOT LIKE 'pg_%') AS separate`;
 function configuration({enabled,origin,productionOrigins,marker,connect,webhookSecret}){
-  if(enabled!==true||!stageOrigin(origin)||!Array.isArray(productionOrigins)||!productionOrigins.includes(RESERVED_PROD)||!productionOrigins.every(stageOrigin)||productionOrigins.includes(origin)||!/^https:\/\/scholaverum-family-sandbox(?:-[a-z0-9]+)?\.onrender\.com$/.test(origin)||!/^[a-f0-9]{48}$/.test(marker??'')||typeof connect!=='function'||typeof webhookSecret!=='string'||webhookSecret.length<32)throw new TypeError('explicit separate Family sandbox configuration required');
+  if(enabled!==true||!separateFamilyOrigins(productionOrigins,origin)||!/^https:\/\/scholaverum-family-sandbox(?:-[a-z0-9]+)?\.onrender\.com$/.test(origin)||!/^[a-f0-9]{48}$/.test(marker??'')||typeof connect!=='function'||typeof webhookSecret!=='string'||webhookSecret.length<32)throw new TypeError('explicit separate Family sandbox configuration required');
 }
 // A fresh, private connection for every operation. No SQL from HTTP inputs; only
 // fixed statements from the existing account and billing adapters. No fallback.

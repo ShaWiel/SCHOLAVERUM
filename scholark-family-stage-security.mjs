@@ -12,6 +12,13 @@ export const clearStageCookie=`${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=St
 export const stageJson=(status,value,extra={})=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow','X-Frame-Options':'DENY',...extra}});
 export const stageError=(status,code)=>stageJson(status,{ok:false,code});
 export function stageOrigin(value){try{const url=new URL(value);return url.protocol==='https:'&&value===url.origin&&url.hostname.includes('.')&&!url.port;}catch{return false;}}
+// Only exact, distinct HTTPS origins belong to the production exclusion list.
+export function separateFamilyOrigins(values,stage){
+  if(!stageOrigin(stage)||!Array.isArray(values)||!values.every(value=>typeof value==='string'&&/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/.test(value)&&stageOrigin(value)))return false;
+  const production=new Set(values);
+  return production.size===values.length&&production.has('https://scholark-app-shawiel.onrender.com')&&!production.has(stage);
+}
+
 // Fixed synthetic actor IDs match the disposable PostgreSQL fixture. No client may
 // set IDs, email verification or payer eligibility. Store only high-entropy code hashes.
 export function createFamilyStageSecurity({origin,actors,now=Date.now}={}){

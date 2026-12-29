@@ -22,3 +22,10 @@ test('seeded serving runtime derives exactly the bootstrap credential and still 
   assert.notEqual(serving.db.password,initial.admin.password);
   for(const override of [{FAMILY_STAGE_DB_SEED:''},{FAMILY_STAGE_DB_SEED:'a'.repeat(44)},{FAMILY_STAGE_DB_MARKER:serving.marker},{FAMILY_STAGE_DB_PASSWORD:serving.db.password},{FAMILY_STAGE_BOOTSTRAP_ADMIN_PASSWORD:secret()},{FAMILY_STAGE_ENABLED:'false'}])assert.throws(()=>readFamilyStageConfig({...seeded,...override}),{message:'FAMILY_STAGE_CONFIG_INVALID'});
 });
+test('Family startup verifies the exact production origin and keeps staging separate',()=>{
+  for(const list of [[production+'/'],[production+'.example.test'],[production,production],[production,origin],production,[production,null]]){
+    assert.throws(()=>readFamilyStageConfig({...fixture(),FAMILY_STAGE_PRODUCTION_ORIGINS_JSON:JSON.stringify(list)}),{message:'FAMILY_STAGE_CONFIG_INVALID'});
+  }
+  const list=[production,'https://www.example.test'];
+  assert.deepEqual(readFamilyStageConfig({...fixture(),FAMILY_STAGE_PRODUCTION_ORIGINS_JSON:JSON.stringify(list)}).productionOrigins,list);
+});

@@ -24,9 +24,11 @@ const fixtureGuard=`SELECT current_database()='family_stage' AND current_user='f
 // Keep the same SQL files as the offline fixture. Only remove their known outer
 // transaction boundary so all schema and role changes roll back together.
 function insideTransaction(sql){
-  const begin=/^(?:--[^\n]*\n|\s*\n)*BEGIN;\s*\n/,end=/\nCOMMIT;\s*$/;
-  if(!begin.test(sql)||!end.test(sql))throw new Error('invalid fixture transaction');
-  return sql.replace(begin,'').replace(end,'');
+  const lines=sql.trimEnd().split('\n');
+  const first=lines.findIndex(line=>line.trim()!==''&&!line.startsWith('--'));
+  if(first<0||lines[first].trimEnd()!=='BEGIN;'||lines.at(-1)!=='COMMIT;'||first+2>=lines.length)
+    throw new Error('invalid fixture transaction');
+  return lines.slice(first+1,-1).join('\n');
 }
 async function loadFixture(){
   const schema=await Promise.all(stageSql.map(async file=>insideTransaction(await readFile(new URL(file,sqlRoot),'utf8'))));

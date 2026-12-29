@@ -18,6 +18,7 @@ const HEALTH_STARTED_AT = Date.now();
 const HEALTH_RELEASE = String(process.env.SCHOLARK_RELEASE || 'dev');
 
 const rules = [
+  { match:(m,p)=>m==='POST' && p==='/api/schools/reviews', limit:60, maxBytes:4096, expensive:false },
   { match:(m,p)=>m==='POST' && p==='/api/studio/generate', limit:testMode?80:30, maxBytes:3*1024*1024, expensive:true },
   { match:(m,p)=>m==='POST' && p==='/api/studio/image', limit:testMode?100:40, maxBytes:25*1024*1024, expensive:true },
   { match:(m,p)=>m==='POST' && p==='/api/studio/research', limit:testMode?80:30, maxBytes:2*1024*1024, expensive:true },
@@ -62,7 +63,7 @@ function securityHeaders(res) {
     if (!res.hasHeader('x-dns-prefetch-control')) res.setHeader('x-dns-prefetch-control','off');
     if (!res.hasHeader('x-download-options')) res.setHeader('x-download-options','noopen');
     if (!res.hasHeader('origin-agent-cluster')) res.setHeader('origin-agent-cluster','?1');
-    if (!res.hasHeader('content-security-policy')) res.setHeader('content-security-policy',"default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.paddle.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://yhafbwdnnpvuedycdkll.supabase.co wss://yhafbwdnnpvuedycdkll.supabase.co https://api.paddle.com https://sandbox-api.paddle.com https://*.paddle.com https://challenges.cloudflare.com; frame-src https://*.paddle.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'");
+    if (!res.hasHeader('content-security-policy')) res.setHeader('content-security-policy',"default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdn.paddle.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://en.wikipedia.org/w/api.php https://yhafbwdnnpvuedycdkll.supabase.co wss://yhafbwdnnpvuedycdkll.supabase.co https://api.paddle.com https://sandbox-api.paddle.com https://*.paddle.com https://challenges.cloudflare.com; frame-src https://*.paddle.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'");
     if (!res.hasHeader('strict-transport-security')) res.setHeader('strict-transport-security','max-age=31536000; includeSubDomains; preload');
   } catch {}
 }

@@ -63,8 +63,9 @@
     zone.innerHTML='<b style="font:900 8px Inter">QUICK CHECK</b><p style="font:650 7px/1.4 Inter;color:#777">Generating one understanding question…</p>';msg.appendChild(zone);
     button.disabled=true;button.textContent='Building check…';
     try{
-      const r=await fetch('/api/learning/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode:'exam',subject:'AI Tutor',topics:[topic],count:1,difficulty:'medium',prompt:'Create one concise understanding check for this tutor lesson. Prefer multiple choice when appropriate.',context:clean(msg.innerText).slice(0,7000),level:localStorage.getItem('scholark_learning_level')||'student',language:window.__SCHOLARK_I18N__?.languageName?.(localStorage.getItem('scholark_ui_language')||'en')||'English'})});
-      const d=await r.json().catch(()=>({}));if(!r.ok||!d?.ok)throw new Error(d?.error||'Quick check unavailable');
+      const d=await core().ai.request('exam',{subject:'AI Tutor',topics:[topic],count:1,difficulty:'medium',
+        prompt:'Create one concise understanding check for this tutor lesson. Prefer multiple choice when appropriate.',
+        context:clean(msg.innerText).slice(0,7000)});
       const q=d.result?.questions?.[0];if(!q)throw new Error('No question returned');
       const choices=q.choices||[];
       zone.innerHTML='<b style="font:900 8px Inter">QUICK CHECK</b><p style="font:800 8px/1.45 Inter;margin:7px 0">'+esc(q.prompt)+'</p>'+
@@ -85,8 +86,7 @@
   async function generateCards(subject,topics=[],context=''){
     const api=core();if(!api)return 0;
     const body={mode:'flashcards',subject:subject||'SCHOLAVERUM Review',topics:Array.isArray(topics)?topics:[topics],count:8,context:clean(context).slice(0,8000),level:localStorage.getItem('scholark_learning_level')||'student',language:window.__SCHOLARK_I18N__?.languageName?.(localStorage.getItem('scholark_ui_language')||'en')||'English'};
-    const r=await fetch('/api/learning/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-    const d=await r.json().catch(()=>({}));if(!r.ok||!d?.ok)throw new Error(d?.error||'Could not generate flashcards');
+    const d=await api.ai.request('flashcards',body);
     return api.actions.addFlashcards(d.result?.deck||subject||'SCHOLAVERUM Review',d.result?.cards||[]);
   }
   function weekDays(){

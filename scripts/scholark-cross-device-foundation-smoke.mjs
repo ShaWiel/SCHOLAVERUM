@@ -66,6 +66,20 @@ doc.visibilityState='visible';f.refreshFocusTicker();
 assert.equal(f.focusState().running,false);assert.equal(f.focusHistory().length,1);assert.equal(notices,1);assert.equal(live.size,0);
 f.refreshFocusTicker();f.syncFocusView();assert.equal(history.length,1);assert.equal(notices,1);
 
+// Finishing on a background tab must never navigate away from an active editor.
+const orchestrator=read('scholark-v114-workspace-orchestrator.js');
+const onComplete=cut(orchestrator,"  addEventListener('scholark:focus-complete'","  setTimeout(()=>refresh(true),40);");
+for(const [atFinish,afterDelay,expected] of [['focus','focus',1],['focus','flashcards',0],['flashcards','flashcards',0],['tutor','focus',0]]){
+  let current=atFinish,callback,delayed,opened=[];
+  vm.runInNewContext(onComplete,{addEventListener:(_,fn)=>{callback=fn},setTimeout:fn=>{delayed=fn},refresh(){},route:()=>current,open:x=>opened.push(x)});
+  callback();current=afterDelay;delayed();
+  assert.deepEqual(opened,expected?['progress']:[]);
+}
+for(const file of ['scholark-v108-workspace-upgrade.js','scholark-v111-workspace-experience.js','scholark-v114-workspace-orchestrator.js']){
+  const src=read(file);
+  assert.ok(!src.includes("fetch('/api/learning/generate'")&&/ai\??\.request/.test(src),file+' must use authenticated learning requests');
+}
+
 // Keyboard-only viewport changes must resize the visible area without scheduling
 // the more expensive full Workspace repair. Ignore pinch-zoom.
 const shell=read('scholark-v51-workspace-shell.js'),style=new Map(),dataset={};
@@ -108,7 +122,7 @@ const gpsContext={locationRequestEpoch:0,locationRequestPending:false,currentPos
   location:{hash:'#schools'},$:key=>schoolFields[key],geo:()=>new Promise((resolve,reject)=>{resolvePosition=resolve;rejectPosition=reject}),
   reverse:async()=>{reverseCalls++;return {address:{country:'Different country',city:'Different city'}}},
   markLocationBinding(){},syncCountryContext(){},scheduleSchoolLocalization(){}};
-const gps=vm.runInNewContext(cut(schools,'  const MANUAL_LOCATION=','  function verify(')+cut(schools,'  async function useLocation(){','  async function search(){')+'\n({useLocation,cancelLocationRequest,invalidateLocationIfEdited})',gpsContext);
+const gps=vm.runInNewContext(cut(schools,'  const MANUAL_LOCATION=','  function map(')+cut(schools,'  async function useLocation(){','  async function search(){')+'\n({useLocation,cancelLocationRequest,invalidateLocationIfEdited})',gpsContext);
 let gpsRun=gps.useLocation();assert.equal(schoolFields['#v50-location-btn'].disabled,true);
 rejectPosition(new Error('Permission denied'));await gpsRun;
 assert.equal(schoolFields['#v50-location-btn'].disabled,false);
@@ -220,10 +234,12 @@ assert.equal(dialogue({...dialogueResult,reply:' '}),false);
 assert.equal(dialogue({...dialogueResult,translation:null}),false);
 assert.equal(dialogue({...dialogueResult,suggestion:'x'.repeat(2001)}),false);
 assert.ok(learning.indexOf("code:'NO_USABLE_CONVERSATION_REPLY'")<learning.indexOf('const charged=await chargeLearningCredits(req,mode,p,out);'));
-assert.ok(learning.includes("['general_ai','tutor','language_learning','language_conversation'].includes(mode)"));
+const production=cut(learning,"const route=learningModels(mode,p),freeOnly=", 'http.Server.prototype.emit =');
+assert.ok(production.includes("failure.code='AI_PROVIDER_UNAVAILABLE'")&&!production.includes('scholarkTestFallback'));
+assert.ok(production.includes("if(mode==='study_ahead')")&&learning.includes("spent:0,reason:'local_study_guide'"));
 const bridge=read('scholark-v110-workspace-core.js');
 assert.ok(bridge.includes("language_conversation:'tutor_message'")&&learning.includes("language_conversation:'tutor_message'"));
 const catalog=vm.runInNewContext(cut(read('scholark-v93-language-learner.js'),'  const CONVERSATION_SCENARIOS=','  const speechLang=')+'\nCONVERSATION_SCENARIOS');
-assert.equal(Object.keys(catalog).length,7);assert.equal(Object.values(catalog).flat().length,42);
-assert.ok(Object.values(catalog).every(rows=>rows.length===6&&new Set(rows).size===6));
+assert.equal(Object.keys(catalog).length,7);assert.equal(Object.values(catalog).flat().length,84);
+assert.ok(Object.values(catalog).every(rows=>rows.length===12&&new Set(rows).size===12));
 console.log('SCHOLAVERUM LANGUAGE CONVERSATION SAFETY PASS · scenario coverage, validation, existing chat credits, no fabricated production fallback');

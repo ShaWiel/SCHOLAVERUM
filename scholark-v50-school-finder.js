@@ -188,7 +188,6 @@
     const country=$('#v50-country')?.value?.trim()||'',city=$('#v50-city')?.value?.trim()||'';
     if(country!==String(root.dataset.locationCountry||'')||city!==String(root.dataset.locationCity||'')){currentPos=null;delete root.dataset.locationCountry;delete root.dataset.locationCity}
   }
-  function verify(x,study){return'https://www.google.com/search?q='+encodeURIComponent(`${x.name} ${study||''} official school reviews programmes`)}
   function map(x){return Number.isFinite(x.lat)&&Number.isFinite(x.lon)?`https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lon}#map=15/${x.lat}/${x.lon}`:''}
 
   function metricMarkup(x){
@@ -209,12 +208,32 @@
     if(!compareOpen)return;
     panel.innerHTML='<strong>'+esc(t.compareTitle)+'</strong>'+(selected.length<2?'<div class="v50-state">'+esc(t.noCompare)+'</div>':'<div class="v50-compare-grid">'+selected.map(x=>'<div class="v50-compare-card"><h4 data-sch-school-name="1">'+esc(x.name)+'</h4><p><b>'+esc(levelLabel[x.level]||'Education')+'</b></p><p>'+esc(x.description||'')+'</p><p>'+esc(x.source||'')+'</p>'+(isVerified(x)?'<span class="v50-tag v50-verified">'+esc(t.verified)+'</span>':'')+metricMarkup(x)+(x.phone?'<p>'+esc(x.phone)+'</p>':'')+'</div>').join('')+'</div>');
   }
+  async function schoolPhoto(x,slot){
+    const page=/^https:\/\/en\.wikipedia\.org\/\?curid=(\d+)$/.exec(x.wiki||'')?.[1];
+    const geo=Number.isFinite(x.lat)&&Number.isFinite(x.lon);
+    if(!page&&!geo)return;
+    try{
+      const query=new URLSearchParams({action:'query',format:'json',origin:'*',prop:'pageimages',piprop:'thumbnail|name',pilicense:'free',pithumbsize:'560',...(page?{pageids:page}:{generator:'geosearch',ggscoord:x.lat+'|'+x.lon,ggsradius:'450',ggslimit:'20'})});
+      const response=await fetch('https://en.wikipedia.org/w/api.php?'+query,{signal:AbortSignal.timeout(6500),credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+      if(!response.ok)return;
+      const data=await response.json();
+      const key=v=>String(v).normalize('NFC').trim().toLowerCase();
+      const matches=Object.values(data.query?.pages||{}).filter(r=>page?String(r.pageid)===page:key(r.title)===key(x.name));
+      const row=matches.length===1?matches[0]:null,url=row?.thumbnail?.source;
+      if(!row?.pageimage||!url||!url.startsWith('https://upload.wikimedia.org/wikipedia/commons/')||/logo|crest|seal|coat.of.arms|flag|map\.|\.svg$/i.test(row.pageimage))return;
+      x._photo={url,title:row.pageimage};
+    }catch{}finally{if(slot.isConnected)slot.innerHTML=photoMarkup(x)}
+  }
+  function photoMarkup(x){
+    const p=x._photo;
+    return p?'<img loading="lazy" referrerpolicy="no-referrer" style="display:block;width:100%;max-width:560px;height:auto;max-height:260px;object-fit:contain;border-radius:14px" src="'+esc(p.url)+'" alt="'+esc(x.name)+'"><a href="https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(p.title)+'" target="_blank" rel="noopener">Wikimedia Commons · photo credits and licence</a>':'<small>No verified photo available</small>';
+  }
   function reviewMarkup(x){
-    const r=x?._review;if(!r)return '<div class="v50-review">Public reviews have not been loaded yet. Use <b>View reviews</b> to check current web sources for this school.</div>';
-    if(r.loading)return '<div class="v50-review">Checking current public reviews and reputation…</div>';
+    const r=x?._review;if(!r)return '<div class="v50-review">Reviews appear here when available.</div>';
+    if(r.loading)return '<div class="v50-review">Looking for school reviews…</div>';
     if(r.error)return '<div class="v50-review"><b>Review check unavailable.</b> '+esc(r.error)+'</div>';
     const findings=(r.findings||[]).slice(0,4),sources=(r.sources||[]).filter(s=>/^https?:/i.test(String(s.url||''))).slice(0,6);
-    return '<div class="v50-review"><b>Public review summary</b><div>'+esc(r.summary||'No reliable review summary was returned.')+'</div>'+(findings.length?'<ul>'+findings.map(f=>'<li><b>'+esc(f.claim||'Finding')+':</b> '+esc(f.detail||'')+'</li>').join('')+'</ul>':'')+(sources.length?'<div class="v50-review-sources">'+sources.map(s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.publisher||'Review source')+' ↗</a>').join('')+'</div>':'')+'<div style="margin-top:7px;color:#817b89">This is a web-sourced reputation check, not a SCHOLARK rating. Review quality and availability vary by school.</div></div>';
+    return '<div class="v50-review"><b>School review sources</b><div>'+esc(r.summary||'No reliable review summary was returned.')+'</div>'+(findings.length?'<ul>'+findings.map(f=>'<li><b>'+esc(f.claim||'Finding')+':</b> '+esc(f.detail||'')+'</li>').join('')+'</ul>':'')+(sources.length?'<div class="v50-review-sources">'+sources.map(s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.publisher||'Review source')+' ↗</a>').join('')+'</div>':'')+'<div style="margin-top:7px;color:#817b89">This is a web-sourced reputation check, not a SCHOLARK rating. Review quality and availability vary by school.</div></div>';
   }
   function paintSavedPanel(){
     const panel=$('#v50-saved-panel');if(!panel)return;
@@ -231,7 +250,17 @@
   function paintResults(){
     const h=$('#v50-results'),items=renderedItems,opts=renderOpts;if(!h||!opts)return;
     const shown=items.slice(0,visibleLimit);
-    h.innerHTML=shown.map((x,i)=>{const d=x.distance!=null?`${x.distance.toFixed(x.distance<10?1:0)} km away`:'',id=schoolId(x),t=ui(),saved=savedIds.has(id),compared=compareIds.has(id);return`<article class="v50-row"><div><h3 data-sch-school-name="1"><span data-sch-rank="1">${i+1}. </span><span data-sch-school-name-text="1">${esc(x.name)}</span></h3><p>${esc(x.description||'Education institution')}</p><div class="v50-rank"><span class="v50-score">Match ${x.score}%</span><span class="v50-grade">${grade(x.score)}</span><span class="v50-grade">${esc(levelLabel[x.level]||'Education')}</span>${isVerified(x)?`<span class="v50-tag v50-verified">${esc(t.verified)}</span>`:''}${saved?`<span class="v50-tag v50-saved">${esc(t.saved)}</span>`:''}</div>${metricMarkup(x)}<div class="v50-tags">${d?`<span class="v50-tag near">${esc(d)}</span>`:''}<span class="v50-tag">${esc(x.source)}</span>${opts.countryWide?'<span class="v50-tag">'+esc(opts.country||'Country')+' · country-wide</span>':''}${opts.study?`<span class="v50-tag">study interest optional</span>`:''}</div></div><div class="v50-links">${x.website&&/^https?:/i.test(x.website)?`<a href="${esc(x.website)}" target="_blank" rel="noopener">Official site ↗</a>`:''}${sourceLink(x)}<button class="alt" data-v50-save="${i}">${esc(saved?t.saved:t.save)}</button><button class="alt" data-v50-compare="${i}">${esc(compared?t.remove:t.compare)}</button><button class="alt" data-v50-review="${i}">View reviews</button><a class="alt" href="${esc(verify(x,opts.study))}" target="_blank" rel="noopener">Research school ↗</a>${map(x)?`<a class="alt" href="${esc(map(x))}" target="_blank" rel="noopener">Map ↗</a>`:''}${x.wiki?`<a class="alt" href="${esc(x.wiki)}" target="_blank" rel="noopener">About ↗</a>`:''}</div>${reviewMarkup(x)}</article>`}).join('');
+    h.querySelectorAll('[data-school-photo]').forEach(el=>el._schoolObserver?.disconnect());
+    h.innerHTML=shown.map((x,i)=>{const d=x.distance!=null?`${x.distance.toFixed(x.distance<10?1:0)} km away`:'',id=schoolId(x),t=ui(),saved=savedIds.has(id),compared=compareIds.has(id);return`<article class="v50-row"><div><h3 data-sch-school-name="1"><span data-sch-rank="1">${i+1}. </span><span data-sch-school-name-text="1">${esc(x.name)}</span></h3><div data-school-photo="${i}">${photoMarkup(x)}</div><p>${esc(x.description||'Education institution')}</p><div class="v50-rank"><span class="v50-score">Match ${x.score}%</span><span class="v50-grade">${grade(x.score)}</span><span class="v50-grade">${esc(levelLabel[x.level]||'Education')}</span>${isVerified(x)?`<span class="v50-tag v50-verified">${esc(t.verified)}</span>`:''}${saved?`<span class="v50-tag v50-saved">${esc(t.saved)}</span>`:''}</div>${metricMarkup(x)}<div class="v50-tags">${d?`<span class="v50-tag near">${esc(d)}</span>`:''}<span class="v50-tag">${esc(x.source)}</span>${opts.countryWide?'<span class="v50-tag">'+esc(opts.country||'Country')+' · country-wide</span>':''}${opts.study?`<span class="v50-tag">study interest optional</span>`:''}</div></div><div class="v50-links">${x.website&&/^https?:/i.test(x.website)?`<a href="${esc(x.website)}" target="_blank" rel="noopener">Official site ↗</a>`:''}${sourceLink(x)}<button class="alt" data-v50-save="${i}">${esc(saved?t.saved:t.save)}</button><button class="alt" data-v50-compare="${i}">${esc(compared?t.remove:t.compare)}</button><button class="alt" data-v50-review="${i}">View reviews</button>${map(x)?`<a class="alt" href="${esc(map(x))}" target="_blank" rel="noopener">Map ↗</a>`:''}${x.wiki?`<a class="alt" href="${esc(x.wiki)}" target="_blank" rel="noopener">About ↗</a>`:''}</div>${reviewMarkup(x)}</article>`}).join('');
+    h.querySelectorAll('[data-school-photo]').forEach(slot=>{
+      const i=Number(slot.dataset.schoolPhoto),x=shown[i];
+      const show=()=>{if(!slot.isConnected||renderedItems[i]!==x)return;
+        if(!x._photoChecked){x._photoChecked=true;void schoolPhoto(x,slot).then(()=>{if(renderedItems[i]===x){const live=h.querySelector('[data-school-photo="'+i+'"]');if(live)live.innerHTML=photoMarkup(x)}})}
+        if(!x._review)void loadReviews(i);
+      };
+      if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();show()}},{rootMargin:'80px'});observer.observe(slot);slot._schoolObserver=observer}
+      else if(i<3)setTimeout(show,0);
+    });
     if(visibleLimit<items.length)h.insertAdjacentHTML('beforeend',`<button class="v50-more" id="v50-more">Show ${Math.min(PAGE_SIZE,items.length-visibleLimit)} more schools · ${items.length-visibleLimit} remaining</button>`);
     const cb=$('#v50-compare-btn');if(cb){cb.textContent=(ui().compare+' ('+compareIds.size+')');cb.classList.toggle('active',compareOpen)}
     comparePanel();if($('#v50-saved-panel')&&!$('#v50-saved-panel').hidden)paintSavedPanel();scheduleSchoolLocalization(true);
@@ -251,20 +280,24 @@
   }
   async function loadReviews(index){
     const x=renderedItems[index];if(!x||x._review?.loading)return;
-    if(x._review&&!x._review.error){paintResults();return}
-    x._review={loading:true};paintResults();
+    if(x._review&&!x._review.error){
+      const panel=$('#v50-results')?.querySelector('[data-school-photo="'+index+'"]')?.closest('article')?.querySelector('.v50-review');
+      panel?.scrollIntoView({block:'nearest'});return;
+    }
+    const update=()=>{if(renderedItems[index]!==x)return;const el=$('#v50-results')?.querySelector('[data-school-photo="'+index+'"]')?.closest('article')?.querySelector('.v50-review');if(el)el.outerHTML=reviewMarkup(x)};
+    x._review={loading:true};update();
     try{
       const res=await fetch('/api/schools/reviews',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:x.name,country:renderOpts?.country||'',city:renderOpts?.city||''})});
       const data=await res.json().catch(()=>({}));if(!res.ok||!data?.ok)throw new Error(data?.error||'Public review search failed');
-      const results=Array.isArray(data.results)?data.results:[];
+      const results=(Array.isArray(data.results)?data.results:[]).filter(r=>r?.snippet&&r.title&&/^https?:\/\//i.test(r.url)).slice(0,4);
       x._review={
         loading:false,
-        summary:results.length?'SCHOLARK found '+results.length+' public review/reputation sources to inspect. Review snippets are shown below; open the sources for the full context.':'No reliable public review sources were returned for this school.',
+        summary:results.length?'Public excerpts may include general information about the school.':'No matching review excerpts found for this school.',
         findings:results.filter(r=>r.snippet).slice(0,4).map(r=>({claim:r.title||'Public review source',detail:r.snippet})),
         sources:results.filter(r=>/^https?:/i.test(String(r.url||''))).map(r=>({title:r.title||'Review source',url:r.url,publisher:'Public web'}))
       };
-    }catch(e){x._review={loading:false,error:String(e?.message||e||'Review search failed')}}
-    paintResults();
+    }catch{x._review={loading:false,error:'Try View reviews again in a moment.'}}
+    update();
   }
 
   function build(){

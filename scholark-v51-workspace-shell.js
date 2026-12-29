@@ -186,7 +186,7 @@
     <section class="v284-overview" aria-label="Your learning at a glance"><article class="v284-continue"><div class="v284-section-label"><h2>Pick up where you left off</h2><button type="button" data-v284-open="project"><span>View projects</span> <span aria-hidden="true">↗</span></button></div><div id="v284-recent"></div></article><article class="v285-paths"><span class="v285-index">03</span><h2>Find your direction</h2><p>Get ready for your next chapter.</p><div><button type="button" data-v284-open="schools"><span>Schools Near Me</span><span aria-hidden="true">↗</span></button><button type="button" data-v284-open="study"><span>Study Ahead</span><span aria-hidden="true">↗</span></button></div></article></section>
     <section class="v285-personalize" aria-label="Make this space your own">
     <details class="v284-setup"><summary><span>✧ <span>Make this space your own</span></span><span>Quick setup ⌄</span></summary></details>
-    <details class="v284-level-picker"><summary><span>◎ <span>Your learning level</span></span><span class="v284-current-level"></span></summary><div class="v51-level-top"><div class="v51-level-label">CHOOSE HOW SCHOLAVERUM SHOULD WORK & TEACH</div></div><div class="v51-levels"></div></details>
+    <details class="v284-level-picker"><summary><span>◎ <span>Your learning level</span></span><span class="v284-current-level"></span></summary><div class="v51-level-top"><div class="v51-level-label">Choose your current education level</div></div><div class="v51-levels"></div></details>
     </section>
     <section class="v284-library" aria-labelledby="v284-tools-title"><div class="v284-section-label"><div><span class="v285-eyebrow">YOUR WORKSPACE</span><h2 id="v284-tools-title">A tool for every next step</h2></div><label class="v285-search"><span aria-hidden="true">⌕</span><span class="v284-sr">Find a tool</span><input type="search" id="v285-tool-search" placeholder="Find a tool" autocomplete="off" aria-controls="v285-tool-grid"></label></div><div class="v51-grid" id="v285-tool-grid">${DASHBOARD_TOOLS.map(([id,ic,title,desc])=>card(id,ic,id==='tutor'?tutorDisplayName():title,desc)).join('')}</div><p class="v285-no-tools" role="status" hidden>No matching tools</p></section>
     <footer class="v284-footer"><span>SCHOLAVERUM</span><span>Learn. Create. Grow.</span></footer>
@@ -503,7 +503,18 @@
   let levelRenderHost=null,levelRenderKey='';
   function renderLevels(){
     if(!side)return;const host=$('.v51-levels',main);if(!host)return;
+    const picker=host.closest('details');
+    if(picker){
+      picker.onkeydown=e=>{if(e.key==='Escape'){picker.open=false;picker.querySelector('summary').focus()}};
+      picker.ontoggle=()=>{if(picker.open)host.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})};
+    }
     const rows=dashboardLevels(),selected=levelId(),country=workspaceCountry(),suriname=country==='suriname',lang=localStorage.getItem('scholark_ui_language')||'en';
+    const stage=SURINAME_AI_LEVEL[selected]||selected;
+    document.documentElement.dataset.education=stage;
+    const desk=host.closest('[data-workspace-layout]')||main;
+    const starter=$('.v284-starters [data-v284-open="tutor"] span',desk);
+    const label=({young:'Learn with a story',primary:'Learn with an example',secondary:'Practise a school topic',student:'Prepare for an exam',adult:'Explore a research question'})[stage];
+    if(starter&&label&&starter.textContent!==label&&lang==='en')starter.textContent=label;
     host.classList.toggle('v51-levels-suriname',suriname);host.classList.toggle('v51-levels-global',!suriname);host.dataset.v51CountryPalette='1';
     host.setAttribute('aria-label',suriname?'Suriname education levels. Scroll horizontally for more levels.':'Country-specific education levels for '+(window.__SCHOLARK_COUNTRY__?.displayName?.(window.__SCHOLARK_COUNTRY__?.current?.())||country)+'.');
     const groups=suriname?SURINAME_GROUPS:UNIVERSAL_GROUPS;
@@ -517,7 +528,7 @@
     if(levelRenderHost===host&&levelRenderKey===key&&host.children.length){wireLevelScroll();return}
     const left=host.scrollLeft;
     host.innerHTML=html;levelRenderHost=host;levelRenderKey=key;
-    qsa('[data-level]',host).forEach(b=>b.onclick=()=>setLevel(b.dataset.level));
+    qsa('[data-level]',host).forEach(b=>b.onclick=()=>{setLevel(b.dataset.level);if(picker){picker.open=false;picker.querySelector('summary').focus({preventScroll:true})}});
     wireLevelScroll();
     requestAnimationFrame(()=>{if(host.isConnected)host.scrollLeft=Math.min(left,Math.max(0,host.scrollWidth-host.clientWidth))});
   }

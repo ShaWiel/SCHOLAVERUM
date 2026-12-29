@@ -11,6 +11,7 @@ const reply=(res,status,body)=>{
   res.end(JSON.stringify(body));
 };
 
+let providerFailure=false;
 let costAttempts=0,walletAttempts=0,quotaAttempts=0,quotaConsumeAttempts=0,chargeAttempts=0;
 const supabase=http.createServer((req,res)=>{
   const u=new URL(req.url,'http://127.0.0.1');
@@ -55,6 +56,7 @@ delete process.env.POLLINATIONS_API_KEY;
 const nativeFetch=globalThis.fetch.bind(globalThis);
 globalThis.fetch=async(input,options={})=>{
   if(String(input).startsWith('https://generativelanguage.googleapis.com/')){
+    if(providerFailure)return Response.json({error:{message:'Temporary test failure'}},{status:503});
     const payload=JSON.parse(String(options.body||'{}'));
     let mode='general_ai';
     try{mode=JSON.parse(payload.contents?.[0]?.parts?.[0]?.text||'{}').mode||mode}catch{}
@@ -102,6 +104,13 @@ try{
   check(tutor.status===200&&tutor.data?.ok===true,'Tutor did not recover from transient credit charge failure: '+JSON.stringify(tutor));
   check(chargeAttempts>=2,'Credit charge did not retry after transient network failure');
 
+  const debits=chargeAttempts,quotaDebits=quotaConsumeAttempts;
+  providerFailure=true;
+  for(const mode of ['flashcards','exam','curriculum','tutor','general_ai']){
+    const out=await call(mode,'Use the attached lesson','no-billing-on-failure-'+mode);
+    check(out.status===503&&out.data?.code==='AI_PROVIDER_UNAVAILABLE',mode+' returned placeholder output');
+  }
+  check(debits===chargeAttempts&&quotaDebits===quotaConsumeAttempts,'An AI outage must not debit study credits or quota');
   console.log('SCHOLARK CREDIT RESILIENCE SMOKE PASS',JSON.stringify({costAttempts,walletAttempts,quotaAttempts,quotaConsumeAttempts,chargeAttempts}));
 }finally{
   await close(app);

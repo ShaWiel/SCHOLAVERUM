@@ -91,13 +91,13 @@
   function uiCode(){return window.__SCHOLARK_I18N__?.code?.()||localStorage.getItem('scholark_ui_language')||'en'}
   function options(selected){return langs().map(([v,n])=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(n)+'</option>').join('')}
   const CONVERSATION_SCENARIOS=Object.freeze({
-    A0:['Say hello and introduce yourself','Recognise numbers and ask the price','Ask for water or a snack','Say where you are from','Say yes, no, please and thank you','Name colours and everyday objects'],
-    A1:['Meet a new friend','Order food at a café','Ask for directions','Buy clothes in a shop','Talk about family and hobbies','Make a simple appointment'],
-    A2:['Check in at a hotel','Make plans for the weekend','Return an item to a shop','Describe your daily routine','Ask for help at a train station','Tell a friend about a past trip'],
-    B1:['Discuss a film or book','Explain a problem to customer service','Have a job interview','Plan a trip with a friend','Share an opinion on school or work','Tell an interesting story'],
-    B2:['Negotiate a work deadline','Discuss cultural differences','Debate remote work','Resolve a misunderstanding politely','Take part in a team meeting','Discuss a news topic without assuming current facts'],
-    C1:['Lead a complex project discussion','Defend an argument in a respectful debate','Give nuanced feedback to a colleague','Discuss literature and interpretation','Resolve a diplomatic disagreement','Explain a technical topic to a non-expert'],
-    C2:['Navigate a subtle disagreement','Discuss humour, idioms and register','Conduct a sophisticated interview','Negotiate a complex agreement','Debate an ethical dilemma','Analyse a challenging cultural or philosophical idea']
+    A0:['Say hello and introduce yourself','Recognise numbers and ask the price','Ask for water or a snack','Say where you are from','Say yes, no, please and thank you','Name colours and everyday objects',"Choose a fruit at the market", "Ask someone to repeat a word", "Count tickets for a bus", "Greet a classmate and say goodbye", "Ask the time", "Name objects in a classroom"],
+    A1:['Meet a new friend','Order food at a café','Ask for directions','Buy clothes in a shop','Talk about family and hobbies','Make a simple appointment',"Buy a train ticket", "Describe your favourite meal", "Invite a neighbour for tea", "Find a lost bag", "Ask about opening hours", "Introduce a friend at school"],
+    A2:['Check in at a hotel','Make plans for the weekend','Return an item to a shop','Describe your daily routine','Ask for help at a train station','Tell a friend about a past trip',"Change a hotel reservation", "Describe a celebration", "Explain why you missed a bus", "Compare two apartments", "Arrange a group outing", "Ask a teacher for extra help"],
+    B1:['Discuss a film or book','Explain a problem to customer service','Have a job interview','Plan a trip with a friend','Share an opinion on school or work','Tell an interesting story',"Persuade a friend to try a new hobby", "Handle a delayed flight", "Explain a local tradition", "Disagree about a group project", "Describe an unexpected challenge", "Interview a volunteer"],
+    B2:['Negotiate a work deadline','Discuss cultural differences','Debate remote work','Resolve a misunderstanding politely','Take part in a team meeting','Discuss a news topic without assuming current facts',"Pitch an idea to a sponsor", "Mediate a conflict between friends", "Discuss study abroad tradeoffs", "Challenge a misleading advertisement", "Handle a dissatisfied client", "Explain competing budget priorities"],
+    C1:['Lead a complex project discussion','Defend an argument in a respectful debate','Give nuanced feedback to a colleague','Discuss literature and interpretation','Resolve a diplomatic disagreement','Explain a technical topic to a non-expert',"Chair a public consultation", "Defend a research method", "Discuss bias in reporting", "Respond to critical peer review", "Discuss translation choices", "Build consensus in a divided team"],
+    C2:['Navigate a subtle disagreement','Discuss humour, idioms and register','Conduct a sophisticated interview','Negotiate a complex agreement','Debate an ethical dilemma','Analyse a challenging cultural or philosophical idea',"Interpret irony in a speech", "Reframe a polarising proposal", "Cross-examine a philosophical claim", "Debate the limits of artistic freedom", "Explain an ambiguous literary ending", "Switch between formal and colloquial registers"]
   });
   const speechLang=code=>code==='zh'||code==='cmn'?'zh-CN':code==='pt'?'pt-PT':code||'en';
   const conversationOwner=()=>window.__SCHOLARK_TEST_MODE__?'test':String(cloud()?.currentSession?.()?.user?.id||'guest');
@@ -398,7 +398,7 @@
   async function call(payload){
     const request=window.__SCHOLARK_WORKSPACE_CORE__?.ai?.request;
     if(!request)throw new Error('SCHOLARK AI foundation is not ready yet.');
-    return request('language_learning',payload,{timeoutMs:70000});
+    return request('language_learning',payload);
   }
 
   async function buildLesson(options={}){

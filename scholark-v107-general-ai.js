@@ -295,7 +295,7 @@
       const useMemory=!!$('#v107-memory-use')?.checked;
       const memory=useMemory&&!test?await cloudMemory(responseOwner):'';
       if(ownerId()!==responseOwner)throw Error('Account changed. Please send again.');
-      const payload={mode:'general_ai',prompt,history,attachments,deep,language:outputLanguage(),level:localStorage.getItem('scholark_learning_level')||'student',context:workspaceContextPayload(),webSearch,personalMemory:memory||''};
+      const payload={mode:'general_ai',astraEffort:localStorage.getItem('scholaverum_effort')||'auto',educationTrack:localStorage.getItem('scholark_education_track')||'',prompt,history,attachments,deep,language:outputLanguage(),level:localStorage.getItem('scholark_learning_level')||'student',context:workspaceContextPayload(),webSearch,personalMemory:memory||''};
       const timeoutMs=deep?210000:190000;
       let attempt=await arkiFetch(payload,requestId,session,timeoutMs);
 

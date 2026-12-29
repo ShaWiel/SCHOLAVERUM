@@ -38,10 +38,10 @@ try{
     const errors=[];page.on('pageerror',err=>errors.push(String(err)));
     await page.goto(origin+'/#language');
     await page.waitForSelector('#v93-conv-start');
-    assert.equal(await page.evaluate(()=>window.__SCHOLARK_V93_LANGUAGE__.conversationScenarioCount()),42);
+    assert.equal(await page.evaluate(()=>window.__SCHOLARK_V93_LANGUAGE__.conversationScenarioCount()),84);
     for(const level of ['A0','A1','A2','B1','B2','C1','C2']){
       await page.selectOption('#v93-level',level);
-      assert.equal(await page.locator('#v93-scenario option').count(),8);
+      assert.equal(await page.locator('#v93-scenario option').count(),14);
     }
     await page.selectOption('#v93-level','A1');
     await page.selectOption('#v93-target','es');await page.selectOption('#v93-support','en');
@@ -84,6 +84,6 @@ try{
     assert.deepEqual(errors,[]);
     await page.close();
   }
-  console.log('SCHOLAVERUM LANGUAGE CONVERSATION SMOKE PASS · HTTP validation, 42 scenarios, desktop + mobile, real request bridge, feedback, retry idempotency and remount recovery');
+  console.log('SCHOLAVERUM LANGUAGE CONVERSATION SMOKE PASS · HTTP validation, 84 scenarios, desktop + mobile, real request bridge, feedback, retry idempotency and remount recovery');
   }
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}

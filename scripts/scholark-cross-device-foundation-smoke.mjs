@@ -224,6 +224,6 @@ assert.ok(learning.includes("['general_ai','tutor','language_learning','language
 const bridge=read('scholark-v110-workspace-core.js');
 assert.ok(bridge.includes("language_conversation:'tutor_message'")&&learning.includes("language_conversation:'tutor_message'"));
 const catalog=vm.runInNewContext(cut(read('scholark-v93-language-learner.js'),'  const CONVERSATION_SCENARIOS=','  const speechLang=')+'\nCONVERSATION_SCENARIOS');
-assert.equal(Object.keys(catalog).length,7);assert.equal(Object.values(catalog).flat().length,42);
-assert.ok(Object.values(catalog).every(rows=>rows.length===6&&new Set(rows).size===6));
+assert.equal(Object.keys(catalog).length,7);assert.equal(Object.values(catalog).flat().length,84);
+assert.ok(Object.values(catalog).every(rows=>rows.length===12&&new Set(rows).size===12));
 console.log('SCHOLAVERUM LANGUAGE CONVERSATION SAFETY PASS · scenario coverage, validation, existing chat credits, no fabricated production fallback');

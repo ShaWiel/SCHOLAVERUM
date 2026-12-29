@@ -1100,9 +1100,9 @@ check(languageHealth.swap&&languageHealth.target&&languageHealth.support&&langua
 check(languageHealth.swap?.width>=38&&languageHealth.swap?.width<=58&&languageHealth.overflow<=4,'Language swap/layout sizing or horizontal overflow regressed: '+JSON.stringify(languageHealth));
 
 // Verify actual workspace integration, not just the isolated browser fixture.
-check(await page.evaluate(()=>window.__SCHOLARK_V93_LANGUAGE__?.conversationScenarioCount()===42),'Language Learner scenario library is incomplete');
+check(await page.evaluate(()=>window.__SCHOLARK_V93_LANGUAGE__?.conversationScenarioCount()===84),'Language Learner scenario library is incomplete');
 await page.selectOption('#v93-target','es');await page.selectOption('#v93-support','en');await page.selectOption('#v93-level','A1');
-check(await page.locator('#v93-scenario option').count()===8,'Level-specific conversation choices missing');
+check(await page.locator('#v93-scenario option').count()===14,'Level-specific conversation choices missing');
 await page.selectOption('#v93-scenario','1');
 let conversationRequest;
 await page.route('**/api/learning/generate',async r=>{

@@ -378,3 +378,15 @@ html.v51-workspace-root[data-scholaverum-keyboard="open"] body.v51-workspace #v5
     min-inline-size:0;max-inline-size:100%;box-sizing:border-box;
   }
 }
+
+#v51-main .r320-effort{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font:600 15px/1.5 system-ui;color:inherit}
+#r320-effort{min-height:46px;border-radius:12px;background:#232941;color:#fff;padding:8px 14px;border:1px solid #8588ac;font-size:16px}
+html.v51-workspace-root body.v51-workspace #v51-main [data-workspace-layout="r285"] .v285-personalize>.v284-level-picker[open]{border-radius:22px!important;background:#151c30!important;border:1px solid #8074da!important;box-shadow:0 14px 34px #09062726!important}
+#v51-main .v284-level-picker summary{cursor:pointer;gap:12px;flex-wrap:wrap}
+#v51-main .v284-level-picker summary:after{content:'⌄';font-size:20px}
+#v51-main .v284-level-picker[open] summary:after{transform:rotate(180deg)}
+#v51-main .v284-level-picker .v51-level:focus-visible,#v51-main .v284-level-picker summary:focus-visible{outline:3px solid #ad87ff!important;outline-offset:3px}
+html:is([data-education=young],[data-education=primary]) #v51-main :is(.v93-btn,.v106-btn,.v52-btn,.v284-starters button,.v107-send){min-height:56px!important;font-size:17px!important}
+html:is([data-education=young],[data-education=primary]) #v51-main :is(.v93-section p,.v107-msg,.v52-msg,.v106-flash-sub){font-size:18px!important;line-height:1.75!important}
+html[data-education=secondary] #v51-main .v284-starters [data-v284-open=flashcards],html[data-education=student] #v51-main .v284-starters [data-v284-open=planner],html[data-education=adult] #v51-main .v284-starters [data-v284-open=tutor]{border-color:#9884ff!important;box-shadow:inset 0 -3px #9884ff}
+@media(prefers-reduced-motion:no-preference){#v51-main .v284-level-picker[open] .v51-level-cluster{animation:r320level .18s ease-out}@keyframes r320level{from{opacity:.3;transform:translateY(-5px)}to{opacity:1;transform:none}}}

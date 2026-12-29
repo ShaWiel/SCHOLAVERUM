@@ -56,13 +56,19 @@ export function mountFamilyDashboard(container,{api,enabled=false,confirm=()=>fa
     if(!data||!['owner','member'].includes(data.role)){
       status.textContent='No active family membership found.';
       renderPurchase(data?.purchase);
-      const form=el('form'),[label,token]=field('Private invitation code','password',43),agreementLabel=el('label','I confirm that I belong to this household.'),agreement=el('input',undefined,{type:'checkbox',required:''});agreementLabel.prepend(agreement);form.append(label,agreementLabel,el('button','Accept invitation',{type:'submit'}));
-      form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;const code=token.value;token.value='';void command('accept_invite',{token:code,householdAccepted:agreement.checked});},{signal:renderController.signal});body.append(form);
+      const form=el('form'),[label,token]=field('Private invitation code','password',128),agreementLabel=el('label','I confirm that I belong to this household.'),agreement=el('input',undefined,{type:'checkbox',required:''});agreementLabel.prepend(agreement);form.append(label,agreementLabel,el('button','Accept invitation',{type:'submit'}));
+      token.setAttribute('autocomplete','one-time-code');
+      token.setAttribute('autocapitalize','none');
+      token.setAttribute('spellcheck','false');
+      form.addEventListener('submit',event=>{event.preventDefault();if(busy||!form.reportValidity())return;const code=token.value.trim();
+        if(!/^[A-Za-z0-9_-]{43}$/.test(code)){status.textContent='Paste the full 43-character invitation code.';token.focus();return;}
+        token.value='';void command('accept_invite',{token:code,householdAccepted:agreement.checked});},{signal:renderController.signal});body.append(form);
       if(data?.purchase&&data.purchase.phase!=='setup_ready')return;
       const create=el('form'),createLabel=el('label','I accept the household requirement and already have a verified Family subscription.'),createConsent=el('input',undefined,{type:'checkbox',required:''});createLabel.prepend(createConsent);create.append(createLabel,el('button','Set up purchased family plan',{type:'submit'}));create.addEventListener('submit',event=>{event.preventDefault();if(create.reportValidity())void command('create_family',{householdAccepted:createConsent.checked});},{signal:renderController.signal});body.append(create);return;
     }
     status.textContent=data.active?'Family membership active.':'Family membership inactive. Your personal account is unchanged.';
     body.append(el('h2',LABELS[data.plan]??'SCHOLAVERUM Family'),el('p',`${data.occupiedSeats} of ${data.maxSeats} seats in use`),el('p',data.role==='owner'?'Family Manager':'Family member'));
+    if(Number.isInteger(data.ownSeat))body.append(el('p',`Your seat is ${data.ownSeat}.`));
     if(data.role==='owner')renderPurchase(data.purchase);
     if(data.active){if(Number.isFinite(data.individualCredits))body.append(el('p',`Individual monthly credit allowance: ${data.individualCredits}`));if(data.plan==='family_plus'&&Number.isFinite(data.sharedPoolCap))body.append(el('p',`Your shared credit cap: ${data.sharedPoolCap}`));}
     if(data.active&&data.credits){
@@ -79,12 +85,27 @@ export function mountFamilyDashboard(container,{api,enabled=false,confirm=()=>fa
       people.append(el('p',Math.max(0,data.maxSeats-data.occupiedSeats)+' unoccupied seats · '+pendingCount+' pending invitations'));
       people.append(el('p','Private chats, lessons and files stay with each member. Only share material you want others to see in Family Space.'));
       if(data.occupiedSeats>=data.maxSeats)people.append(el('p','All seats are occupied. Check membership and replacement limits before removing anyone.'));
-      for(const [index,id] of (data.memberIds??[]).entries()){
-        const row=el('div');row.append(el('span',`Member ${index+1}`),button('Remove',async()=>{if(await confirm('Remove this member? Their private account will remain.'))await command('remove_member',{memberId:id});}));people.append(row);
+      const seats=data.memberSeats??[];
+      const rosterReady=seats.length===data.occupiedSeats-1&&seats.every(m=>Number.isInteger(m.seat)&&m.seat>1&&m.seat<=data.maxSeats&&data.memberIds?.includes(m.userId))
+        &&new Set(seats.map(m=>m.userId)).size===seats.length&&new Set(seats.map(m=>m.seat)).size===seats.length;
+      if(!rosterReady){
+        people.append(el('p','We could not verify the seat numbers. Refresh before removing a member.'),button('Refresh seats',()=>refresh()));
+      }else for(const {userId,seat} of seats){
+        const row=el('div'),signal=renderController.signal;
+        const remove=button(`Remove member from seat ${seat}`,async()=>{
+          if(await confirm(`Remove the member in seat ${seat}? Their private account will remain.`)&&!signal.aborted)
+            await command('remove_member',{memberId:userId});
+        });
+        row.append(remove);people.append(row);
       }
-      if(data.active&&data.occupiedSeats<data.maxSeats&&(data.replacementsRemaining>0||data.initialSeatsRemaining>0)){
+      const openSeats=Math.max(0,data.maxSeats-data.occupiedSeats);
+      if(data.active&&openSeats>0&&pendingCount>=openSeats)
+        people.append(el('p','There are already invitations for the open seats. Wait for a reply or revoke an invitation first.'),button('Refresh invitations',()=>refresh()));
+      else if(data.active&&openSeats>0&&data.replacementsRemaining<=0&&data.initialSeatsRemaining<=0)
+        people.append(el('p','The replacement limit has been reached for the last 30 days.'));
+      else if(data.active&&openSeats>pendingCount&&(data.replacementsRemaining>0||data.initialSeatsRemaining>0)){
         const form=el('form'),[label,input]=field('Invite by verified email','email',254),submit=el('button','Send secure invite',{type:'submit'});form.append(label,submit);
-        form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;void command('invite_member',{email:input.value});},{signal:renderController.signal});people.append(form);
+        form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;void command('invite_member',{email:input.value.trim()});},{signal:renderController.signal});people.append(form);
       }
       for(const invite of data.pendingInvites??[]){const row=el('div');row.append(el('span',`Pending invitation · expires ${invite.expiresAt}`),button('Revoke',async()=>{if(await confirm('Revoke this pending invitation? Its link will stop working.'))await command('revoke_invite',{inviteId:invite.id})}));people.append(row);}
       people.append(el('p',`Remaining membership replacements: ${data.replacementsRemaining}`));body.append(people);

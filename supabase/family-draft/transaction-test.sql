@@ -41,6 +41,9 @@ BEGIN
   BEGIN PERFORM scholaverum_family.add_space_item('00000000-0000-4000-8000-000000000010',g,'note','Foreign','Not allowed',NULL,true); RAISE EXCEPTION 'expected denial'; EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'FAMILY_SHARE_NOT_ALLOWED' THEN RAISE; END IF; END;
   BEGIN PERFORM scholaverum_family.add_space_item('00000000-0000-4000-8000-000000000002',g,'project','Project','Not Plus',NULL,true); RAISE EXCEPTION 'expected denial'; EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'FAMILY_SHARE_NOT_ALLOWED' THEN RAISE; END IF; END;
   PERFORM scholaverum_family.remove_member('00000000-0000-4000-8000-000000000002',g,'00000000-0000-4000-8000-000000000002');
+  IF (scholaverum_family.read_dashboard('00000000-0000-4000-8000-000000000001')->'memberSeats'->0) IS DISTINCT FROM jsonb_build_object('userId','00000000-0000-4000-8000-000000000003','seat',3) THEN RAISE EXCEPTION 'vacancy renumbered seat 3'; END IF;
+  IF (scholaverum_family.read_dashboard('00000000-0000-4000-8000-000000000003')->>'ownSeat') IS DISTINCT FROM '3'
+    OR scholaverum_family.read_dashboard('00000000-0000-4000-8000-000000000003') ? 'memberSeats' THEN RAISE EXCEPTION 'member seat privacy'; END IF;
   IF EXISTS(SELECT 1 FROM scholaverum_family.analytics_consent WHERE user_id='00000000-0000-4000-8000-000000000002') THEN RAISE EXCEPTION 'orphan consent'; END IF;
   IF EXISTS(SELECT 1 FROM scholaverum_family.space_items WHERE id=item) THEN RAISE EXCEPTION 'orphan family copy'; END IF;
   BEGIN PERFORM scholaverum_family.accept_invite('00000000-0000-4000-8000-000000000002','member2@example.test',lpad('2',64,'a'),true); RAISE EXCEPTION 'expected denial'; EXCEPTION WHEN raise_exception THEN IF SQLERRM<>'FAMILY_INVITE_NOT_ACCEPTED' THEN RAISE; END IF; END;

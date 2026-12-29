@@ -44,7 +44,17 @@ function publicDashboard(value){
   if(!value||!['owner','member'].includes(value.role))return null;
   const {role,active,plan,occupiedSeats,maxSeats,ownAnalyticsConsent}=value;
   const safe={role,active,plan,occupiedSeats,maxSeats,ownAnalyticsConsent,space:Array.isArray(value.space)?value.space.map(({id,kind,title,body,dueAt,createdAt,canDelete})=>({id,kind,title,body,dueAt,createdAt,canDelete})):[]};
-  if(role==='owner'){safe.memberIds=Array.isArray(value.memberIds)?value.memberIds.filter(isId):[];safe.initialSeatsRemaining=value.initialSeatsRemaining;safe.replacementsRemaining=value.replacementsRemaining;safe.pendingInvites=Array.isArray(value.pendingInvites)?value.pendingInvites.map(({id,expiresAt})=>({id,expiresAt})):[];}
+  const validSeat=seat=>Number.isInteger(seat)&&seat>=2&&seat<=5;
+  if(role==='owner'?value.ownSeat===1:validSeat(value.ownSeat))safe.ownSeat=value.ownSeat;
+  if(role==='owner'){
+    safe.memberIds=Array.isArray(value.memberIds)?value.memberIds.filter(isId):[];
+    const members=Array.isArray(value.memberSeats)?value.memberSeats:[];
+    safe.memberSeats=members.filter(m=>validSeat(m?.seat)&&safe.memberIds.includes(m.userId))
+      .map(({userId,seat})=>({userId,seat}));
+    safe.initialSeatsRemaining=value.initialSeatsRemaining;
+    safe.replacementsRemaining=value.replacementsRemaining;
+    safe.pendingInvites=Array.isArray(value.pendingInvites)?value.pendingInvites.map(({id,expiresAt})=>({id,expiresAt})):[];
+  }
   return safe;
 }
 export function createFamilyAccountApi({enabled=false,creditManagementEnabled=false,learningEnabled=false,familyAiEnabled=false,runVerifiedSharedAi,authenticate,allowOrigin,rateLimit,purchaseEligible,deliverInvite,db}={}){
@@ -129,6 +139,7 @@ export function createFamilyAccountApi({enabled=false,creditManagementEnabled=fa
       }
       if(action==='invite_member'){
         if(dashboard.role!=='owner'||dashboard.active!==true||actor.emailVerified!==true||!isEmail(actor.email)||!isEmail(p.email))return bad(403,'FAMILY_OWNER_REQUIRED');
+        if(p.email.toLowerCase()===actor.email.toLowerCase())return bad(400,'INVALID_FAMILY_INVITE');
         const {token,record}=createFamilyInvite({recipientEmail:p.email});
         const inviteId=await db.call('issue_invite',[actor.id,group,record.digest,record.recipientEmail]);
         try{if(await deliverInvite({recipientEmail:record.recipientEmail,token,expiresAt:record.expiresAt})!==true)throw new Error('delivery failed');}

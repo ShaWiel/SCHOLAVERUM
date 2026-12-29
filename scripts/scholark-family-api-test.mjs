@@ -27,3 +27,17 @@ test('approved credit view maps only permitted fields; server binds manager and 
   const memberApi=setup({creditManagementEnabled:true,db:{async call(name){return name==='read_dashboard'?{...group,role:'member',plan:'family_plus'}:summary;}}}).handle;
   const member=(await memberApi({method:'GET'})).body.dashboard.credits;assert.equal('sharedPoolRemaining' in member,false);assert.equal('allocations' in member,false);assert.equal((await memberApi(post('set_shared_cap',{memberId:id(2),cap:5}))).http,403);
 });
+test('seat numbers are stable while the roster is owner-only and free of personal information',async()=>{
+  const roster={...group,ownSeat:1,memberSeats:[{seat:4,userId:id(2),email:'private@example.test'},{seat:1,userId:id(1)},{seat:3,userId:id(99)}]};
+  const read=async row=>(await setup({db:{async call(){return row;}}}).handle({method:'GET'})).body.dashboard;
+  const owner=await read(roster);
+  assert.deepEqual(owner.memberSeats,[{seat:4,userId:id(2)}]);assert.equal(owner.ownSeat,1);
+  const member=await read({...roster,role:'member',ownSeat:4});
+  assert.equal(member.ownSeat,4);
+  for(const key of ['memberIds','memberSeats','pendingInvites'])assert.equal(key in member,false);
+});
+test('sending an invitation to the manager account does not create or deliver a code',async()=>{
+  const {handle,calls,sent}=setup();
+  const result=await handle(post('invite_member',{email:'Owner@Example.test'}));
+  assert.equal(result.http,400);assert.equal(sent.length,0);assert.equal(calls.some(c=>c.name==='issue_invite'),false);
+});

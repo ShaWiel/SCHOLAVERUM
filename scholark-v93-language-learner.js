@@ -43,12 +43,166 @@
     .v93-library-btn{width:100%;margin-top:14px;min-height:48px}.v93-review-offer{margin-top:14px;padding:16px;border-radius:18px;background:linear-gradient(135deg,#17191f,#30285e);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:14px}.v93-review-offer b{font:950 13px Inter}.v93-review-offer p{margin:4px 0 0;color:#d9d5e0;font:650 9px/1.45 Inter}.v93-review-offer-actions{display:flex;gap:7px;flex-wrap:wrap}.v93-library-modal{position:fixed;inset:0;z-index:2147483647;background:rgba(12,13,17,.72);backdrop-filter:blur(9px);display:grid;place-items:center;padding:18px}.v93-library-card{width:min(920px,96vw);max-height:86vh;overflow:auto;background:#fff;border-radius:24px;padding:20px;box-shadow:0 28px 90px rgba(0,0,0,.3)}.v93-library-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.v93-library-top h2{margin:0;font:950 24px Inter}.v93-library-list{display:grid;gap:8px;margin-top:15px}.v93-library-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:13px;border:1px solid rgba(23,25,31,.09);border-radius:15px;background:#faf9f7}.v93-library-row b{display:block;font:900 10px Inter}.v93-library-row span{display:block;margin-top:4px;font:650 8px Inter;color:#777}.v93-library-top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.v93-library-top-actions .danger{background:#ffeaea;color:#933!important}.v93-library-top-actions button:disabled{opacity:.45;cursor:not-allowed}.v93-library-actions{display:flex;gap:6px}.v93-library-actions button{border:0;border-radius:9px;padding:8px 10px;font:850 8px Inter;cursor:pointer}.v93-library-actions .danger{background:#fff0f0;color:#943c3c}@media(max-width:650px){.v93-review-offer,.v93-library-row{display:block}.v93-review-offer-actions,.v93-library-actions{margin-top:10px}}
     .v93-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.v93-footer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.v93-footer-actions .v93-btn{min-width:112px}.v93-history-wrap{margin-top:18px}.v93-history-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:13px}.v93-history-head p{margin:0;max-width:560px}.v93-history{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}.v93-history button{border:1px solid rgba(23,25,31,.07);background:linear-gradient(145deg,#fff,#f8f7f3);border-radius:16px;padding:13px;text-align:left;cursor:pointer;transition:.16s ease}.v93-history button:hover{transform:translateY(-2px);border-color:rgba(109,93,252,.2)}.v93-history b{display:block;font:900 9px Inter}.v93-history span{display:block;margin-top:5px;font:650 7.5px/1.45 Inter;color:#777}.v93-pronounce{margin-top:8px;font:750 8px/1.4 Inter;color:#5e52c1}
     @media(max-width:1050px){.v93{padding:26px 18px 60px}.v93-hero{grid-template-columns:1fr}.v93-row{grid-template-columns:1fr 1fr}.v93-intro{min-height:auto}.v93-intro-copy{padding-top:54px}}@media(max-width:620px){.v93{padding:24px 11px 50px}.v93-row,.v93-language-row{grid-template-columns:1fr}.v93-progress-grid{grid-template-columns:1fr 1fr}.v93-line{grid-template-columns:1fr}.v93-line .v93-mini{justify-self:start}.v93-language-row .v93-swap{margin:-2px auto 0;width:52px;height:38px}.v93-language-row .v93-swap:hover{transform:translateY(-1px)}.v93-language-orb{position:static;width:auto;height:auto;border-radius:16px;display:grid;grid-template-columns:auto 1fr auto;gap:8px;text-align:left;justify-content:stretch;margin:14px 0;padding:10px 12px}.v93-language-orb b{margin:0;max-width:none}.v93-intro-copy{padding-top:0}.v93 h1{font-size:42px;padding-right:0}.v93-review-head{grid-template-columns:1fr}.v93-review-options{grid-template-columns:1fr}.v93-grade{grid-template-columns:1fr}.v93-card,.v93-section{border-radius:21px;padding:18px}}
+    .v93 .v93-form:before{display:none}
+    #v51-main .v93 .v93-field label{font-size:14px!important;line-height:1.35;letter-spacing:0}
+    #v51-main .v93 :is(input,select,textarea){font-size:16px!important;line-height:1.5}
+    #v51-main .v93 :is(.v93-btn,.v93-mini,.v93-preset,.v93-review-choice,.v93-choice){font-size:14px!important;min-height:44px;line-height:1.4}
+    #v51-main .v93 .v93-btn.primary{min-height:52px;font-size:16px!important}
+    #v51-main .v93 :is(.v93-setup-head p,.v93-intro p,.v93-section p,.v93-word small,.v93-history span,.v93-review-feedback,.v93-status,.v93-answer,.v93-chip,.v93-examples li){font-size:14px!important;line-height:1.55}
+    #v51-main .v93 :is(.v93-exercise b,.v93-review-question>strong,.v93-line strong,.v93-word .v93-native){font-size:16px!important;line-height:1.5}
+    #v51-main .v93 :is(.v93-stat span,.v93-flow span,.v93-skill-strip span,.v93-line span,.v93-line b){font-size:12px!important;line-height:1.45}
+    #v51-main .v93 :is(.v93-btn,.v93-mini,.v93-preset,.v93-choice,.v93-review-choice):focus-visible{outline:3px solid #6d5dfc;outline-offset:3px}
+    .v93-conversation-choice{display:grid;gap:10px;padding:14px;border:1px solid #ddd9fa;background:#f4f2ff;border-radius:16px;color:#252243}
+    .v93-conversation-choice strong{font:800 16px/1.35 Inter,system-ui}
+    .v93-conversation-choice p{margin:0;font:500 14px/1.5 Inter,system-ui;color:#514b68}
+    #v93-conversation[hidden]{display:none!important}
+    #v93-conversation{display:grid;gap:16px;min-width:0;scroll-margin-top:18px}
+    .v93-conv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+    .v93-conv-head h2{margin:3px 0 7px!important}.v93-conv-head p{margin:0;color:#575268}
+    .v93-conv-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .v93-conv-meta span{padding:6px 10px;background:#eeebff;border-radius:8px;font:700 13px/1.4 Inter,system-ui;color:#4235a7}
+    .v93-conv-thread{display:flex;flex-direction:column;gap:16px;max-height:min(54vh,620px);min-height:140px;overflow:auto;overscroll-behavior:contain;padding:6px;scrollbar-gutter:stable}
+    .v93-conv-turn{max-width:88%;min-width:0;padding:14px 16px;border:1px solid #e4e0f1;border-radius:17px;background:#f5f2ff;color:#25213b;overflow-wrap:anywhere}
+    .v93-conv-turn.user{align-self:flex-end;background:#e9f5db;border-color:#cbdcb5;color:#1e361d}
+    .v93-conv-turn.assistant{align-self:flex-start}
+    .v93-conv-turn .v93-conv-name{display:block;font:700 13px/1.3 Inter,system-ui;color:#5a526b;margin-bottom:7px}
+    .v93-conv-turn .v93-conv-text{font:650 18px/1.55 Inter,system-ui;white-space:pre-wrap;unicode-bidi:plaintext}
+    .v93-conv-turn details{margin-top:10px;padding-top:8px;border-top:1px solid #dcd7ed;font:500 15px/1.55 Inter,system-ui}
+    .v93-conv-turn summary{cursor:pointer;min-height:32px;color:#4939ae;font-weight:700}
+    .v93-conv-feedback{background:#faf9f5;border-left:3px solid #6d5dfc;padding:10px 12px;border-radius:8px;margin:10px 0 0;font:500 14px/1.6 Inter,system-ui;overflow-wrap:anywhere}
+    .v93-conv-feedback b{display:block;margin-bottom:4px}
+    .v93-conv-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+    .v93-conv-compose{display:grid;gap:9px;min-width:0}
+    .v93-conv-compose label{font:750 15px/1.4 Inter,system-ui}
+    #v93-conv-input{min-height:92px;width:100%;max-width:100%;font-size:16px!important;white-space:pre-wrap;resize:vertical}
+    .v93-conv-actions{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+    .v93-conv-actions #v93-conv-send{flex:1;min-width:145px}
+    #v51-main .v93 .v93-conv-auto{display:flex;align-items:center;gap:9px;font:650 14px/1.4 Inter,system-ui;min-height:44px}#v51-main .v93 .v93-conv-auto input{width:22px;height:22px;min-width:22px;accent-color:#6d5dfc}
+    .v93-conv-info{font:500 13px/1.5 Inter,system-ui;color:#575268}
+    .v93-conv-status{min-height:22px;font:700 14px/1.5 Inter,system-ui;color:#5645bd}
+    .v93-conv-status.is-error{color:#9c3030}
+    .v93-short-answer{display:grid;gap:8px;margin-top:12px}
+    .v93-short-answer textarea{min-height:64px}
+    @media(max-width:620px){.v93-conv-turn{max-width:96%}.v93-conv-thread{max-height:min(48vh,480px);padding:3px}.v93-conv-actions>*{flex:1 1 135px}.v93-conv-head>.v93-conv-actions{width:100%}.v93-conv-text{font-size:17px!important}}
   `;document.head.appendChild(css);
 
   function langs(){return window.__SCHOLARK_I18N__?.langs||[['en','English'],['nl','Dutch'],['es','Spanish'],['fr','French']].sort((a,b)=>a[1].localeCompare(b[1],'en'))}
   function langName(code){return window.__SCHOLARK_I18N__?.languageName?.(code)||langs().find(x=>x[0]===code)?.[1]||code}
   function uiCode(){return window.__SCHOLARK_I18N__?.code?.()||localStorage.getItem('scholark_ui_language')||'en'}
   function options(selected){return langs().map(([v,n])=>'<option value="'+esc(v)+'" '+(v===selected?'selected':'')+'>'+esc(n)+'</option>').join('')}
+  const CONVERSATION_SCENARIOS=Object.freeze({
+    A0:['Say hello and introduce yourself','Recognise numbers and ask the price','Ask for water or a snack','Say where you are from','Say yes, no, please and thank you','Name colours and everyday objects'],
+    A1:['Meet a new friend','Order food at a café','Ask for directions','Buy clothes in a shop','Talk about family and hobbies','Make a simple appointment'],
+    A2:['Check in at a hotel','Make plans for the weekend','Return an item to a shop','Describe your daily routine','Ask for help at a train station','Tell a friend about a past trip'],
+    B1:['Discuss a film or book','Explain a problem to customer service','Have a job interview','Plan a trip with a friend','Share an opinion on school or work','Tell an interesting story'],
+    B2:['Negotiate a work deadline','Discuss cultural differences','Debate remote work','Resolve a misunderstanding politely','Take part in a team meeting','Discuss a news topic without assuming current facts'],
+    C1:['Lead a complex project discussion','Defend an argument in a respectful debate','Give nuanced feedback to a colleague','Discuss literature and interpretation','Resolve a diplomatic disagreement','Explain a technical topic to a non-expert'],
+    C2:['Navigate a subtle disagreement','Discuss humour, idioms and register','Conduct a sophisticated interview','Negotiate a complex agreement','Debate an ethical dilemma','Analyse a challenging cultural or philosophical idea']
+  });
+  const speechLang=code=>code==='zh'||code==='cmn'?'zh-CN':code==='pt'?'pt-PT':code||'en';
+  const conversationOwner=()=>window.__SCHOLARK_TEST_MODE__?'test':String(cloud()?.currentSession?.()?.user?.id||'guest');
+  let conversation=null,recognizer=null;
+  const conversationId=()=>globalThis.crypto?.randomUUID?.()||('language-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+  function clearMic(){if(recognizer){const old=recognizer;recognizer=null;try{old.abort()}catch{}}}
+  function activeConversation(){
+    if(conversation&&conversation.owner!==conversationOwner()){clearMic();conversation=null}
+    return conversation;
+  }
+  function conversationConfig(){
+    const targetCode=$('#v93-target')?.value,supportCode=$('#v93-support')?.value,level=$('#v93-level')?.value||'A1',choice=$('#v93-scenario')?.value||'0';
+    const choices=CONVERSATION_SCENARIOS[level]||CONVERSATION_SCENARIOS.A1;
+    const scenario=choice==='custom'?(clean($('#v93-topic')?.value).slice(0,550)||'Open everyday conversation'):choice==='free'?'Free conversation about everyday topics':choices[Number(choice)]||choices[0];
+    return {targetCode,supportCode,level,scenario};
+  }
+  function updateScenarios(){
+    const select=$('#v93-scenario');if(!select)return;const level=$('#v93-level')?.value||'A1';
+    select.innerHTML=(CONVERSATION_SCENARIOS[level]||CONVERSATION_SCENARIOS.A1).map((name,i)=>'<option value="'+i+'">'+esc(name)+'</option>').join('')+'<option value="free">Free conversation</option><option value="custom">Use my lesson topic</option>';
+    window.__SCHOLARK_I18N__?.apply?.(select.parentElement);
+  }
+  function selectScenarioFromLesson(row){
+    if(!row||!$('#v93-target'))return;
+    for(const [id,value] of [['v93-target',row.targetCode],['v93-support',row.supportCode],['v93-level',row.level],['v93-topic',row.topic||row.result?.title||'']]){const el=$('#'+id);if(el)el.value=value}
+    syncHeroLanguage();renderStats(row.targetCode);updateScenarios();$('#v93-scenario').value='custom';beginConversation();
+  }
+  function beginConversation(){
+    const config=conversationConfig(),st=$('#v93-status');
+    if(!config.targetCode||!config.supportCode||config.targetCode===config.supportCode){if(st)st.textContent='Choose a different language for learning and for explanations.';return}
+    let old=activeConversation();
+    if(old&&['targetCode','supportCode','level','scenario'].every(k=>old[k]===config[k])){
+      renderConversation(true);if(!old.messages.length&&!old.busy&&!old.error)sendConversation(true);return;
+    }
+    if(old&&(old.messages.length||old.draft||old.busy)){
+      if(old.busy){if(st)st.textContent='Wait for the current AI reply before starting a different conversation.';renderConversation(true);return}
+      if(!window.confirm('Start a new conversation? The current practice chat will be cleared.')){renderConversation(true);return}
+    }
+    clearMic();conversation={...config,owner:conversationOwner(),id:conversationId(),messages:[],draft:'',busy:false,error:'',pending:null,autoSpeak:false,translations:new Set(),hints:new Set()};
+    renderConversation(true);sendConversation(true);
+  }
+  function conversationMessageHTML(message,index,c){
+    if(message.role==='user')return '<article class="v93-conv-turn user"><span class="v93-conv-name">You</span><div class="v93-conv-text v93-ai" dir="auto" lang="'+esc(c.targetCode)+'">'+esc(message.content)+'</div></article>';
+    const r=message.result||{},showTranslation=c.translations.has(index),showHint=c.hints.has(index);
+    return '<article class="v93-conv-turn assistant"><span class="v93-conv-name">AI language partner</span><div class="v93-conv-text v93-ai" dir="auto" lang="'+esc(c.targetCode)+'">'+esc(message.content)+'</div>'+
+      '<div class="v93-conv-tools"><button type="button" class="v93-mini" data-v93-conv-listen="'+index+'">Listen</button><button type="button" class="v93-mini alt" data-v93-conv-slow="'+index+'">Listen slowly</button></div>'+
+      '<details data-v93-conv-translation="'+index+'" '+(showTranslation?'open':'')+'><summary>Show translation</summary><div class="v93-ai" dir="auto" lang="'+esc(c.supportCode)+'">'+esc(r.translation||'')+'</div></details>'+
+      (r.feedback||r.corrected?'<div class="v93-conv-feedback"><b>Coach feedback</b><div class="v93-ai" dir="auto" lang="'+esc(c.supportCode)+'">'+esc(r.feedback||'')+'</div>'+(r.corrected?'<div><strong>Natural wording:</strong> <span class="v93-ai" dir="auto" lang="'+esc(c.targetCode)+'">'+esc(r.corrected)+'</span></div>':'')+'</div>':'')+
+      (r.suggestion?'<details data-v93-conv-hint="'+index+'" '+(showHint?'open':'')+'><summary>Need help replying?</summary><p class="v93-ai" dir="auto" lang="'+esc(c.targetCode)+'">'+esc(r.suggestion)+'</p><button type="button" class="v93-mini alt" data-v93-conv-use="'+index+'">Use this example in my reply</button></details>':'')+'</article>';
+  }
+  function renderConversation(scroll=false){
+    const host=$('#v93-conversation'),c=activeConversation();if(!host)return;
+    if(!c){host.hidden=true;host.innerHTML='';return}
+    host.hidden=false;
+    const micAvailable=!!(window.SpeechRecognition||window.webkitSpeechRecognition),ready=!!c.messages.length&&!c.busy;
+    host.innerHTML='<div class="v93-conv-head"><div><div class="v93-conv-meta"><span>'+esc(langName(c.targetCode))+' · '+esc(c.level)+'</span><span>'+esc(langName(c.supportCode))+' support</span></div><h2>Practise with your AI language partner</h2><p class="v93-ai">'+esc(c.scenario)+'</p></div><div class="v93-conv-actions"><button type="button" class="v93-btn ghost" id="v93-conv-reset" '+(c.busy?'disabled':'')+'>New conversation</button></div></div>'+
+      '<div class="v93-conv-thread" id="v93-conv-thread" role="log" aria-label="Language conversation" aria-live="off">'+(c.messages.length?c.messages.map((m,i)=>conversationMessageHTML(m,i,c)).join(''):'<p>Let your language partner start the conversation.</p>')+'</div>'+
+      '<form class="v93-conv-compose" id="v93-conv-form"><label for="v93-conv-input">Your reply in '+esc(langName(c.targetCode))+'</label><textarea id="v93-conv-input" dir="auto" lang="'+esc(c.targetCode)+'" maxlength="1500" rows="3" placeholder="Type your reply here…" '+(ready?'':'disabled')+'>'+esc(c.draft)+'</textarea><div class="v93-conv-actions"><button type="submit" class="v93-btn primary" id="v93-conv-send" '+(ready?'':'disabled')+'>Send reply</button><button type="button" class="v93-btn ghost" id="v93-conv-mic" '+(ready&&micAvailable?'':'disabled')+'>Speak using microphone</button>'+(!c.messages.length&&c.error?'<button type="button" class="v93-btn lime" id="v93-conv-retry">Try starting again</button>':'')+'</div><div class="v93-conv-status'+(c.error?' is-error':'')+'" id="v93-conv-status" role="status" aria-live="polite">'+esc(c.busy?'Your AI partner is preparing a reply…':c.error||'')+'</div><label class="v93-conv-auto"><input type="checkbox" id="v93-conv-auto" '+(c.autoSpeak?'checked':'')+' '+(('speechSynthesis'in window)?'':'disabled')+'> Read AI replies aloud automatically</label><div class="v93-conv-info">'+(micAvailable?'Microphone uses your browser’s speech recognition. Review the text before sending.':'Speech recognition is not available in this browser. You can still type and listen.')+' AI replies use the existing AI chat allowance. Conversations are kept for this browser session only.</div></form>';
+    const input=$('#v93-conv-input',host),thread=$('#v93-conv-thread',host);
+    input.oninput=()=>{if(activeConversation()===c)c.draft=input.value};
+    $('#v93-conv-form',host).onsubmit=e=>{e.preventDefault();sendConversation(false)};
+    $('#v93-conv-reset',host).onclick=()=>{if(c.messages.length&&!window.confirm('Clear this conversation and start again?'))return;clearMic();conversation=null;beginConversation()};
+    $('#v93-conv-mic',host).onclick=()=>dictateConversation(c);
+    $('#v93-conv-auto',host).onchange=e=>{if(activeConversation()===c)c.autoSpeak=e.currentTarget.checked};
+    const retry=$('#v93-conv-retry',host);if(retry)retry.onclick=()=>sendConversation(true);
+    $$('[data-v93-conv-listen]',host).forEach(b=>b.onclick=()=>speak(c.messages[Number(b.dataset.v93ConvListen)]?.content||'',c.targetCode,0.9));
+    $$('[data-v93-conv-slow]',host).forEach(b=>b.onclick=()=>speak(c.messages[Number(b.dataset.v93ConvSlow)]?.content||'',c.targetCode,0.65));
+    $$('[data-v93-conv-translation]',host).forEach(d=>d.ontoggle=()=>{const i=Number(d.dataset.v93ConvTranslation);if(d.open)c.translations.add(i);else c.translations.delete(i)});
+    $$('[data-v93-conv-hint]',host).forEach(d=>d.ontoggle=()=>{const i=Number(d.dataset.v93ConvHint);if(d.open)c.hints.add(i);else c.hints.delete(i)});
+    $$('[data-v93-conv-use]',host).forEach(b=>b.onclick=()=>{if(c.busy||activeConversation()!==c)return;const value=c.messages[Number(b.dataset.v93ConvUse)]?.result?.suggestion||'';if(input.value.trim()&&!window.confirm('Replace your draft with this example?'))return;input.value=value.slice(0,1500);c.draft=input.value;input.focus()});
+    if(thread)thread.scrollTop=thread.scrollHeight;
+    window.__SCHOLARK_I18N__?.apply?.(host);
+    if(scroll)host.scrollIntoView({block:'start',behavior:'auto'});
+  }
+  async function sendConversation(start=false){
+    const c=activeConversation();if(!c||c.busy||start!==!c.messages.length)return;
+    const prompt=start?'Begin the roleplay with one natural question.':String(c.draft||'').trim();
+    if(!prompt||prompt.length>1500){const status=$('#v93-conv-status');if(status)status.textContent='Type a reply of up to 1,500 characters.';return}
+    const request=window.__SCHOLARK_WORKSPACE_CORE__?.ai?.request;if(!request){c.error='AI is still loading. Please try again.';renderConversation();return}
+    clearMic();c.busy=true;c.error='';
+    const key=(start?'start:':'reply:')+prompt;
+    if(c.pending?.key!==key)c.pending={key,id:conversationId()};
+    renderConversation();
+    try{
+      const history=c.messages.slice(-24).map(m=>({role:m.role,content:m.content.slice(0,2000)}));
+      const payload={targetLanguage:langName(c.targetCode),targetLanguageCode:c.targetCode,nativeLanguage:langName(c.supportCode),supportLanguageCode:c.supportCode,language:langName(c.supportCode),proficiency:c.level,learningGoal:'Conversation',context:c.scenario,prompt,history,conversationStart:start};
+      const data=await request('language_conversation',payload,{timeoutMs:195000,requestId:c.pending.id});
+      if(activeConversation()!==c)return;
+      const r=data?.result;
+      if(!r||!['reply','translation','feedback','corrected','suggestion'].every(k=>typeof r[k]==='string'&&r[k].length<=2000)||!r.reply.trim()||!r.translation.trim()||!r.suggestion.trim())throw Error('No usable reply was received. Try again.');
+      if(!start)c.messages.push({role:'user',content:prompt});
+      c.messages.push({role:'assistant',content:r.reply,result:{translation:r.translation,feedback:r.feedback,corrected:r.corrected,suggestion:r.suggestion}});
+      c.draft='';c.pending=null;if(c.autoSpeak&&String(location.hash||'').toLowerCase()==='#language')speak(r.reply,c.targetCode,0.9);
+    }catch(e){if(activeConversation()===c)c.error=clean(e?.message||e)||'Could not reach the AI. Your draft is safe; try again.'}
+    finally{c.busy=false;if(activeConversation()===c&&String(location.hash||'').toLowerCase()==='#language')renderConversation()}
+  }
+  function dictateConversation(c){
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition,host=$('#v93-conv-status'),input=$('#v93-conv-input');if(!SR||!host||!input||c.busy||activeConversation()!==c)return;
+    if(recognizer){clearMic();host.textContent='Microphone stopped.';$('#v93-conv-mic').textContent='Speak using microphone';return}
+    let rec;try{rec=new SR();rec.lang=speechLang(c.targetCode);rec.interimResults=false;rec.maxAlternatives=1;recognizer=rec;$('#v93-conv-mic').textContent='Stop microphone';host.textContent='Listening… speak in '+langName(c.targetCode)+'.';}
+    catch{host.textContent='Microphone unavailable. Type your reply instead.';return}
+    rec.onresult=e=>{if(recognizer!==rec||activeConversation()!==c)return;const heard=clean(e.results?.[0]?.[0]?.transcript);if(heard){c.draft=((c.draft?c.draft+' ':'')+heard).slice(0,1500);const field=$('#v93-conv-input');if(field)field.value=c.draft;host.textContent='Review your transcribed reply and send it when ready.'}};
+    rec.onerror=()=>{if(recognizer===rec)host.textContent='Could not capture speech. Check microphone permission or type your reply.'};
+    rec.onend=()=>{if(recognizer===rec){recognizer=null;const mic=$('#v93-conv-mic');if(mic)mic.textContent='Speak using microphone';if(host.textContent.startsWith('Listening'))host.textContent='No speech was captured. Try again or type your reply.'}};
+    try{rec.start()}catch{clearMic();const mic=$('#v93-conv-mic');if(mic)mic.textContent='Speak using microphone';host.textContent='Microphone could not start. Type your reply instead.'}
+  }
   function loadProgress(){try{return JSON.parse(localStorage.getItem(STORE)||'{}')||{}}catch{return{}}}
   function saveProgress(p){try{localStorage.setItem(STORE,JSON.stringify(p))}catch{}}
   function lessonHistory(){try{return JSON.parse(localStorage.getItem(HISTORY)||'[]')||[]}catch{return[]}}
@@ -164,6 +318,7 @@
       qs.forEach((q,i)=>{const root=$('[data-v93-review-q="'+i+'"]',out);root?.querySelectorAll('.v93-review-choice').forEach((b,j)=>{if(normalizedAnswer(q.choices?.[j])===normalizedAnswer(q.answer))b.classList.add('correct')})});
     }else{
       $$('[data-v93-review-choice]',out).forEach(b=>b.onclick=()=>{const [qi,ci]=String(b.dataset.v93ReviewChoice||'').split(':').map(Number);answerReview(qi,ci,b)});
+      for(const [index,a] of Object.entries(row.reviewAnswers||{})){const q=qs[Number(index)],root=$('[data-v93-review-q="'+Number(index)+'"]',out);if(!q||!root||!a)continue;root.querySelectorAll('.v93-review-choice').forEach((b,j)=>{b.disabled=true;if(normalizedAnswer(q.choices?.[j])===normalizedAnswer(q.answer))b.classList.add('correct');else if(Number(a.choiceIndex)===j)b.classList.add('incorrect')});const f=$('[data-v93-review-feedback="'+Number(index)+'"]',out);if(f)f.textContent=a.correct?'Correct · '+clean(q.explanation||''):'Not correct. The right answer is “'+clean(q.answer)+'”. '+clean(q.explanation||'')}
       const submit=$('#v93-review-submit',out);if(submit)submit.onclick=finishReview;
     }
     const next=$('#v93-next',out);if(next)next.onclick=nextLesson;
@@ -228,14 +383,14 @@
       window.dispatchEvent(new CustomEvent('scholark-tool-mounted',{detail:{tool:'language',source:'v93',reused:true}}));
       return
     }
-    const support=uiCode(),p=loadProgress(),lastTarget=localStorage.getItem('scholark_v93_target')||'es',level=p[lastTarget]?.level||'A1';
-    host.innerHTML='<div class="v93"><div class="v93-hero"><section class="v93-card v93-intro"><div class="v93-language-orb" aria-live="polite"><small>NOW LEARNING</small><b id="v93-hero-language">'+esc(langName(lastTarget))+'</b><span id="v93-hero-level">'+esc(level)+'</span></div><div class="v93-intro-copy"><div class="v93-kicker">SCHOLARK · LANGUAGE LEARNER</div><h1>Speak more. Understand more.</h1><p>Build adaptive lessons around real situations. Learn the words, hear the language, understand the grammar, practise speaking and keep moving at your own level.</p><div class="v93-skill-strip"><span>Listening</span><span>Speaking</span><span>Vocabulary</span><span>Grammar</span></div><div class="v93-flow"><span><b>1</b>Choose</span><span><b>2</b>Learn</span><span><b>3</b>Practise</span><span><b>4</b>Progress</span></div></div><div class="v93-progress-grid" id="v93-stats"></div></section><section class="v93-card v93-setup"><div class="v93-setup-head"><div><div class="v93-kicker">BUILD YOUR NEXT LESSON</div><h2>What do you want to practise?</h2><p>Choose your languages, level and goal. SCHOLARK builds the lesson around you.</p></div><span class="v93-setup-badge">ADAPTIVE</span></div><div class="v93-form"><div class="v93-row v93-language-row"><div class="v93-field"><label>Target language</label><select id="v93-target">'+options(lastTarget)+'</select></div><button class="v93-swap" id="v93-swap" type="button" aria-label="Swap target and support languages" title="Swap languages">⇄</button><div class="v93-field"><label>Support language</label><select id="v93-support">'+options(support)+'</select></div></div><div class="v93-row"><div class="v93-field"><label>Current level</label><select id="v93-level"><option value="A0">A0 · Beginner from zero</option><option value="A1">A1 · Beginner</option><option value="A2">A2 · Elementary</option><option value="B1">B1 · Intermediate</option><option value="B2">B2 · Upper intermediate</option><option value="C1">C1 · Advanced</option><option value="C2">C2 · Near-native</option></select></div><div class="v93-field"><label>Learning goal</label><select id="v93-goal"><option>Conversation</option><option>Travel</option><option>School</option><option>Work</option><option>Grammar</option><option>Vocabulary</option><option>Pronunciation</option><option>Exam preparation</option></select></div></div><div class="v93-quick"><span>QUICK LESSON IDEAS</span><div class="v93-quick-list"><button type="button" class="v93-preset" data-v93-preset="Introducing myself">Introductions</button><button type="button" class="v93-preset" data-v93-preset="Ordering food at a restaurant">Food & dining</button><button type="button" class="v93-preset" data-v93-preset="Travel, directions and getting around">Travel</button><button type="button" class="v93-preset" data-v93-preset="School and classroom vocabulary">School</button><button type="button" class="v93-preset" data-v93-preset="Job interview and workplace conversation">Work</button></div></div><div class="v93-field"><label>Topic or situation</label><textarea id="v93-topic" placeholder="Example: ordering food, introducing myself, school vocabulary, job interview, past tense…"></textarea></div><button class="v93-btn primary" id="v93-build">Build my lesson →</button><div class="v93-status" id="v93-status"></div></div></section></div><div class="v93-results" id="v93-results"></div><section class="v93-section v93-history-wrap"><div class="v93-history-head"><div><div class="v93-kicker">CONTINUE LEARNING</div><h3>Recent language lessons</h3></div><p>Open a previous lesson and continue practising without starting over.</p></div><div class="v93-history" id="v93-history"></div><button type="button" class="v93-btn primary v93-library-btn" id="v93-library">Saved language lessons & exams →</button></section></div>';
+    const p=loadProgress(),lastTarget=localStorage.getItem('scholark_v93_target')||'es',support=uiCode()===lastTarget?(lastTarget==='en'?'nl':'en'):uiCode(),level=p[lastTarget]?.level||'A1';
+    host.innerHTML='<div class="v93"><div class="v93-hero"><section class="v93-card v93-intro"><div class="v93-language-orb" aria-live="polite"><small>NOW LEARNING</small><b id="v93-hero-language">'+esc(langName(lastTarget))+'</b><span id="v93-hero-level">'+esc(level)+'</span></div><div class="v93-intro-copy"><div class="v93-kicker">SCHOLARK · LANGUAGE LEARNER</div><h1>Speak more. Understand more.</h1><p>Build adaptive lessons around real situations. Learn the words, hear the language, understand the grammar, practise speaking and keep moving at your own level.</p><div class="v93-skill-strip"><span>Listening</span><span>Speaking</span><span>Vocabulary</span><span>Grammar</span></div><div class="v93-flow"><span><b>1</b>Choose</span><span><b>2</b>Learn</span><span><b>3</b>Practise</span><span><b>4</b>Progress</span></div></div><div class="v93-progress-grid" id="v93-stats"></div></section><section class="v93-card v93-setup"><div class="v93-setup-head"><div><div class="v93-kicker">BUILD YOUR NEXT LESSON</div><h2>What do you want to practise?</h2><p>Choose your languages, level and goal. SCHOLARK builds the lesson around you.</p></div><span class="v93-setup-badge">ADAPTIVE</span></div><div class="v93-form"><div class="v93-row v93-language-row"><div class="v93-field"><label for="v93-target">Target language</label><select id="v93-target">'+options(lastTarget)+'</select></div><button class="v93-swap" id="v93-swap" type="button" aria-label="Swap target and support languages" title="Swap languages">⇄</button><div class="v93-field"><label for="v93-support">Support language</label><select id="v93-support">'+options(support)+'</select></div></div><div class="v93-row"><div class="v93-field"><label for="v93-level">Current level</label><select id="v93-level"><option value="A0">A0 · Beginner from zero</option><option value="A1">A1 · Beginner</option><option value="A2">A2 · Elementary</option><option value="B1">B1 · Intermediate</option><option value="B2">B2 · Upper intermediate</option><option value="C1">C1 · Advanced</option><option value="C2">C2 · Near-native</option></select></div><div class="v93-field"><label for="v93-goal">Learning goal</label><select id="v93-goal"><option>Conversation</option><option>Travel</option><option>School</option><option>Work</option><option>Grammar</option><option>Vocabulary</option><option>Pronunciation</option><option>Exam preparation</option></select></div></div><div class="v93-quick"><span>QUICK LESSON IDEAS</span><div class="v93-quick-list"><button type="button" class="v93-preset" data-v93-preset="Introducing myself">Introductions</button><button type="button" class="v93-preset" data-v93-preset="Ordering food at a restaurant">Food & dining</button><button type="button" class="v93-preset" data-v93-preset="Travel, directions and getting around">Travel</button><button type="button" class="v93-preset" data-v93-preset="School and classroom vocabulary">School</button><button type="button" class="v93-preset" data-v93-preset="Job interview and workplace conversation">Work</button></div></div><div class="v93-field"><label for="v93-topic">Topic or situation</label><textarea id="v93-topic" placeholder="Example: ordering food, introducing myself, school vocabulary, job interview, past tense…"></textarea></div><button class="v93-btn primary" id="v93-build">Build my lesson →</button><div class="v93-conversation-choice"><strong>Practise a real conversation with AI</strong><p>Choose a situation for your level, reply by typing or speaking, and get help with your mistakes.</p><div class="v93-field"><label for="v93-scenario">Conversation situation</label><select id="v93-scenario"></select></div><button class="v93-btn lime" type="button" id="v93-conv-start">Start AI conversation →</button></div><div class="v93-status" id="v93-status" role="status" aria-live="polite"></div></div></section></div><section class="v93-section" id="v93-conversation" hidden></section><div class="v93-results" id="v93-results"></div><section class="v93-section v93-history-wrap"><div class="v93-history-head"><div><div class="v93-kicker">CONTINUE LEARNING</div><h3>Recent language lessons</h3></div><p>Open a previous lesson and continue practising without starting over.</p></div><div class="v93-history" id="v93-history"></div><button type="button" class="v93-btn primary v93-library-btn" id="v93-library">Saved language lessons & exams →</button></section></div>';
     const ls=$('#v93-level');if(ls&&[...ls.options].some(o=>o.value===level))ls.value=level;
-    $('#v93-target').onchange=()=>{const code=$('#v93-target').value;localStorage.setItem('scholark_v93_target',code);syncHeroLanguage();renderStats(code);loadCloudProgress(code)};
-    $('#v93-level').onchange=syncHeroLanguage;
+    $('#v93-target').onchange=()=>{const code=$('#v93-target').value;localStorage.setItem('scholark_v93_target',code);const preferred=loadProgress()[code]?.level||'A1';$('#v93-level').value=preferred;syncHeroLanguage();updateScenarios();renderStats(code);loadCloudProgress(code)};
+    $('#v93-level').onchange=()=>{syncHeroLanguage();updateScenarios()};
     $$('[data-v93-preset]').forEach(b=>b.onclick=()=>{const topic=$('#v93-topic');if(!topic)return;topic.value=b.dataset.v93Preset||'';topic.focus();topic.dispatchEvent(new Event('input',{bubbles:true}))});
     $('#v93-swap').onclick=()=>{const target=$('#v93-target'),supportSel=$('#v93-support'),a=target.value,b=supportSel.value;if([...target.options].some(o=>o.value===b)&&[...supportSel.options].some(o=>o.value===a)){target.value=b;supportSel.value=a;target.dispatchEvent(new Event('change',{bubbles:true}))}};
-    $('#v93-build').onclick=buildLesson;$('#v93-library').onclick=openSavedLibrary;syncHeroLanguage();renderStats(lastTarget);loadCloudProgress(lastTarget);renderHistory();
+    $('#v93-build').onclick=buildLesson;$('#v93-library').onclick=openSavedLibrary;$('#v93-conv-start').onclick=beginConversation;const existingConversation=activeConversation();if(existingConversation){$('#v93-target').value=existingConversation.targetCode;$('#v93-support').value=existingConversation.supportCode;$('#v93-level').value=existingConversation.level}updateScenarios();if(existingConversation){const choices=CONVERSATION_SCENARIOS[existingConversation.level]||[],index=choices.indexOf(existingConversation.scenario);if(index>=0)$('#v93-scenario').value=String(index);else{$('#v93-topic').value=existingConversation.scenario;$('#v93-scenario').value='custom'}}renderConversation();syncHeroLanguage();const selectedCode=$('#v93-target').value;renderStats(selectedCode);loadCloudProgress(selectedCode);renderHistory();
     window.__SCHOLARK_I18N__?.apply?.(host);setTimeout(()=>window.__SCHOLARK_I18N__?.translateMissing?.(),60);
     window.dispatchEvent(new CustomEvent('scholark-tool-mounted',{detail:{tool:'language',source:'v93'}}));
   }
@@ -248,7 +403,7 @@
 
   async function buildLesson(options={}){
     if(busy)return null;const target=$('#v93-target'),support=$('#v93-support'),levelSel=$('#v93-level'),goalSel=$('#v93-goal'),topicInput=$('#v93-topic');if(!target||!support||!levelSel||!goalSel||!topicInput)return null;
-    const targetCode=target.value,supportCode=support.value,level=levelSel.value||'A1',goal=goalSel.value||'Conversation',topic=clean(topicInput.value)||'practical everyday conversation',btn=$('#v93-build'),st=$('#v93-status'),epoch=++buildEpoch;busy=true;if(btn)btn.disabled=true;if(st)st.textContent='Building a complete '+langName(targetCode)+' lesson at '+level+' level…';
+    const targetCode=target.value,supportCode=support.value,level=levelSel.value||'A1',goal=goalSel.value||'Conversation',topic=clean(topicInput.value)||'practical everyday conversation',btn=$('#v93-build'),st=$('#v93-status'),epoch=++buildEpoch;const owner=conversationOwner();if(targetCode===supportCode){if(st)st.textContent='Choose a different language for explanations.';return null}busy=true;if(btn)btn.disabled=true;if(st)st.textContent='Building a complete '+langName(targetCode)+' lesson at '+level+' level…';
     try{
       const prior=loadProgress()[targetCode]||{},attempts=Number(prior.attempts)||0,accuracy=attempts?Math.round((Number(prior.correct)||0)/attempts*100):null,recent=compactTopics(prior.recentTopics).slice(0,8),source=(options?.continuation===true||options?.remake===true)?options.source:null;
       const adaptive=accuracy==null?'This is the learner’s first measured practice.':accuracy<65?'Recent exercise accuracy is '+accuracy+'%. Reinforce weak points with guided examples, then test them again without hints.':accuracy>=85?'Recent exercise accuracy is '+accuracy+'%. Increase challenge, reduce scaffolding and require more independent production.':'Recent exercise accuracy is '+accuracy+'%. Keep the level steady while mixing recall and application.';
@@ -257,7 +412,7 @@
       const reviewContext=Number.isFinite(Number(prior.lastReviewPercent))&&Number(prior.reviewsCompleted)>0?'Most recent review score: '+Number(prior.lastReviewPercent)+'%. '+(Number(prior.lastReviewPercent)<75?'Prioritize retrieval practice and the weaker material before adding too much new content.':'The learner retained the material well, so increase complexity slightly.'):'';
       const depth='Make this lesson substantive but quick to generate: aim for 6–10 useful vocabulary items or phrases, 2–3 clear grammar points where relevant, a realistic concise dialogue, and 8–10 varied exercises. Make the exercises meaningfully challenging for '+level+': use plausible distractors, reverse recall, sentence completion, translation and short production instead of obvious recognition-only questions. Recycle some older material from the supplied history when useful, but vary the wording and scenario. Avoid unnecessary repetition.';
       const data=await call({targetLanguage:langName(targetCode),targetLanguageCode:targetCode,nativeLanguage:langName(supportCode),supportLanguageCode:supportCode,language:langName(supportCode),proficiency:level,learningGoal:goal,prompt:'Teach this topic or situation: '+topic+'. Include practical phrases, pronunciation, grammar, a realistic dialogue and exercises. '+adaptive+' '+continuity+' '+recentContext+' '+reviewContext+' '+depth,level:localStorage.getItem('scholark_learning_level')||'student'});
-      if(epoch!==buildEpoch)return null;const result=data?.result;if(!result||!Array.isArray(result.exercises)||!result.exercises.length)throw new Error('SCHOLARK could not build a complete lesson. Please try again.');
+      if(epoch!==buildEpoch||owner!==conversationOwner())return null;const result=data?.result;if(!result||!Array.isArray(result.exercises)||!result.exercises.length)throw new Error('SCHOLARK could not build a complete lesson. Please try again.');
       current={id:'lang-'+Date.now().toString(36),kind:'lesson',targetCode,supportCode,level,goal,topic,result,provider:data.provider||'',model:data.model||'',at:Date.now(),sequence:(Number(prior.lessons)||0)+1};saveHistory(current);renderLesson(current);renderHistory();localStorage.setItem('scholark_v93_target',targetCode);const p=loadProgress();p[targetCode]={...(p[targetCode]||{}),level,lastTopic:topic,updatedAt:Date.now()};saveProgress(p);renderStats(targetCode);pushCloudProgress(targetCode);if(st)st.textContent='Lesson ready. Work through it, mark it complete, then SCHOLARK will build the next step from your progress.';return current;
     }catch(e){if(st)st.textContent=clean(e?.message||e);return null}finally{busy=false;if(btn)btn.disabled=false}
   }
@@ -271,21 +426,22 @@
       '<section class="v93-section"><h3>Vocabulary & phrases</h3><div class="v93-vocab">'+(r.vocabulary||[]).map((v,i)=>'<article class="v93-word"><strong class="v93-ai v93-target">'+esc(v.term||'')+'</strong><span class="v93-ai v93-native">'+esc(v.translation||'')+'</span><small class="v93-ai">Pronunciation: '+esc(v.pronunciation||'')+'</small><p><span class="v93-ai v93-target">'+esc(v.example||'')+'</span><br><span class="v93-ai v93-native">'+esc(v.exampleTranslation||'')+'</span></p><div class="v93-actions"><button class="v93-mini" data-v93-listen="'+i+'">Listen</button><button class="v93-mini alt" data-v93-practice="'+i+'">Practice speaking</button></div><div class="v93-pronounce" data-v93-feedback="'+i+'"></div></article>').join('')+'</div></section>'+
       '<section class="v93-section"><h3>Grammar made clear</h3><div class="v93-grammar">'+(r.grammar||[]).map(g=>'<article class="v93-grammar-card"><b>'+ai(g.point||'')+'</b><p>'+ai(g.explanation||'')+'</p><ul class="v93-examples">'+(g.examples||[]).map(x=>'<li>'+ai(x)+'</li>').join('')+'</ul></article>').join('')+'</div></section>'+
       '<section class="v93-section"><h3>Practice dialogue</h3><div class="v93-dialogue">'+(r.dialogue||[]).map((d,i)=>'<div class="v93-line"><b>'+ai(d.speaker||('Speaker '+(i+1)))+'</b><div><strong class="v93-ai v93-target">'+esc(d.target||'')+'</strong><span class="v93-ai v93-native">'+esc(d.native||'')+'</span></div><button class="v93-mini" data-v93-dialogue="'+i+'">Listen</button></div>').join('')+'</div></section>'+
-      '<section class="v93-section"><h3>Exercises</h3><div>'+(r.exercises||[]).map((e,i)=>'<div class="v93-exercise"><b>'+String(i+1)+'. '+ai(e.prompt||'')+'</b>'+(e.choices?.length?'<div class="v93-choices">'+e.choices.map(x=>'<span class="v93-choice">'+ai(x)+'</span>').join('')+'</div>':'')+'<div class="v93-actions"><button class="v93-mini alt" data-v93-answer="'+i+'">Show answer</button></div><div class="v93-answer" data-v93-answer-box="'+i+'"><b>Answer:</b> '+ai(e.answer||'')+'<br><b>Why:</b> '+ai(e.explanation||'')+'</div></div>').join('')+'</div></section>'+
-      '<section class="v93-section"><div class="v93-row"><div><h3>Culture tip</h3><p>'+ai(r.cultureTip||'')+'</p></div><div><h3>Next lesson</h3><p>'+ai(r.nextStep||'')+'</p></div></div><div class="v93-footer"><span class="v93-kicker">'+esc(row.provider||'AI')+' · '+esc(row.model||'')+'</span><div class="v93-footer-actions"><button class="v93-btn lime" id="v93-complete">Lesson complete</button><button class="v93-btn ghost" id="v93-next">Next lesson</button></div></div></section>';
+      '<section class="v93-section"><h3>Exercises</h3><div>'+(r.exercises||[]).map((e,i)=>'<div class="v93-exercise"><b>'+String(i+1)+'. '+ai(e.prompt||'')+'</b>'+(e.choices?.length?'<div class="v93-choices">'+e.choices.map(x=>'<span class="v93-choice">'+ai(x)+'</span>').join('')+'</div>':'<div class="v93-short-answer"><label for="v93-short-'+i+'">Try your own answer first</label><textarea id="v93-short-'+i+'" dir="auto" rows="2" maxlength="1000" placeholder="Type your answer…">'+esc(row.shortAnswers?.[i]||'')+'</textarea></div>')+'<div class="v93-actions"><button class="v93-mini alt" data-v93-answer="'+i+'">Show answer</button></div><div class="v93-answer" data-v93-answer-box="'+i+'"><b>Answer:</b> '+ai(e.answer||'')+'<br><b>Why:</b> '+ai(e.explanation||'')+'</div></div>').join('')+'</div></section>'+
+      '<section class="v93-section"><div class="v93-row"><div><h3>Culture tip</h3><p>'+ai(r.cultureTip||'')+'</p></div><div><h3>Next lesson</h3><p>'+ai(r.nextStep||'')+'</p></div></div><div class="v93-footer"><span class="v93-kicker">'+esc(row.provider||'AI')+' · '+esc(row.model||'')+'</span><div class="v93-footer-actions"><button class="v93-btn lime" id="v93-complete">Lesson complete</button><button class="v93-btn ghost" type="button" id="v93-conv-from-lesson">Practise this topic with AI</button><button class="v93-btn ghost" id="v93-next">Next lesson</button></div></div></section>';
     $$('[data-v93-listen]',out).forEach(b=>b.onclick=()=>speak((r.vocabulary||[])[+b.dataset.v93Listen]?.term||'',row.targetCode));
     $$('[data-v93-practice]',out).forEach(b=>b.onclick=()=>practice((r.vocabulary||[])[+b.dataset.v93Practice]?.term||'',row.targetCode,$('[data-v93-feedback="'+b.dataset.v93Practice+'"]',out)));
     $$('[data-v93-dialogue]',out).forEach(b=>b.onclick=()=>speak((r.dialogue||[])[+b.dataset.v93Dialogue]?.target||'',row.targetCode));
-    $$('[data-v93-answer]',out).forEach(b=>b.onclick=()=>{const box=$('[data-v93-answer-box="'+b.dataset.v93Answer+'"]',out),open=box.classList.toggle('open');b.textContent=open?'Hide answer':'Show answer'});
+    $$('[id^="v93-short-"]',out).forEach(input=>input.oninput=()=>{row.shortAnswers=row.shortAnswers||{};row.shortAnswers[input.id.split('-').at(-1)]=input.value;saveHistory(row)});
+    $$('[data-v93-answer]',out).forEach(b=>b.onclick=()=>{const box=$('[data-v93-answer-box="'+b.dataset.v93Answer+'"]',out),open=box.classList.toggle('open');b.textContent=open?'Hide answer':'Show answer';if(open&&$('[id="v93-short-'+b.dataset.v93Answer+'"]',out))b.textContent='Hide example answer'});
     const completeButton=$('#v93-complete',out),nextButton=$('#v93-next',out);
     if(completeButton){completeButton.onclick=complete;if(isCompleted(row)){completeButton.disabled=true;completeButton.textContent='✓ Lesson complete'}}
-    if(nextButton)nextButton.onclick=nextLesson;
+    if(nextButton)nextButton.onclick=nextLesson;const convButton=$('#v93-conv-from-lesson',out);if(convButton)convButton.onclick=()=>selectScenarioFromLesson(row);
     out.scrollIntoView({behavior:'smooth',block:'start'});window.__SCHOLARK_I18N__?.apply?.(out);
     window.dispatchEvent(new CustomEvent('scholark-language-lesson-rendered',{detail:{id:row.id,targetCode:row.targetCode,level:row.level}}));
   }
 
-  function speak(text,code){
-    if(!text||!('speechSynthesis'in window))return;const speechCode=code==='cmn'?'zh-CN':code;const voices=speechSynthesis.getVoices(),voice=voices.find(v=>(v.lang||'').toLowerCase()===String(speechCode||'').toLowerCase())||voices.find(v=>(v.lang||'').toLowerCase().startsWith(String(speechCode||'').slice(0,2).toLowerCase()));speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=voice?.lang||speechCode||'en';u.rate=.9;if(voice)u.voice=voice;speechSynthesis.speak(u);
+  function speak(text,code,rate=.9){
+    if(!text||!('speechSynthesis'in window))return;const speechCode=speechLang(code);const voices=speechSynthesis.getVoices(),voice=voices.find(v=>(v.lang||'').toLowerCase()===String(speechCode||'').toLowerCase())||voices.find(v=>(v.lang||'').toLowerCase().startsWith(String(speechCode||'').slice(0,2).toLowerCase()));speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=voice?.lang||speechCode||'en';u.rate=rate;if(voice)u.voice=voice;speechSynthesis.speak(u);
   }
 
   function similarity(a,b){
@@ -293,8 +449,8 @@
   }
   function practice(expected,code,host){
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){if(host)host.textContent='Speech recognition is not supported in this browser. You can still use Listen and repeat aloud.';return}
-    const rec=new SR();rec.lang=code==='cmn'?'zh-CN':(code||'en');rec.interimResults=false;rec.maxAlternatives=1;if(host)host.textContent='Listening… say: '+expected;
-    rec.onresult=e=>{const heard=e.results?.[0]?.[0]?.transcript||'',score=similarity(expected,heard);if(host)host.textContent='Heard: “'+heard+'” · similarity '+score+'%'+(score>=85?' · excellent':score>=65?' · close, try once more':' · listen again and retry')};
+    const rec=new SR();rec.lang=speechLang(code);rec.interimResults=false;rec.maxAlternatives=1;if(host)host.textContent='Listening… say: '+expected;
+    rec.onresult=e=>{const heard=e.results?.[0]?.[0]?.transcript||'',score=similarity(expected,heard);if(host)host.textContent='Heard: “'+heard+'” · transcript match '+score+'% · This checks recognised words, not pronunciation.'};
     rec.onerror=()=>{if(host)host.textContent='Could not capture speech. Try again or use Listen first.'};try{rec.start()}catch{}
   }
 
@@ -355,17 +511,19 @@
   });
   const closeLibraryIfLeaving=()=>{
     if(String(location.hash||'').toLowerCase().split(/[?&]/)[0]==='#language')return;
+    clearMic();try{window.speechSynthesis?.cancel()}catch{}
     document.querySelectorAll('.v93-library-modal').forEach(node=>node.remove());
   };
   addEventListener('scholark-workspace-change',event=>{
     if(event?.detail?.to!=='language')closeLibraryIfLeaving();
   });
   addEventListener('hashchange',closeLibraryIfLeaving);
+  addEventListener('scholark:auth-changed',()=>{activeConversation();if(String(location.hash||'').toLowerCase()==='#language')renderConversation()});
   addEventListener('hashchange',()=>{if(location.hash.toLowerCase()==='#language')setTimeout(()=>open(false),40)});
   setTimeout(()=>{if(location.hash.toLowerCase()==='#language')open(false)},260);
   function selftest(){
     const rows=langs(),codes=rows.map(x=>x[0]),adaptiveReview=REVIEW_MIN_GAP>=2&&REVIEW_MAX_GAP>REVIEW_MIN_GAP,ok=rows.length===74&&new Set(codes).size===74&&codes.includes('zh')&&!codes.includes('cmn')&&!codes.includes('srn')&&adaptiveReview&&REVIEW_QUESTIONS>=10;
     return {ok,count:rows.length,unique:new Set(codes).size,noSranan:!codes.includes('srn'),reviewGap:[REVIEW_MIN_GAP,REVIEW_MAX_GAP],reviewQuestions:REVIEW_QUESTIONS,adaptiveReview};
   }
-  window.__SCHOLARK_V93_LANGUAGE__={open:()=>open(false),refresh:()=>open(true),buildLesson,nextLesson,completeLesson:complete,reviewDue,finishReview,openSavedLibrary,getCurrent:()=>current,selftest,supportedCount:()=>langs().length};
+  window.__SCHOLARK_V93_LANGUAGE__={open:()=>open(false),refresh:()=>open(true),buildLesson,nextLesson,completeLesson:complete,reviewDue,finishReview,openSavedLibrary,getCurrent:()=>current,selftest,supportedCount:()=>langs().length,conversationScenarioCount:()=>Object.values(CONVERSATION_SCENARIOS).reduce((n,rows)=>n+rows.length,0)};
 })();

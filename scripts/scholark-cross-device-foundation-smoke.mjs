@@ -211,3 +211,19 @@ assert.equal(usable({cards:[{front:'Question',back:'Answer'},{front:'Another',ba
 const sourceGuard=learning.indexOf("code:'NO_USABLE_FLASHCARDS'"),chargeGuard=learning.indexOf('const charged=await chargeLearningCredits(req,mode,p,out);',sourceGuard);
 assert.ok(sourceGuard>0&&chargeGuard>sourceGuard,'Empty source-flashcard results must return before credits are charged');
 console.log('SCHOLAVERUM FLASHCARD BILLING SAFETY SMOKE PASS: validate cards before charge, no empty-result debit');
+
+
+const dialogue=vm.runInNewContext(cut(learning,'function validConversationResult(','function validateGeneratedAnswer(')+'\nvalidConversationResult');
+const dialogueResult={reply:'Hola',translation:'Hello',feedback:'',corrected:'',suggestion:'Hola'};
+assert.equal(dialogue(dialogueResult),true);
+assert.equal(dialogue({...dialogueResult,reply:' '}),false);
+assert.equal(dialogue({...dialogueResult,translation:null}),false);
+assert.equal(dialogue({...dialogueResult,suggestion:'x'.repeat(2001)}),false);
+assert.ok(learning.indexOf("code:'NO_USABLE_CONVERSATION_REPLY'")<learning.indexOf('const charged=await chargeLearningCredits(req,mode,p,out);'));
+assert.ok(learning.includes("['general_ai','tutor','language_learning','language_conversation'].includes(mode)"));
+const bridge=read('scholark-v110-workspace-core.js');
+assert.ok(bridge.includes("language_conversation:'tutor_message'")&&learning.includes("language_conversation:'tutor_message'"));
+const catalog=vm.runInNewContext(cut(read('scholark-v93-language-learner.js'),'  const CONVERSATION_SCENARIOS=','  const speechLang=')+'\nCONVERSATION_SCENARIOS');
+assert.equal(Object.keys(catalog).length,7);assert.equal(Object.values(catalog).flat().length,42);
+assert.ok(Object.values(catalog).every(rows=>rows.length===6&&new Set(rows).size===6));
+console.log('SCHOLAVERUM LANGUAGE CONVERSATION SAFETY PASS · scenario coverage, validation, existing chat credits, no fabricated production fallback');

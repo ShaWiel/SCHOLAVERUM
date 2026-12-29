@@ -148,6 +148,8 @@ jobs:
           restore_ms_sources
           trap - EXIT
           timeout 360s npx playwright install chromium firefox webkit
+      - name: Validate AI language conversation on desktop and mobile
+        run: node scripts/scholark-language-conversation-smoke.mjs
       - name: Account lifecycle and language-layout QA
         run: |
           node scripts/scholark-account-lifecycle-smoke.mjs http://127.0.0.1:10000

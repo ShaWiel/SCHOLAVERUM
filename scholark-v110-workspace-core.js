@@ -197,7 +197,7 @@
     };
   }
 
-  const AI_FEATURES=Object.freeze({tutor:'tutor_message',general_ai:'general_ai',flashcards:'quiz',exam:'quiz',curriculum:'curriculum',study_ahead:'study_ahead',language_learning:'language_lesson'});
+  const AI_FEATURES=Object.freeze({tutor:'tutor_message',general_ai:'general_ai',flashcards:'quiz',exam:'quiz',curriculum:'curriculum',study_ahead:'study_ahead',language_learning:'language_lesson',language_conversation:'tutor_message'});
   async function aiSession(force=false){
     if(window.__SCHOLARK_TEST_MODE__)return null;
     const cloud=window.__SCHOLARK_V72_CLOUD__;

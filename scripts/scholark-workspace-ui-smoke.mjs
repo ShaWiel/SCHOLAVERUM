@@ -1099,6 +1099,27 @@ check(languageHealth.h1&&languageHealth.orb&&languageHealth.h1.top<languageHealt
 check(languageHealth.swap&&languageHealth.target&&languageHealth.support&&languageHealth.swap.left>=languageHealth.target.right-3&&languageHealth.swap.right<=languageHealth.support.left+3,'Language swap control is not contained between the selectors: '+JSON.stringify(languageHealth));
 check(languageHealth.swap?.width>=38&&languageHealth.swap?.width<=58&&languageHealth.overflow<=4,'Language swap/layout sizing or horizontal overflow regressed: '+JSON.stringify(languageHealth));
 
+// Verify actual workspace integration, not just the isolated browser fixture.
+check(await page.evaluate(()=>window.__SCHOLARK_V93_LANGUAGE__?.conversationScenarioCount()===42),'Language Learner scenario library is incomplete');
+await page.selectOption('#v93-target','es');await page.selectOption('#v93-support','en');await page.selectOption('#v93-level','A1');
+check(await page.locator('#v93-scenario option').count()===8,'Level-specific conversation choices missing');
+await page.selectOption('#v93-scenario','1');
+let conversationRequest;
+await page.route('**/api/learning/generate',async r=>{
+  const body=r.request().postDataJSON();if(body.mode!=='language_conversation')return r.continue();
+  conversationRequest=body;const first=body.conversationStart===true;
+  return r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,result:{reply:first?'¡Hola! ¿Qué quieres pedir?':'Muy bien. ¿Qué quieres beber?',translation:first?'Hello! What do you want to order?':'Very good. What do you want to drink?',feedback:first?'':'Good sentence!',corrected:'',suggestion:'Agua, por favor.'},usage:{billingMode:'test',serverCharged:false,spent:0}})});
+});
+await page.click('#v93-conv-start');
+await page.waitForFunction(()=>document.querySelectorAll('#v93-conversation .v93-conv-turn.assistant').length===1,null,{timeout:15000});
+check(conversationRequest?.targetLanguageCode==='es'&&conversationRequest.supportLanguageCode==='en'&&conversationRequest.proficiency==='A1'&&conversationRequest.conversationStart,'Conversation settings did not reach AI');
+await page.locator('#v93-conv-input').fill('Quiero agua.');
+await page.click('#v93-conv-send');
+await page.waitForFunction(()=>document.querySelectorAll('#v93-conversation .v93-conv-turn.assistant').length===2,null,{timeout:15000});
+check(conversationRequest.history?.length===1&&conversationRequest.prompt==='Quiero agua.'&&conversationRequest.history[0].role==='assistant','AI conversation did not retain the previous turn');
+check(await page.locator('#v93-conversation .v93-conv-feedback').count()===1,'Coach feedback missing');
+await page.unroute('**/api/learning/generate');
+
 await route('planner','#v51-fallback .v52-tool');
 check(await page.locator('#v52-plan-add').count()===1,'Planner add action missing');
 check(await page.locator('#v52-plan-csv').count()===1,'Planner CSV export missing');

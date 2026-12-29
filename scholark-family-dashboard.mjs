@@ -75,6 +75,10 @@ export function mountFamilyDashboard(container,{api,enabled=false,confirm=()=>fa
     }
     if(data.role==='owner'){
       const people=el('section');people.append(el('h3','Members'));
+      const pendingCount=(data.pendingInvites??[]).length;
+      people.append(el('p',Math.max(0,data.maxSeats-data.occupiedSeats)+' unoccupied seats · '+pendingCount+' pending invitations'));
+      people.append(el('p','Private chats, lessons and files stay with each member. Only share material you want others to see in Family Space.'));
+      if(data.occupiedSeats>=data.maxSeats)people.append(el('p','All seats are occupied. Check membership and replacement limits before removing anyone.'));
       for(const [index,id] of (data.memberIds??[]).entries()){
         const row=el('div');row.append(el('span',`Member ${index+1}`),button('Remove',async()=>{if(await confirm('Remove this member? Their private account will remain.'))await command('remove_member',{memberId:id});}));people.append(row);
       }
@@ -82,7 +86,7 @@ export function mountFamilyDashboard(container,{api,enabled=false,confirm=()=>fa
         const form=el('form'),[label,input]=field('Invite by verified email','email',254),submit=el('button','Send secure invite',{type:'submit'});form.append(label,submit);
         form.addEventListener('submit',event=>{event.preventDefault();if(!form.reportValidity())return;void command('invite_member',{email:input.value});},{signal:renderController.signal});people.append(form);
       }
-      for(const invite of data.pendingInvites??[]){const row=el('div');row.append(el('span',`Pending invitation · expires ${invite.expiresAt}`),button('Revoke',()=>command('revoke_invite',{inviteId:invite.id})));people.append(row);}
+      for(const invite of data.pendingInvites??[]){const row=el('div');row.append(el('span',`Pending invitation · expires ${invite.expiresAt}`),button('Revoke',async()=>{if(await confirm('Revoke this pending invitation? Its link will stop working.'))await command('revoke_invite',{inviteId:invite.id})}));people.append(row);}
       people.append(el('p',`Remaining membership replacements: ${data.replacementsRemaining}`));body.append(people);
     }else body.append(button('Leave family',async()=>{if(await confirm('Leave this family? Your personal account and private work will remain.'))await command('leave_family');}));
     if(!data.active)return;

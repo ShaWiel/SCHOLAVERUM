@@ -220,7 +220,9 @@
       const key=v=>String(v).normalize('NFC').trim().toLowerCase();
       const matches=Object.values(data.query?.pages||{}).filter(r=>page?String(r.pageid)===page:key(r.title)===key(x.name));
       const row=matches.length===1?matches[0]:null,url=row?.thumbnail?.source;
-      if(!row?.pageimage||!url||!url.startsWith('https://upload.wikimedia.org/wikipedia/commons/')||/logo|crest|seal|coat.of.arms|flag|map\.|\.svg$/i.test(row.pageimage))return;
+      const filename=String(row?.pageimage||'').trim();
+      if(!/\.(?:jpe?g|png|webp|avif)$/i.test(filename)||/logo|crest|seal|coat.of.arms|flag|map\./i.test(filename))return;
+      if(typeof url!=='string'||!url.startsWith('https://upload.wikimedia.org/wikipedia/commons/'))return;
       x._photo={url,title:row.pageimage};
     }catch{}finally{if(slot.isConnected)slot.innerHTML=photoMarkup(x)}
   }
@@ -233,7 +235,7 @@
     if(r.loading)return '<div class="v50-review">Looking for school reviews…</div>';
     if(r.error)return '<div class="v50-review"><b>Review check unavailable.</b> '+esc(r.error)+'</div>';
     const findings=(r.findings||[]).slice(0,4),sources=(r.sources||[]).filter(s=>/^https?:/i.test(String(s.url||''))).slice(0,6);
-    return '<div class="v50-review"><b>School review sources</b><div>'+esc(r.summary||'No reliable review summary was returned.')+'</div>'+(findings.length?'<ul>'+findings.map(f=>'<li><b>'+esc(f.claim||'Finding')+':</b> '+esc(f.detail||'')+'</li>').join('')+'</ul>':'')+(sources.length?'<div class="v50-review-sources">'+sources.map(s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.publisher||'Review source')+' ↗</a>').join('')+'</div>':'')+'<div style="margin-top:7px;color:#817b89">This is a web-sourced reputation check, not a SCHOLARK rating. Review quality and availability vary by school.</div></div>';
+    return '<div class="v50-review"><b>School review sources</b><div>'+esc(r.summary||'No reliable review summary was returned.')+'</div>'+(findings.length?'<ul>'+findings.map(f=>'<li><b>'+esc(f.claim||'Finding')+':</b> '+esc(f.detail||'')+'</li>').join('')+'</ul>':'')+(sources.length?'<div class="v50-review-sources">'+sources.map(s=>'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.publisher||'Review source')+' ↗</a>').join('')+'</div>':'')+'<div style="margin-top:7px;color:#817b89">These excerpts come from public websites. Review quality and availability vary by school.</div></div>';
   }
   function paintSavedPanel(){
     const panel=$('#v50-saved-panel');if(!panel)return;

@@ -279,6 +279,22 @@ for(const profile of profiles){
     check(await page.locator('#v106-source-text').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),profile.name+': Source entry causes mobile zoom');
     check(await page.locator('#v106-choose-photos').isVisible()&&await page.locator('#v106-choose-file').isVisible(),profile.name+': Photo or file upload not visible');
     check(await page.locator('#v106-choose-photos').evaluate(el=>el.getBoundingClientRect().height>=60),profile.name+': Photo upload touch target too small');
+    // Exercise the native gallery path on both phone engines without submitting material to an AI.
+    const galleryImage=await page.evaluate(()=>{
+      const c=document.createElement('canvas');c.width=160;c.height=90;
+      c.getContext('2d').fillText('Study material',10,30);
+      return c.toDataURL('image/png').split(',')[1];
+    });
+    const galleryFiles=Array.from({length:4},(_,i)=>({name:'lesson-'+i+'.png',mimeType:'image/png',buffer:Buffer.from(galleryImage,'base64')}));
+    await page.locator('#v106-source-photos').setInputFiles(galleryFiles);
+    await page.waitForFunction(()=>document.querySelectorAll('[data-remove-photo]').length===4,null,{timeout:10000});
+    await page.locator('#v106-source-photos').setInputFiles(galleryFiles[0]);
+    check((await page.locator('[data-remove-photo]').count())===4,profile.name+': Extra photo displaced existing pages');
+    await page.locator('[data-remove-photo]').first().click();
+    check((await page.locator('[data-remove-photo]').count())===3,profile.name+': Incorrect number of gallery pages removed');
+    check((await page.locator('#v106-source-text').inputValue()).startsWith('The Earth'),profile.name+': Photo selection removed the study draft');
+    await page.locator('#v106-source-clear').click();
+    check((await page.locator('[data-remove-photo]').count())===0,profile.name+': Cleared gallery still shows study photos');
     await page.locator('#v106-mode-manual').click();
     check(await page.locator('#v106-card-front').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),profile.name+': Flashcard editor causes mobile zoom');
     check(await page.locator('#v106-card-add').evaluate(el=>el.getBoundingClientRect().height>=43),profile.name+': Flashcard save touch target too small');

@@ -19,7 +19,9 @@ const ui=vm.runInNewContext(block+'\n({schoolPhoto,reviewMarkup})',{
 const slot={isConnected:true},school={name:'School A',lat:4,lon:-56};
 await ui.schoolPhoto({...school},slot);assert.match(slot.innerHTML,/<img loading="lazy"/);
 assert.match(slot.innerHTML,/Wikimedia Commons/);
-for(photo of [{...fixture,title:'Another school'},{...fixture,pageimage:'crest.png'},{...fixture,thumbnail:{source:'https://untrusted.invalid/photo.jpg'}}]){
+for(photo of [{...fixture,title:'Another school'},{...fixture,pageimage:'crest.png'},
+  {...fixture,pageimage:'School.svg'},{...fixture,pageimage:'school.JPG.pdf'},
+  {...fixture,pageimage:'School_logo.jpg'},{...fixture,thumbnail:{source:'https://untrusted.invalid/photo.jpg'}}]){
   await ui.schoolPhoto({...school},slot);assert.doesNotMatch(slot.innerHTML,/<img/);
 }
 const native=globalThis.fetch;

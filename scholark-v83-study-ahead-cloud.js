@@ -4,7 +4,7 @@
   const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
   const clean=s=>String(s??'').replace(/\s+/g,' ').trim(), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const cloud=()=>window.__SCHOLARK_V72_CLOUD__;
-  let last=null,saved=[],savedEpoch=0,studyOwner='',deleting=false,openedTrackId=null,savedNotice='';
+  let last=null,saved=[],savedEpoch=0,studyAccountEpoch=0,studyOwner='',deleting=false,openedTrackId=null,savedNotice='';
   const css=document.createElement('style');css.id='scholark-v83-style';css.textContent=`
     .v83-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.v83-actions button{border:0;border-radius:10px;background:#17191f;color:#fff;padding:10px 12px;font:900 8px Inter;cursor:pointer}.v83-actions button.alt{background:#ece9ff;color:#574bd1}.v83-actions button:disabled{opacity:.5}
     .v83-status{font:750 8px/1.4 Inter;color:#6558c8;margin-top:8px}
@@ -23,15 +23,19 @@
   function isoDay(offset){const d=new Date();d.setDate(d.getDate()+offset);d.setHours(18,0,0,0);return d.toISOString()}
   function notice(message){savedNotice=clean(message);renderSaved()}
   async function persist(detail){
+    const epoch=studyAccountEpoch;
     last=detail;openedTrackId=null;
     try{localStorage.setItem('scholark_v83_study_ahead',JSON.stringify(detail))}catch{}
     try{
-      const x=await ctx();if(!x){decorate('Saved on this device. Sign in to save study plans to the cloud.');return}
-      const body={user_id:x.uid,field:clean(detail.field).slice(0,180),country:clean(detail.country)||null,target_school:clean(detail.targetSchool)||null,data:{schema:2,result:detail.result,context:detail.context||'',specialization:detail.specialization||'',depth:detail.depth||'foundation',horizon:detail.horizon||'',weeklyHours:detail.weeklyHours||'',studyFocus:detail.studyFocus||'balanced',provider:detail.provider||'',model:detail.model||''},updated_at:new Date().toISOString()};
+      const x=await ctx();if(epoch!==studyAccountEpoch)return;
+      if(detail.owner&&detail.owner!==(x?.uid||'guest'))return;
+      if(!x){decorate('Saved on this device. Sign in to save study plans to the cloud.');return}
+      const body={user_id:x.uid,field:clean(detail.field).slice(0,180),country:clean(detail.country)||null,target_school:clean(detail.targetSchool)||null,data:{schema:3,result:detail.result,context:detail.context||'',specialization:detail.specialization||'',depth:detail.depth||'foundation',horizon:detail.horizon||'',weeklyHours:detail.weeklyHours||'',studyFocus:detail.studyFocus||'balanced',provider:detail.provider||'',model:detail.model||''},updated_at:new Date().toISOString()};
       const r=await x.c.request('/rest/v1/study_ahead?select=id,field,country,target_school,data,created_at,updated_at',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(body)});
       if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e?.message||'Could not save Study Ahead track')}
-      await loadSaved();decorate('Saved to SCHOLAVERUM Cloud.');
-    }catch(e){decorate('Saved locally; cloud save failed: '+clean(e?.message||e))}
+      if(epoch!==studyAccountEpoch)return;
+      await loadSaved();if(epoch===studyAccountEpoch)decorate('Saved to SCHOLAVERUM Cloud.');
+    }catch(e){if(epoch===studyAccountEpoch)decorate('Saved locally; cloud save failed: '+clean(e?.message||e))}
   }
   async function loadSaved(){
     if(deleting)return;
@@ -125,14 +129,14 @@
   function branches(items){
     const a=Array.isArray(items)?items:[];
     if(!a.length)return '<div class="v62-study-table">'+legacyEmpty('Branches & specializations')+'</div>';
-    return '<div class="v62-branch-grid">'+a.map(x=>'<div class="v62-branch"><h4>'+esc(x.name||'')+'</h4><p>'+esc(x.summary||'')+'</p>'+(x.whatYouDo?'<div><b>What you actually do</b><p>'+esc(x.whatYouDo)+'</p></div>':'')+'<div><b>Specializations</b><div class="v62-pillrow">'+(x.specializations||[]).map(v=>'<span class="v62-pill">'+esc(v)+'</span>').join('')+'</div></div><div><b>Foundation topics</b>'+list(x.foundationTopics)+'</div><div><b>Typical tasks</b>'+list(x.typicalTasks)+'</div><div><b>Good fit if</b>'+list(x.goodFitIf)+'</div><div><b>Starter skills</b>'+list(x.starterSkills)+'</div><div><b>Career examples</b>'+list(x.careerExamples)+'</div><button type="button" data-v83-focus-branch="'+esc(x.name||'')+'">Use this branch as my focus</button></div>').join('')+'</div>'
+    return '<div class="v62-branch-grid">'+a.map(x=>'<div class="v62-branch"><h4>'+esc(x.name||'')+'</h4><p>'+esc(x.summary||'')+'</p>'+(x.whatYouDo?'<div><b>What you actually do</b><p>'+esc(x.whatYouDo)+'</p></div>':'')+'<div><b>Specializations</b><div class="v62-pillrow">'+(x.specializations||[]).map(v=>'<span class="v62-pill">'+esc(v)+'</span>').join('')+'</div></div><div><b>Foundation topics</b>'+list(x.foundationTopics)+'</div><div><b>Typical tasks</b>'+list(x.typicalTasks)+'</div><div><b>Good fit if</b>'+list(x.goodFitIf)+'</div><div><b>Starter skills</b>'+list(x.starterSkills)+'</div><div><b>Career examples</b>'+list(x.careerExamples)+'</div>'+(window.__SCHOLARK_STUDY_INSIGHTS__?.branch?.(x,'data-v83-focus-branch')||'')+'<button type="button" data-v83-focus-branch="'+esc(x.name||'')+'">Use this branch as my focus</button></div>').join('')+'</div>'
   }
   function renderTrack(detail){
-    if(!detail?.result)return;last=detail;localStorage.setItem('scholark_v83_study_ahead',JSON.stringify(detail));
+    if(!detail?.result)return;last=detail;try{localStorage.setItem('scholark_v83_study_ahead',JSON.stringify(detail))}catch{}
     const r=detail.result,out=$('#v62-study-results');if(!out)return;
     const advanced=Array.isArray(r.branchMap)&&r.branchMap.length;
     out.innerHTML=advanced
-      ? '<div class="v62-answer-card"><h3>'+esc(r.title||detail.field||'Study Ahead')+'</h3><p>'+esc(r.overview||'')+'</p></div>'+
+      ? '<div class="v62-answer-card"><h3>'+esc(r.title||detail.field||'Study Ahead')+'</h3><p>'+esc(r.overview||'')+'</p></div>'+(window.__SCHOLARK_STUDY_INSIGHTS__?.panels?.(r)||'')+
         '<div class="v62-answer-card"><h4>Branches & specializations</h4>'+branches(r.branchMap)+'</div>'+
         '<div class="v62-answer-card"><h4>Recommended specialization focus</h4><p><b>'+esc(r.recommendedSpecialization?.name||detail.specialization||'Explore first')+'</b></p><p>'+esc(r.recommendedSpecialization?.why||'')+'</p><div class="v62-study-grid"><div><b>Prerequisites</b>'+list(r.recommendedSpecialization?.prerequisites)+'</div><div><b>Next steps</b>'+list(r.recommendedSpecialization?.nextSteps)+'</div></div></div>'+
         '<div class="v62-study-grid"><div class="v62-answer-card"><h4>Skills to build</h4>'+list(r.skills)+'</div><div class="v62-answer-card"><h4>Key subjects</h4>'+list(r.keySubjects)+'</div></div>'+
@@ -207,7 +211,7 @@
   addEventListener('scholark:study-ahead-generated',e=>{persist(e.detail||{});setTimeout(sync,80)});
   function sync(){if(location.hash.toLowerCase()==='#study'){ensureSavedHost();loadSaved();try{last=last||JSON.parse(localStorage.getItem('scholark_v83_study_ahead')||'null')}catch{}if(last)decorate()}}
   addEventListener('hashchange',()=>{setTimeout(sync,80);setTimeout(sync,280)});
-  addEventListener('scholark:auth-changed',()=>{savedEpoch++;saved=[];studyOwner='';openedTrackId=null;last=null;savedNotice='';try{localStorage.removeItem('scholark_v83_study_ahead')}catch{}renderSaved();if(location.hash.toLowerCase()==='#study')setTimeout(loadSaved,40)});
+  addEventListener('scholark:auth-changed',()=>{savedEpoch++;studyAccountEpoch++;saved=[];studyOwner='';openedTrackId=null;last=null;savedNotice='';try{localStorage.removeItem('scholark_v83_study_ahead')}catch{}renderSaved();if(location.hash.toLowerCase()==='#study')setTimeout(loadSaved,40)});
   setTimeout(sync,300);
   function prefill(data={}){
     const apply=()=>{if($('#v62-field')&&data.field!==undefined)$('#v62-field').value=clean(data.field);if($('#v62-country')&&data.country!==undefined)$('#v62-country').value=clean(data.country);if($('#v62-school')&&data.targetSchool!==undefined)$('#v62-school').value=clean(data.targetSchool);if($('#v62-specialization')&&data.specialization!==undefined)$('#v62-specialization').value=clean(data.specialization);if($('#v62-context')&&data.context!==undefined)$('#v62-context').value=clean(data.context);if($('#v62-horizon')&&data.horizon&&[...$('#v62-horizon').options].some(o=>o.value===data.horizon))$('#v62-horizon').value=data.horizon;if($('#v62-weekly-hours')&&data.weeklyHours&&[...$('#v62-weekly-hours').options].some(o=>o.value===String(data.weeklyHours)))$('#v62-weekly-hours').value=String(data.weeklyHours);if($('#v62-focus')&&data.studyFocus&&[...$('#v62-focus').options].some(o=>o.value===data.studyFocus))$('#v62-focus').value=data.studyFocus;$('#v62-field')?.focus()};

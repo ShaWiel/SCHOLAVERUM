@@ -303,6 +303,9 @@ if(!live){
       if(mode==='study_ahead'){
         const r=d.result||{};
         check(Array.isArray(r.branchMap)&&r.branchMap.length>=4,'learning:study_ahead returned no branch map');
+        check(r.fieldProfile?.definition&&r.fieldProfile?.learningExperience&&r.fieldProfile?.whatYouLearn?.length,'learning:study_ahead field profile is incomplete');
+        check(r.branchMap.some(x=>x?.advantages?.length>=2&&x?.disadvantages?.length>=2&&x?.subBranches?.some(b=>b.description&&b.advantages&&b.disadvantages)),'learning:study_ahead branch comparison fallback is incomplete');
+        check(r.sectorExamples?.some(x=>x.name&&x.kind&&x.contribution)&&r.research?.status==='local_fallback'&&r.research.sources.length===0,'learning:study_ahead named examples or honest offline provenance missing');
         check(r.branchMap.every(x=>x?.name&&x?.summary&&x?.whatYouDo&&Array.isArray(x?.typicalTasks)&&x.typicalTasks.length&&Array.isArray(x?.goodFitIf)&&x.goodFitIf.length),'learning:study_ahead branch detail is incomplete');
         check(r.branchMap.some(x=>/Public Law/i.test(String(x?.name||'')))&&r.branchMap.some(x=>/Criminal Law/i.test(String(x?.name||''))),'learning:study_ahead Law branches are too generic');
         check(Array.isArray(r.books)&&r.books.length>=4&&r.books.every(x=>x?.title&&x?.author),'learning:study_ahead reading path is incomplete');

@@ -1,3 +1,15 @@
+# SCHOLAVERUM R323 — live deployment verification (2027-01-02)
+
+- Approved application commit: `6f49e80da0cfc9dbf4bcc97ac1905d55793fb3f9`
+- Render deployment: `dep-dcsfdfvb9u1s73da9csg` (live, exact commit verified)
+- URL: https://scholark-app-shawiel.onrender.com
+- Main CI: 53300799648 success; Release Gate: 53300799617 success; CodeQL: 53300799615 success.
+- Restore the 70-message ARKI and AI Tutor context, retaining the 96k character budget and account isolation.
+- No database migrations, payment settings, new providers or changes to launch-frozen features.
+- This documentation-only commit requests the production browser and API smoke checks; it does not rebuild Render.
+
+---
+
 # SCHOLAVERUM r305 — live deployment verification
 
 - Application release: `r305-cinematic-worlds-reimagined`

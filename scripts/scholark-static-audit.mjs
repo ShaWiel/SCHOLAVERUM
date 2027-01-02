@@ -244,7 +244,7 @@ ok(gemini.includes("prop === 'SCHOLARK_TEST_MODE'")&&gemini.includes("return '0'
 ok(gemini.includes('GEMINI_FALLBACK_MODELS'),'Gemini fallback models are not configurable');
 ok(gemini.includes("'gemini-3.5-flash-lite,gemini-3.6-flash'")&&gemini.includes("x !== 'gemini-3.7-flash'"),'Gemini fallback chain still includes an unavailable model');
 ok(gemini.includes('store.deadlineAt')&&gemini.includes('store.sourceSignal')&&gemini.includes("name:'AbortError'")&&gemini.includes('lastSuccessAt'),'Gemini failover does not respect deadline/caller cancellation or recently successful model');
-ok(generalAi.includes("const timeoutMs=deep?210000:190000")&&learningApi.includes("mode==='tutor'?210000:90000"),'ARKI/Tutor browser timeouts are shorter than the AI fallback budget');
+ok(generalAi.includes("const timeoutMs=deep?210000:190000")&&learningApi.includes("mode==='tutor'||mode==='study_ahead'?210000:90000"),'ARKI/Tutor/Study Ahead browser timeouts are shorter than the AI fallback budget');
 ok(gemini.includes('retryableStatuses')&&gemini.includes('503'),'Gemini overload retry protection is missing');
 ok(gemini.includes(`ROUTER_VERSION = '${ROUTER}'`),'Gemini resilience router version is not current');
 ok(gemini.includes('cooldownUntil')&&gemini.includes('markFailure')&&gemini.includes('markSuccess'),'Gemini circuit breaker is missing');

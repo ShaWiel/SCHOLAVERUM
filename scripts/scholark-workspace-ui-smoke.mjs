@@ -1459,6 +1459,9 @@ const lawStudyAheadResponse={
   ok:true,provider:'ci-mock',model:'study-ahead-law',tier:'balanced',
   result:{
     title:'Law Study Ahead',overview:'Preparation for studying law.',
+    fieldProfile:{definition:'Understand legal institutions and rules.',whatYouLearn:['Legal research'],learningExperience:'Read cases and statutes.',industryApplications:['Legal counsel'],opportunities:['Public service'],challenges:['Intensive reading'],emergingAreas:['Digital regulation']},
+    sectorExamples:[{name:'Clifford Chance',kind:'company',branch:'Commercial law',contribution:'International law firm.',sourceNumbers:[1]}],
+    research:{status:'sources_found',sources:[{title:'Example sector source',url:'https://example.org/law',snippet:'Clifford Chance profile'},{title:'Unsafe source',url:'javascript:alert(1)',snippet:'Must not render'}]},
     branchMap:[
       {name:'Public Law',summary:'Law governing the state and public institutions.',specializations:['Constitutional Law','Administrative Law'],foundationTopics:['Sources of law','Constitutional structure'],starterSkills:['Case reading','Legal reasoning'],careerExamples:['Public-sector lawyer','Policy adviser']},
       {name:'Private Law',summary:'Law governing relationships between private persons and organizations.',specializations:['Contract Law','Property Law'],foundationTopics:['Obligations','Legal persons'],starterSkills:['Issue spotting','Argument writing'],careerExamples:['Private-practice lawyer','Legal counsel']},
@@ -1489,13 +1492,16 @@ lawStudyAheadResponse.result.branchMap=lawStudyAheadResponse.result.branchMap.ma
   ...x,
   whatYouDo:i===0?'Analyse constitutional structures, public powers and administrative decisions.':'Study and apply the rules, reasoning and evidence used in this branch of law.',
   typicalTasks:i===0?['Read constitutional cases','Review government decisions']:['Read cases','Research legal rules','Build structured arguments'],
-  goodFitIf:i===0?['You enjoy public institutions and rights','You like policy questions']:['You enjoy close reading','You like structured argument']
+  goodFitIf:i===0?['You enjoy public institutions and rights','You like policy questions']:['You enjoy close reading','You like structured argument'],
+  advantages:['Develops precise legal reasoning','Applies to practical decisions'],disadvantages:['Requires intensive reading','Jurisdiction-specific requirements'],
+  subBranches:x.specializations.map(name=>({name,description:'Study the details of '+name,advantages:'Build specialist analysis skills',disadvantages:'Requires specialization-specific reading'}))
 }));
+let studyResearchRequested=false;
 await page.route('**/api/learning/generate',async route=>{
   const req=route.request();
   if(req.method()==='POST'){
     let payload={};try{payload=JSON.parse(req.postData()||'{}')}catch{}
-    if(payload.mode==='study_ahead'){await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(lawStudyAheadResponse)});return}
+    if(payload.mode==='study_ahead'){studyResearchRequested=payload.researchOnline===true;await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(lawStudyAheadResponse)});return}
   }
   await route.continue();
 });
@@ -1505,11 +1511,24 @@ await page.selectOption('#v62-horizon','flexible');
 await page.selectOption('#v62-weekly-hours','4');
 await page.selectOption('#v62-focus','balanced');
 await page.fill('#v62-context','');
+check(!(await page.isChecked('#v62-study-research')),'Study Ahead research must be opt-in');
+await page.check('#v62-study-research');
 await page.click('#v62-study-run');
 await page.waitForSelector('#v62-study-results .v62-branch',{state:'visible',timeout:5000});
 check(await page.locator('#v62-study-results .v62-error').count()===0,'Law Study Ahead generation rendered an error');
 check(await page.locator('#v62-study-results .v62-branch').count()===4,'Law Study Ahead branch map did not render after clicking Build');
 const lawStudyText=await page.locator('#v62-study-results').innerText();
+check(studyResearchRequested,'Study Ahead did not transmit explicit research consent');
+check(lawStudyText.toLocaleLowerCase().includes('field overview & industry context')&&lawStudyText.includes('Understand legal institutions and rules.'),'Study Ahead field profile not rendered');
+check(lawStudyText.includes('Clifford Chance')&&lawStudyText.includes('International law firm.'),'Study Ahead named sector example or contribution not rendered');
+const tradeoffCards=page.locator('#v62-study-results .v62-branch-tradeoffs');
+check(await tradeoffCards.count()===4,'Study Ahead branch trade-off cards missing');
+const tradeoffText=(await tradeoffCards.first().innerText()).toLocaleLowerCase();
+check(tradeoffText.includes('advantages')&&tradeoffText.includes('disadvantages / trade-offs')&&tradeoffText.includes('develops precise legal reasoning')&&tradeoffText.includes('requires intensive reading'),'Study Ahead branch advantages or disadvantages not rendered');
+check(await page.locator('#v62-study-results a[href="https://example.org/law"]').count()>=1&&await page.locator('#v62-study-results a[href^="javascript:"]').count()===0,'Study Ahead source links unsafe or missing');
+await page.locator('.v62-subbranches summary').first().click();
+await page.click('[data-v62-focus-branch="Constitutional Law"]');
+check((await page.inputValue('#v62-specialization'))==='Constitutional Law','Sub-branch focus did not populate specialization');
 check(lawStudyText.includes('Learning the Law'),'Law Study Ahead reading path did not render after clicking Build');
 check(lawStudyText.includes('Introductory law lectures'),'Law Study Ahead learning resources did not render after clicking Build');
 check(lawStudyText.includes('Brief a court decision'),'Law Study Ahead starter projects did not render after clicking Build');
@@ -1549,7 +1568,8 @@ await page.evaluate(()=>{
     field:'Computer Science',specialization:'Cybersecurity',country:'Suriname',horizon:'6 months',weeklyHours:'6',studyFocus:'projects-practical',
     result:{
       title:'Computer Science Study Ahead',overview:'Advanced preparation track.',
-      branchMap:[{name:'Cybersecurity',summary:'Protect systems, networks and information.',specializations:['Application Security','Network Security'],foundationTopics:['Computer Networks','Operating Systems'],starterSkills:['Linux','Scripting'],careerExamples:['Security Analyst','Security Engineer']}],
+      fieldProfile:{definition:'Study the theory and practice of computing.',whatYouLearn:['Algorithms'],learningExperience:'Coding and labs',industryApplications:['Software'],opportunities:['Engineering'],challenges:['Rapid change'],emergingAreas:['AI systems']},sectorExamples:[{name:'Grace Hopper',kind:'person',branch:'Software Engineering',contribution:'Compiler pioneer.',sourceNumbers:[]}],research:{status:'not_requested',sources:[]},
+      branchMap:[{name:'Cybersecurity',summary:'Protect systems, networks and information.',specializations:['Application Security','Network Security'],foundationTopics:['Computer Networks','Operating Systems'],starterSkills:['Linux','Scripting'],careerExamples:['Security Analyst','Security Engineer'],advantages:['Protects systems'],disadvantages:['Continuous learning'],subBranches:[{name:'Application Security',description:'Secure software',advantages:'Broad applicability',disadvantages:'Changing risks'}]}],
       recommendedSpecialization:{name:'Cybersecurity',why:'Matches the selected focus.',prerequisites:['Networking'],nextSteps:['Learn Linux']},
       skills:['Programming'],keySubjects:['Algorithms'],
       books:[{title:'Computer Networking: A Top-Down Approach',author:'James F. Kurose and Keith W. Ross',level:'foundation',why:'Networking foundation.',readingOrder:1}],
@@ -1568,6 +1588,10 @@ await page.evaluate(()=>{
 });
 await page.waitForTimeout(80);
 check(await page.locator('#v62-study-results .v62-branch').count()===1,'Advanced Study Ahead branch map did not render');
+check((await page.locator('#v62-study-results').innerText()).includes('Grace Hopper'),'Saved Study Ahead sector details missing');
+await page.locator('.v62-subbranches summary').first().click();
+await page.click('[data-v83-focus-branch="Application Security"]');
+check((await page.inputValue('#v62-specialization'))==='Application Security','Saved sub-branch focus did not populate specialization');
 check(await page.locator('#v83-actions [data-v83="reading"]').count()===1,'Study Ahead reading-plan action missing');
 check(await page.locator('#v83-actions [data-v83="projects"]').count()===1,'Study Ahead project-plan action missing');
 check((await page.locator('#v62-study-results').innerText()).includes('First-year preview'),'Advanced Study Ahead first-year preview missing');

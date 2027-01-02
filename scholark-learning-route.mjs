@@ -555,10 +555,10 @@ function instructions(mode,p){
 }
 
 // Preserve source formatting and prioritize the latest turns inside a bounded context window.
-function boundedLearningHistory(history){
+function boundedLearningHistory(history,maxMessages=70){
   if(!Array.isArray(history))return [];
   const rows=[];let remaining=96000;
-  for(const item of history.slice(-30).reverse()){
+  for(const item of history.slice(-maxMessages).reverse()){
     if(!['user','assistant'].includes(item?.role)||typeof item.content!=='string'||!item.content.trim())continue;
     const cap=Math.min(remaining,rows.length<4?16000:6000);
     if(cap<256)break;
@@ -599,7 +599,7 @@ function userPayload(mode,p){
   return {
     mode,
     prompt:String(p.prompt??'').trim(),
-    history:boundedLearningHistory(p.history),
+    history:boundedLearningHistory(p.history,mode==='general_ai'||mode==='tutor'?70:30),
     conversationStart:mode==='language_conversation'&&p.conversationStart===true,
     verifiedCalculation:(mode==='general_ai'||mode==='tutor')&&!attachments.length?verifiedArithmetic(p.prompt):null,
     attachments:attachments.map(x=>x.kind==='image'?{kind:'image',name:x.name,type:x.type}:{kind:'file',name:x.name,type:x.type,text:x.text}),

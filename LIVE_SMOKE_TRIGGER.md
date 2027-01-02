@@ -1,3 +1,16 @@
+# SCHOLAVERUM R324 — Study Ahead live release (2027-01-02)
+
+- Application version: `r324-study-sector-intelligence`
+- Approved application commit: `4d46768ad83673ed9fb0ac096e7ec51169d6bfb9`
+- Render deployment: `dep-dcsfncqjnfac73bkiksg` (live, exact commit and release startup logs verified)
+- URL: https://scholark-app-shawiel.onrender.com
+- Main CI: 53303302770 success; Release Gate: 53303302616 success; CodeQL: 53303302620 success.
+- Detailed field profiles, opt-in public sector research, notable sector examples, branch/sub-branch advantages and disadvantages, safe legacy/saved track reopening, and new asset cache key.
+- Supabase production `study_ahead.data` is JSONB, RLS is enabled, own-row policy is enforced and anonymous SELECT is not granted; no migration or billing changes. Online provider results are not independently fact-checked.
+- This document-only change triggers separate live validation and does not rebuild the app.
+
+---
+
 # SCHOLAVERUM R323 — live deployment verification (2027-01-02)
 
 - Approved application commit: `6f49e80da0cfc9dbf4bcc97ac1905d55793fb3f9`

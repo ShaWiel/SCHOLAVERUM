@@ -1518,7 +1518,13 @@ await page.waitForSelector('#v62-study-results .v62-branch',{state:'visible',tim
 check(await page.locator('#v62-study-results .v62-error').count()===0,'Law Study Ahead generation rendered an error');
 check(await page.locator('#v62-study-results .v62-branch').count()===4,'Law Study Ahead branch map did not render after clicking Build');
 const lawStudyText=await page.locator('#v62-study-results').innerText();
-check(studyResearchRequested&&lawStudyText.includes('Field overview & industry context')&&lawStudyText.includes('Clifford Chance')&&lawStudyText.includes('Disadvantages / trade-offs'),'New Study Ahead insights and research consent not rendered');
+check(studyResearchRequested,'Study Ahead did not transmit explicit research consent');
+check(lawStudyText.toLocaleLowerCase().includes('field overview & industry context')&&lawStudyText.includes('Understand legal institutions and rules.'),'Study Ahead field profile not rendered');
+check(lawStudyText.includes('Clifford Chance')&&lawStudyText.includes('International law firm.'),'Study Ahead named sector example or contribution not rendered');
+const tradeoffCards=page.locator('#v62-study-results .v62-branch-tradeoffs');
+check(await tradeoffCards.count()===4,'Study Ahead branch trade-off cards missing');
+const tradeoffText=(await tradeoffCards.first().innerText()).toLocaleLowerCase();
+check(tradeoffText.includes('advantages')&&tradeoffText.includes('disadvantages / trade-offs')&&tradeoffText.includes('develops precise legal reasoning')&&tradeoffText.includes('requires intensive reading'),'Study Ahead branch advantages or disadvantages not rendered');
 check(await page.locator('#v62-study-results a[href="https://example.org/law"]').count()>=1&&await page.locator('#v62-study-results a[href^="javascript:"]').count()===0,'Study Ahead source links unsafe or missing');
 await page.locator('.v62-subbranches summary').first().click();
 await page.click('[data-v62-focus-branch="Constitutional Law"]');
